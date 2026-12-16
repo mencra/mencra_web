@@ -42,7 +42,8 @@ export async function pollReplies(admin: SupabaseClient, tenantId: string, baseU
     .from("email_messages")
     .select("lead_id, thread_id")
     .eq("tenant_id", tenantId)
-    .eq("step", 0)
+    // First emails and broadcasts each start a conversation; everything else stays inside one.
+    .or("step.eq.0,step.gte.1000")
     .in("status", ["sent", "unknown"])
     .not("thread_id", "is", null)
     .gte("created_at", since)

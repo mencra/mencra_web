@@ -9,6 +9,7 @@ import crypto from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { planWaCheck, type LeadWaRow } from "@/lib/phone-wa";
 import { MailNotSent } from "./gmail";
+import { sendDueFollowup } from "./followup";
 import { sendToLead, type LeadSendResult, type MxResolver } from "./lead-send";
 import { loadMailbox, type Mailbox, type sendFromMailbox } from "./mailbox";
 import { observationLine } from "./personalise";
@@ -18,7 +19,7 @@ import { firstName, renderTemplate, usesVariable, type Template } from "./templa
 
 /** A free-provider address is somebody's own mailbox, not a business's (same rule the lead pipeline
  *  applies when it collects addresses). */
-const PERSONAL_DOMAINS = new Set([
+export const PERSONAL_DOMAINS = new Set([
   "gmail.com", "googlemail.com", "yahoo.com", "yahoo.co.uk", "yahoo.co.in", "ymail.com", "hotmail.com", "hotmail.co.uk", "outlook.com", "live.com",
   "msn.com", "aol.com", "icloud.com", "me.com", "mac.com", "proton.me", "protonmail.com", "gmx.com", "gmx.de", "mail.com", "yandex.com", "yandex.ru",
   "rediffmail.com", "qq.com", "163.com",
@@ -207,6 +208,22 @@ export async function sendNext(
   if (state.sentToday >= state.cap) return idle(`Aaj ki limit poori (${state.cap}).`);
   if (!deps.manual && state.lastSentMs && now - state.lastSentMs < minGapMinutes(settings, state.cap) * 60_000) return idle("Do email ke beech waqfa.");
 
+  const remember = async (outcome: Outcome) => {
+    if (outcome.kind === "stopped" && outcome.mailFault) {
+      await saveSettings(admin, tenantId, { ...settings, last_error: outcome.reason.slice(0, 300), last_error_at: new Date(now).toISOString() });
+    } else if (outcome.kind === "sent" && settings.last_error) {
+      await saveSettings(admin, tenantId, { ...settings, last_error: null, last_error_at: null });
+    }
+    return outcome;
+  };
+
+  // Someone already written to comes before a stranger.
+  if (settings.followups && !deps.manual) {
+    const chase = await sendDueFollowup(admin, tenantId, box, settings, deps, now);
+    if (chase?.kind === "sent") return remember({ kind: "sent", to: chase.to, subject: "follow-up", leadId: "" });
+    if (chase?.kind === "stopped") return remember(chase);
+  }
+
   const { ready } = await loadAudience(admin, tenantId);
   let skipped = "";
   for (let i = 0; i < Math.min(5, ready.length); i++) {
@@ -214,12 +231,7 @@ export async function sendNext(
     // Templates take turns, so their results can be compared.
     const outcome = await sendFirstEmail(admin, tenantId, box, settings, lead, templates[(state.total + i) % templates.length], deps);
     if (outcome.kind === "skipped") { skipped = outcome.reason; continue; }
-    if (outcome.kind === "stopped" && outcome.mailFault) {
-      await saveSettings(admin, tenantId, { ...settings, last_error: outcome.reason.slice(0, 300), last_error_at: new Date(now).toISOString() });
-    } else if (outcome.kind === "sent" && settings.last_error) {
-      await saveSettings(admin, tenantId, { ...settings, last_error: null, last_error_at: null });
-    }
-    return outcome;
+    return remember(outcome);
   }
   return idle(skipped || "Email ke liye koi approved lead baaki nahi.");
 }

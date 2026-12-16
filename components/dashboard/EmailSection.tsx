@@ -3,6 +3,9 @@ import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import { LxInput, LxSelect, LxSwitch } from "./ui";
+import Campaigns from "./email/Campaigns";
+import DomainHealth from "./email/DomainHealth";
+import Inbox from "./email/Inbox";
 
 /** /dashboard/email — Mr. Email: what you offer, which templates, how many a day, a preview of the
  *  next email, and the switch that lets it send by itself. */
@@ -11,6 +14,7 @@ type Template = { id: string; name: string; subject: string; body: string };
 type Settings = {
   auto_send: boolean; auto_reply: boolean; daily_cap: number; send_start: number; send_end: number; tz_offset: number; weekends: boolean;
   offer: string; enabled_templates: string[]; custom_templates: Template[]; last_error: string | null;
+  followups: boolean; daily_summary: boolean; summary_hour: number;
 };
 type Data = {
   mailbox: { email: string; ready: boolean; canReadReplies: boolean; replyDomain: boolean } | null;
@@ -21,10 +25,6 @@ type Data = {
   replies: { from_email: string; subject: string | null; summary: string | null; intent: string | null; action: string; source: string; created_at: string }[];
 };
 
-const ACTION: Record<string, [string, string]> = {
-  replied: ["Answered", "#4ade80"], escalated: ["Needs you", "#fbbf24"], closed: ["Said no", "#9ca3af"], stopped: ["Asked to stop", "#f87171"],
-  bounced: ["Bounced", "#f87171"], ignored: ["Ignored", "#9ca3af"], pending: ["Working", "#22d3ee"],
-};
 type Preview = { to: string | null; subject: string; text: string };
 
 const STATUS: Record<string, [string, string]> = {
@@ -46,6 +46,7 @@ export default function EmailSection() {
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [editing, setEditing] = useState<Template | null>(null);
+  const [tab, setTab] = useState<"overview" | "templates" | "inbox" | "groups" | "domain">("overview");
 
   const load = async (keepForm = false) => {
     const d = await call("/api/email/settings");
@@ -160,6 +161,24 @@ export default function EmailSection() {
         </label>
       </header>
 
+      {connectNeeded && (
+        <div className="lx-card p-4 lx-12">
+          {connectNeeded} <Link className="underline" style={{ color: "var(--lx-cyan)" }} href="/dashboard/connect">Open Connect →</Link>
+        </div>
+      )}
+      {(error || form.last_error) && <div className="lx-card p-3 lx-12" style={{ color: "#f87171" }}>{error || `Last send failed: ${form.last_error}`}</div>}
+
+      <div className="flex flex-wrap gap-2" role="tablist">
+        {([["overview", "Overview"], ["inbox", "Inbox"], ["templates", "Templates"], ["groups", "Groups & broadcast"], ["domain", "Domain"]] as const).map(([k, label]) => (
+          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "lx-grad lx-11 px-3.5 py-2" : "lx-ghost"} onClick={() => setTab(k)}>{label}</button>
+        ))}
+      </div>
+      {tab === "inbox" && <Inbox />}
+      {tab === "groups" && <Campaigns />}
+      {tab === "domain" && <DomainHealth />}
+
+      {tab === "overview" && (
+      <>
       <section className="lx-card space-y-2 p-4">
         <label className="flex items-center justify-between gap-3 lx-12 font-bold">
           {form.auto_reply ? "Answer replies automatically: on" : "Answer replies automatically: off"}
@@ -172,13 +191,6 @@ export default function EmailSection() {
         )}
         {data.mailbox?.canReadReplies && <p className="lx-10 lx-mut">Reading replies to emails Mr. Email sent, every 5 minutes. No other email is opened.</p>}
       </section>
-
-      {connectNeeded && (
-        <div className="lx-card p-4 lx-12">
-          {connectNeeded} <Link className="underline" style={{ color: "var(--lx-cyan)" }} href="/dashboard/connect">Open Connect →</Link>
-        </div>
-      )}
-      {(error || form.last_error) && <div className="lx-card p-3 lx-12" style={{ color: "#f87171" }}>{error || `Last send failed: ${form.last_error}`}</div>}
 
       <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
         {([["Sent today", `${s.sentToday} / ${s.capToday}`], ["Ready to email", s.ready], ["Waiting for WhatsApp check", s.waitingForWhatsappCheck], ["All emails", s.total]] as const).map(([label, value]) => (
@@ -208,9 +220,19 @@ export default function EmailSection() {
           <div><label className="lx-10 lx-mut mb-1 block">Time zone (UTC +/-)</label><LxInput type="number" step={0.5} min={-12} max={14} value={form.tz_offset} onChange={(e) => set({ tz_offset: Number(e.target.value) })} /></div>
         </div>
         <label className="lx-11 flex items-center gap-2"><input type="checkbox" checked={form.weekends} onChange={(e) => set({ weekends: e.target.checked })} /> Send on Saturday and Sunday too</label>
+        <label className="lx-11 flex items-center gap-2"><input type="checkbox" checked={form.followups} onChange={(e) => set({ followups: e.target.checked })} /> Follow up after 2, 5 and 7 days if there is no answer (while automatic sending is on)</label>
+        <label className="lx-11 flex flex-wrap items-center gap-2">
+          <input type="checkbox" checked={form.daily_summary} onChange={(e) => set({ daily_summary: e.target.checked })} /> Daily summary to me and the team at
+          <span className="w-28"><LxSelect value={form.summary_hour} onChange={(e) => set({ summary_hour: Number(e.target.value) })}>{HOURS.slice(0, 24).map((h) => <option key={h} value={h}>{h}:00</option>)}</LxSelect></span>
+        </label>
         <button className="lx-grad lx-11 px-3.5 py-2" disabled={!dirty || !!busy} onClick={() => save(form, "Settings saved.")}>{busy === "save" ? "Saving…" : "Save settings"}</button>
       </section>
 
+      </>
+      )}
+
+      {tab === "templates" && (
+      <>
       <section className="lx-card space-y-2 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div><div className="lx-12 font-bold">Templates</div><p className="lx-10 lx-mut">Ticked templates take turns. Footer and unsubscribe link are added to every email.</p></div>
@@ -264,23 +286,10 @@ export default function EmailSection() {
         </section>
       )}
 
-      <section className="lx-card space-y-2 p-4">
-        <div className="lx-12 font-bold">Replies</div>
-        {!data.replies.length && <p className="lx-11 lx-mut">No replies yet.</p>}
-        {data.replies.map((r) => (
-          <div key={r.from_email + r.created_at} className="lx-in flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
-            <span className="min-w-0">
-              <span className="lx-12 block truncate">{r.from_email}</span>
-              <span className="lx-10 lx-mut block truncate">{r.summary || r.subject}</span>
-            </span>
-            <span className="lx-10 flex items-center gap-2">
-              <span style={{ color: ACTION[r.action]?.[1] }}>{ACTION[r.action]?.[0] ?? r.action}</span>
-              <span className="lx-mut">{new Date(r.created_at).toLocaleString()}</span>
-            </span>
-          </div>
-        ))}
-      </section>
+      </>
+      )}
 
+      {tab === "overview" && (
       <section className="lx-card space-y-2 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div className="lx-12 font-bold">Recent emails</div>
@@ -300,6 +309,7 @@ export default function EmailSection() {
           </div>
         ))}
       </section>
+      )}
     </div>
   );
 }

@@ -26,7 +26,7 @@ export type ReplyLead = {
 
 export type Action = "replied" | "escalated" | "closed" | "stopped" | "bounced" | "ignored" | "duplicate";
 
-export type Alert = { title: string; body: string; leadId: string; type: "reply" | "hot_lead" | "meeting" };
+export type Alert = { title: string; body: string; leadId: string | null; type: "reply" | "hot_lead" | "meeting" | "system" };
 
 export type ReplyDeps = {
   baseUrl: string | null;
@@ -154,8 +154,9 @@ async function threadHistory(admin: SupabaseClient, tenantId: string, leadId: st
     ...sent.map((m) => ({ at: m.created_at, from: "us" as const, text: String(m.body ?? "") })),
     ...got.map((m) => ({ at: m.created_at, from: "them" as const, text: String(m.body ?? "") })),
   ].sort((a, b) => a.at.localeCompare(b.at)).slice(-10).map(({ from, text }) => ({ from, text }));
-  const first = sent.find((m) => m.step === 0);
-  return { messages, aiReplies: sent.filter((m) => m.step >= REPLY_STEP_BASE).length, threadId: first?.thread_id ?? null, subject: first?.subject ?? "your email" };
+  // The newest conversation: a broadcast starts its own.
+  const last = [...sent].reverse().find((m) => m.thread_id) ?? sent[sent.length - 1];
+  return { messages, aiReplies: sent.filter((m) => m.step >= REPLY_STEP_BASE && m.step < 300).length, threadId: last?.thread_id ?? null, subject: last?.subject ?? "your email" };
 }
 
 async function sendReply(

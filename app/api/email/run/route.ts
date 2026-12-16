@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
+import { tickCampaign } from "@/lib/email/campaigns";
+import { loadMailbox } from "@/lib/email/mailbox";
 import { sendNext } from "@/lib/email/outbound";
+import { loadSettings } from "@/lib/email/settings";
+import { sendDailySummary } from "@/lib/email/summary";
 import { pollReplies } from "@/lib/email/poll";
 import { publicBaseUrl } from "@/lib/email/unsubscribe";
 
@@ -40,10 +44,16 @@ export async function POST(request: NextRequest) {
     if (Date.now() - started > BUDGET_MS) break;
     try {
       replies += await pollReplies(admin, tenantId, baseUrl).catch((e) => { console.warn(`[email/run] replies ${tenantId}: ${e?.message}`); return 0; });
-      if (!sends.has(tenantId)) continue;
-      const r = await sendNext(admin, tenantId, { baseUrl });
-      if (r.kind === "sent") sent++;
-      else if (r.kind === "stopped") { failed++; console.warn(`[email/run] ${tenantId}: ${r.reason}`); }
+      if (sends.has(tenantId)) {
+        const r = await sendNext(admin, tenantId, { baseUrl });
+        if (r.kind === "sent") sent++;
+        else if (r.kind === "stopped") { failed++; console.warn(`[email/run] ${tenantId}: ${r.reason}`); }
+      }
+      const [box, settings] = await Promise.all([loadMailbox(admin, tenantId), loadSettings(admin, tenantId)]);
+      if (!box) continue;
+      // A broadcast runs because the owner started it, with or without automatic sending. Neither step may break the other.
+      sent += await tickCampaign(admin, tenantId, box, settings, { baseUrl }).catch((e) => { console.warn(`[email/run] campaign ${tenantId}: ${e?.message}`); return 0; });
+      await sendDailySummary(admin, tenantId, box, settings).catch((e) => console.warn(`[email/run] summary ${tenantId}: ${e?.message}`));
     } catch (e: any) {
       failed++;
       console.error(`[email/run] ${tenantId}:`, e?.message);

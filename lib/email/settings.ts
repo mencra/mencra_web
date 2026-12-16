@@ -20,6 +20,12 @@ export type EmailSettings = {
   offer: string;
   enabled_templates: string[];
   custom_templates: Template[];
+  /** Chase leads that did not answer (2, 5 and 7 days). Only while automatic sending is on. */
+  followups: boolean;
+  daily_summary: boolean;
+  summary_hour: number;
+  /** Local date of the last summary, so it is sent once a day. */
+  last_summary: string | null;
   /** Set by the sender when Gmail refuses; it waits before trying again. */
   last_error: string | null;
   last_error_at: string | null;
@@ -36,6 +42,10 @@ export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
   offer: "",
   enabled_templates: BUILTIN_TEMPLATES.map((t) => t.id),
   custom_templates: [],
+  followups: true,
+  daily_summary: true,
+  summary_hour: 19,
+  last_summary: null,
   last_error: null,
   last_error_at: null,
 };
@@ -64,6 +74,10 @@ export function normalizeSettings(raw: unknown): EmailSettings {
     offer: String(o.offer ?? "").replace(/\s+/g, " ").trim().slice(0, 400),
     enabled_templates: Array.isArray(o.enabled_templates) ? o.enabled_templates.filter((id: unknown) => typeof id === "string" && known.has(id)) : d.enabled_templates,
     custom_templates: custom,
+    followups: o.followups !== false,
+    daily_summary: o.daily_summary !== false,
+    summary_hour: Math.round(num(o.summary_hour, d.summary_hour, 0, 23)),
+    last_summary: typeof o.last_summary === "string" ? o.last_summary : null,
     last_error: typeof o.last_error === "string" ? o.last_error : null,
     last_error_at: typeof o.last_error_at === "string" ? o.last_error_at : null,
   };
