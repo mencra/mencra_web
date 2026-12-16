@@ -45,7 +45,7 @@ const PROGRESS_MS = 2000;
 const AGENT_LABEL: Record<string, string> = {
   boss: "MenCra", keyword: "Mr. Keyword", writer: "Mr. Writer",
   crawler: "the site crawler", social: "Miss Social", seo: "Mr. SEO", leads: "the leads agent",
-  analyst: "Mr. Analyst", publish: "Mr. Publish", audit: "Mr. Audit",
+  analyst: "Mr. Brain", publish: "Mr. Publish", audit: "Mr. Audit",
 };
 
 /** The human task text whoever enqueued the job passed, falling back to the queue name. */

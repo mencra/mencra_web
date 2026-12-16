@@ -14,6 +14,12 @@ const Q = {
   what: { q: `What is ${BRAND.name}?`, a: `${BRAND.name} is an AI marketing team for a small business. It finds potential customers, messages them on WhatsApp and email, writes articles for your website and checks your website's health.` },
   start: { q: "How do I start?", a: "Enter your website address on the home page. The team reads your site, asks you a few questions and then shows you what it can do first." },
   technical: { q: "Do I need technical skills?", a: "No. You can use the buttons on each page or simply type what you want in the chat." },
+  dayNight: { q: "Does it really work day and night?", a: "Yes, once you switch it on. It replies to customers at any hour. New messages and follow-ups go only in your sending hours. Your WhatsApp number must stay linked." },
+  askEach: { q: "Are messages sent without asking me each time?", a: "Yes, once automatic messaging is on. New leads are approved by default, so remove any you do not want contacted. It stays off until you switch it on." },
+  scheduleIt: { q: "Can I schedule work?", a: "Yes. Lead finding, articles and audits can repeat daily, on weekdays or weekly, and you can order one-time work in the chat." },
+  summary: { q: "How will I know what it did?", a: "You get a daily summary, and every day has a report in your dashboard." },
+  takeover: { q: "Can I take over a conversation?", a: "Yes. When you handle a chat, the assistant steps back." },
+  social: { q: "Do you post on my social media?", a: `No. ${BRAND.name} writes the drafts and you publish them.` },
   language: { q: "Which languages does the chat understand?", a: "English, Hinglish and Roman Urdu." },
   price: { q: "How much does it cost?", a: `${PLANS.starter.name} is ${price("starter")} and ${PLANS.growth.name} is ${price("growth")}. You first get a free ${TRIAL_DAYS}-day trial with everything in ${PLANS.starter.name}.` },
   trial: { q: "What is in the free trial?", a: `Everything in ${PLANS.starter.name}, with its daily limits, for ${TRIAL_DAYS} days and with no card. When the trial ends your work stays readable, and new work starts again once you choose a plan.` },
@@ -45,7 +51,7 @@ const Q = {
 
   schedule: { q: "What can run by itself?", a: "Finding leads, writing articles, audits, meeting reminders and the daily summary can run on the days and times you set." },
   reports: { q: "What is in a daily report?", a: "What the team did that day: leads found, messages sent, articles prepared and anything waiting for you." },
-  connect: { q: "What can I connect?", a: "Your website (WordPress or webhook), Google Search Console, Analytics, Calendar, Gmail and your WhatsApp number. Each one is optional." },
+  connect: { q: "What can I connect?", a: "Your website (WordPress or webhook), WhatsApp, Gmail, Google Calendar, Search Console and Analytics. Each one is optional." },
   disconnect: { q: "Can I disconnect later?", a: "Yes. Disconnect any account on the Connect page and the team stops using it." },
   data: { q: "Who sees my data?", a: "Your data is kept per account and used to run your team. The Privacy Policy lists the services involved." },
   help: { q: "I am stuck. Where do I get help?", a: `Ask in the chat on your dashboard, or write to ${support}.` },
@@ -56,9 +62,10 @@ const pick = (...keys: (keyof typeof Q)[]) => keys.map((k) => Q[k]);
 /** Home page, in tabs. */
 export const HOME_FAQ: Record<string, Faq[]> = {
   "Getting started": pick("what", "start", "technical", "language"),
+  "Working by itself": pick("dayNight", "askEach", "scheduleIt", "summary", "takeover"),
   "Plans & price": pick("price", "trial", "pro", "max", "replies", "upgrade", "cancel"),
   "Leads & messages": pick("leads", "waHow", "waSafe", "emailHow", "emailStop"),
-  "Website & articles": pick("topics", "approve", "publish", "rank", "audit"),
+  "Website & articles": pick("topics", "approve", "publish", "rank", "audit", "social", "connect"),
 };
 
 /** The other public pages. */

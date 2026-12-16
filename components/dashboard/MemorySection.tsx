@@ -7,7 +7,7 @@ import {
 import { useStore } from "@/lib/store";
 import { isFieldEmpty, normalizeProfile, previewOf, FRIENDLY_LABEL, type ProfileField, type SiteProfile } from "@/components/SiteBrainModel";
 
-/** The read-only half of "where this comes from": once Mr. Analyst has actually read the site
+/** The read-only half of "where this comes from": once Mr. Brain has actually read the site
  *  (components/dashboard/SiteBrainSection.tsx builds the full twenty-field version), the most
  *  useful of those fields are worth showing here too — without duplicating an editor. This list
  *  is deliberately a curated subset, in the order a business owner would want to see them, not
@@ -65,7 +65,7 @@ export default function MemorySection() {
       .then((r) => (r.ok ? r.json() : null))
       .then(setInsights)
       .catch(() => {});
-    // Read-only: what Mr. Analyst has already worked out, straight from the same table Site
+    // Read-only: what Mr. Brain has already worked out, straight from the same table Site
     // Brain edits. Nothing here is stored a second time — this just renders the live profile.
     fetch("/api/site-brain")
       .then((r) => r.json())
@@ -171,7 +171,7 @@ export default function MemorySection() {
           {siteFacts.length > 0 && (
             <>
               <div className="mm-sec mt-6">From your Site Brain</div>
-              <p className="lx-11 lx-mut mt-1">Read off your site by Mr. Analyst. Correct these on the Site Brain page, not here.</p>
+              <p className="lx-11 lx-mut mt-1">Read off your site by Mr. Brain. Correct these on the Site Brain page, not here.</p>
               <div className="mm-grid mt-2">
                 {siteFacts.map((f) => (
                   <Link key={f} href="/dashboard/site-brain" className="mm-fact mm-fact-link">

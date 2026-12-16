@@ -1,0 +1,18 @@
+# MenCra
+
+> AI marketing team for small business: lead finding, WhatsApp and email messaging,
+> SEO articles, publishing and website audits.
+
+## Services
+- Lead finding: https://mencra.com/services/lead-finding
+- WhatsApp messaging and meetings: https://mencra.com/services/whatsapp
+- Email messaging: https://mencra.com/services/email
+- Learns your business: https://mencra.com/services/business-learning
+- Keyword research: https://mencra.com/services/keyword-research
+- Articles and publishing: https://mencra.com/services/articles
+- SEO check: https://mencra.com/services/seo-check
+- Images, web stories and social drafts: https://mencra.com/services/images-and-social
+- Website audit: https://mencra.com/services/website-audit
+
+## Plans
+7-day free trial. Pro $5 a month. Max $15 a month.

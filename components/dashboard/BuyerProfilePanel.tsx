@@ -166,7 +166,7 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
           {loading ? (
             <div className="py-20 text-center text-[13px]" style={{ color: C.sub }}>Loading…</div>
           ) : !state?.hasSiteBrain ? (
-            <EmptyNote title="No Site Brain yet" body="Run the website analysis first (Settings → Site Brain, or the crawler). Once Mr. Analyst has read your site, I can draft who buys from you." />
+            <EmptyNote title="No Site Brain yet" body="Run the website analysis first (Settings → Site Brain, or the crawler). Once Mr. Brain has read your site, I can draft who buys from you." />
           ) : !state.buyerProfile ? (
             <div className="space-y-4">
               <EmptyNote title="No ideal customers set yet" body="I'll read your Site Brain and suggest the kinds of organisations that would BUY what you offer, plus the peers to screen out. You can edit everything — no need to confirm." />

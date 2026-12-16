@@ -46,7 +46,7 @@ async function planTopics(
     supabase.from("site_pages").select("title").eq("tenant_id", tenantId).limit(40),
     supabase.from("content_items").select("title").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(30),
     loadInsights(tenantId),
-    // The Site Brain, if Mr. Analyst has run. Absent is normal and costs nothing: without
+    // The Site Brain, if Mr. Brain has run. Absent is normal and costs nothing: without
     // it this agent plans exactly as it did before (§25.3).
     loadActiveProfile(tenantId).catch((e: any) => {
       console.warn("[boss] site profile unavailable, planning from titles only:", e?.message);

@@ -47,7 +47,7 @@ export const MANIFESTS: Manifest[] = [
 
   {
     id: "analyst",
-    name: "Mr. Analyst",
+    name: "Mr. Brain",
     version: "1.0.0",
     description: "Turns the crawled pages plus Search Console into the Site Brain profile every other agent reads.",
     actions: [

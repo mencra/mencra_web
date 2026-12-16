@@ -4,11 +4,12 @@ import { AuthLink } from "./AuthLink";
 import { Logo } from "./Logo";
 import { BRAND } from "@/lib/brand";
 import { TRIAL_DAYS } from "@/lib/plan-limits";
+import { SERVICES } from "@/lib/services";
 
 /** One footer for the home page and the public pages: who we are, where to go, and the legal pages. */
 const COLUMNS: { title: string; links: [string, string][] }[] = [
-  { title: "Services", links: [["Lead finding", "/#leads"], ["WhatsApp messaging", "/#whatsapp"], ["Email messaging", "/#email"], ["Articles and keywords", "/#content"], ["Website audit", "/#audit"], ["Chat manager", "/#chat"]] },
-  { title: "Product", links: [["How it works", "/#how"], ["Who it is for", "/#who"], ["Pricing", "/#pricing"], ["Questions", "/#faq"]] },
+  { title: "Services", links: SERVICES.map((s): [string, string] => [s.name, `/services/${s.slug}`]) },
+  { title: "Product", links: [["How it works", "/#how"], ["Pricing", "/#pricing"], ["Questions", "/#faq"]] },
   { title: "Support", links: [["Help", "/help"], ["Log in", "/login"], ["Start free trial", "/signup"]] },
   { title: "Legal", links: [["Privacy Policy", "/privacy"], ["Terms & Conditions", "/terms"], ["Refund Policy", "/refund"]] },
 ];

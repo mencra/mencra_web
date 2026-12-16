@@ -322,7 +322,7 @@ export default function SiteBrainSection() {
         <Empty
           Icon={Search}
           title={`${s.pagesCrawled} pages read — nothing understood yet`}
-          body="Mr. Analyst turns those pages into the profile every other agent reads. He may still be working; if not, start him here."
+          body="Mr. Brain turns those pages into the profile every other agent reads. He may still be working; if not, start him here."
           action={
             <button className="sb-primary" disabled={refreshing || !!polling} onClick={() => refresh("analyst")}>
               {refreshing ? "Starting…" : polling ? "Working…" : "Understand my site"}

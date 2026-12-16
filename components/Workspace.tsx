@@ -61,7 +61,7 @@ import {
 const AGENT_LABEL: Record<string, string> = {
   boss: "MenCra",
   crawler: "Mr. Crawler",
-  analyst: "Mr. Analyst",
+  analyst: "Mr. Brain",
   keyword: "Mr. Keyword",
   writer: "Mr. Writer",
   seo: "Mr. SEO",

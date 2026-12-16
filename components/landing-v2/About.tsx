@@ -1,79 +1,85 @@
-import { Stethoscope, Briefcase, Wrench, Store, Globe, SlidersHorizontal, CheckCircle2, ShieldCheck, Eye, Ban, type LucideIcon } from "lucide-react";
+import Link from "next/link";
 
-/** Who it is for, how you start, and what stays in your hands. No customer quotes or logos: there are none to show yet, and
- *  inventing them is not an option. */
-const WHO: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: Briefcase, title: "Consultants and agencies", body: "Find companies that need your service and keep the conversation going." },
-  { icon: Stethoscope, title: "Clinics and training centres", body: "Reach organisations nearby and book calls from your calendar." },
-  { icon: Wrench, title: "Local service businesses", body: "Get found on Google and contact businesses in your area." },
-  { icon: Store, title: "Suppliers and wholesalers", body: "Build a list of shops and buyers to approach each day." },
+/** How it starts, what then runs by itself, what the owner receives and what can be connected. */
+const STEPS = [
+  ["Enter your website", "The team reads it and learns what you sell. No sign-up is needed to begin."],
+  ["Connect and set rules", "Link WhatsApp or Gmail, describe your ideal customer, pick the days and sending hours."],
+  ["Switch it on", "It works on your schedule. You step in only when you are needed."],
 ];
-const STEPS: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: Globe, title: "Enter your website", body: "It reads your pages and learns what you sell, to whom and in what tone." },
-  { icon: SlidersHorizontal, title: "Choose what to run", body: "Set your ideal customer, connect WhatsApp or Gmail, and pick the days and hours." },
-  { icon: CheckCircle2, title: "Approve and follow", body: "Approve leads and articles, then read the daily report of what happened." },
+const RUNS = [
+  ["Leads", "Finds businesses that match your customer and adds them to your list.", "On your schedule"],
+  ["First messages", "Sends a short first message on WhatsApp, or an email to leads who are not on WhatsApp.", "Inside your sending hours"],
+  ["Conversations", "Answers customers who write on WhatsApp, in their language. Email replies can be answered too.", "Any time, day or night"],
+  ["Follow-ups", "Writes again after 2 days, then 5 days later, then 7 days after that, if there is no answer.", "Inside your sending hours"],
+  ["Meetings", "Offers free times from Google Calendar, books a Google Meet and sends reminders.", "During the conversation"],
+  ["Articles", "Picks topics, writes and checks them. Publishes only after your approval, unless you turn on auto-publish.", "On your schedule"],
+  ["Website audit", "Checks your website and lists the problems.", "Weekly, or on your schedule"],
+  ["Daily summary", "Sends what happened today and what needs you.", "Every evening there is activity"],
 ];
-const CONTROL: { icon: LucideIcon; title: string; body: string }[] = [
-  { icon: ShieldCheck, title: "You decide what goes out", body: "Articles wait for your approval unless you turn on auto-publish." },
-  { icon: Eye, title: "Everything is recorded", body: "See each lead, message and job, and why it happened." },
-  { icon: Ban, title: "Stop means stop", body: "Anyone who asks to stop, or unsubscribes, is not messaged again." },
+const SUMMARY = ["How many people wrote and how many were answered", "Which leads look ready", "Which calls are booked, and which are tomorrow", "Who was passed to a person", "Who asked to stop"];
+const CONNECT = [
+  ["Your website", "The team reads it and learns your business"], ["WhatsApp", "Messages, replies, alerts and the daily summary"],
+  ["Gmail", "Sends emails from your own address"], ["Google Calendar", "Finds free times and books Google Meet calls"],
+  ["Search Console and Analytics", "Your real search and visitor numbers, for better topics"], ["WordPress or a webhook", "Publishes approved articles"],
+];
+const ALSO = [
+  ["Chat manager", "Ask for work or ask questions in English, Hinglish or Roman Urdu."],
+  ["Schedules and Autopilot", "Daily, weekdays or weekly. Or say it: “write 2 articles every day at 9”."],
+  ["Approvals", "Read, edit, approve or reject articles before they go out."],
+  ["Team memory and reports", "Edit what the team knows about you, and read what was done each day."],
 ];
 
-const head = (eyebrow: string, title: string) => (
-  <div className="mx-auto max-w-[720px] text-center">
-    <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#5a48d8]">{eyebrow}</p>
-    <h2 className="lv-h2 mt-3">{title}</h2>
-  </div>
-);
 const wrap = "mx-auto w-full max-w-[1200px] px-6 max-[601px]:px-4";
 
 export function About() {
   return (
     <>
-      <section id="how" className="scroll-mt-[84px] bg-[#0f1117] py-20 max-md:py-12">
+      <section id="how" className="scroll-mt-[84px] border-y border-[#e5e5ea] bg-[#f7f7f9] py-20 max-md:py-12">
         <div className={wrap}>
-          <div className="mx-auto max-w-[720px] text-center">
-            <p className="text-[13px] font-semibold uppercase tracking-[0.08em] text-[#a99cf6]">How it works</p>
-            <h2 className="mt-3 text-[38px] font-semibold leading-[1.15] tracking-[-0.02em] text-white max-md:text-[27px]">Set up once, then check in each day</h2>
-          </div>
-          <ol className="mt-12 grid gap-5 md:grid-cols-3 max-md:mt-8">
-            {STEPS.map((s, i) => (
-              <li key={s.title} className="rounded-[22px] border border-white/10 bg-white/[0.05] p-6">
-                <div className="flex items-center justify-between"><span className="grid h-11 w-11 place-items-center rounded-xl bg-[#6a5af0] text-white"><s.icon size={21} aria-hidden /></span><span className="text-[14px] font-semibold text-white/50">Step {i + 1}</span></div>
-                <h3 className="mt-5 text-[19px] font-semibold text-white">{s.title}</h3>
-                <p className="mt-2 text-[15px] leading-[1.6] text-[#c9c9d1]">{s.body}</p>
+          <h2 className="lv-h2">How it works</h2>
+          <ol className="mt-8 grid gap-6 md:grid-cols-3">
+            {STEPS.map(([title, body], i) => (
+              <li key={title} className="border-t-2 border-[#4a3ac4] pt-4">
+                <h3 className="text-[18px] font-semibold text-[#111114]">{i + 1}. {title}</h3>
+                <p className="mt-2 text-[15px] leading-[1.6] text-[#3f3f47]">{body}</p>
               </li>
             ))}
           </ol>
-        </div>
-      </section>
 
-      <section id="who" className={`${wrap} scroll-mt-[84px] py-20 max-md:py-12`}>
-        {head("Who it is for", "Made for small businesses that need more customers")}
-        <ul className="mt-12 grid gap-5 sm:grid-cols-2 lg:grid-cols-4 max-md:mt-8">
-          {WHO.map((w) => (
-            <li key={w.title} className="rounded-[22px] border border-[#e5e5ea] p-6">
-              <w.icon size={26} className="text-[#5a48d8]" aria-hidden />
-              <h3 className="mt-4 text-[17px] font-semibold text-[#111114]">{w.title}</h3>
-              <p className="mt-2 text-[15px] leading-[1.55] text-[#4b4b53]">{w.body}</p>
-            </li>
-          ))}
-        </ul>
-        <p className="mx-auto mt-6 max-w-[640px] text-center text-[14px] leading-[1.6] text-[#5d646d]">Lead finding looks for businesses, not private individuals. Works with WhatsApp, Gmail, Google Calendar, Search Console, Analytics and WordPress.</p>
-      </section>
-
-      <section className="bg-[#f7f6ff] py-20 max-md:py-12">
-        <div className={wrap}>
-          {head("Your control", "It works for you, not instead of you")}
-          <ul className="mt-12 grid gap-5 md:grid-cols-3 max-md:mt-8">
-            {CONTROL.map((c) => (
-              <li key={c.title} className="rounded-[22px] bg-white p-6">
-                <c.icon size={24} className="text-[#5a48d8]" aria-hidden />
-                <h3 className="mt-4 text-[17px] font-semibold text-[#111114]">{c.title}</h3>
-                <p className="mt-2 text-[15px] leading-[1.55] text-[#4b4b53]">{c.body}</p>
-              </li>
+          <h3 className="mt-14 text-[26px] font-semibold text-[#0b0b10] max-md:mt-10 max-md:text-[21px]">What runs by itself</h3>
+          <dl className="mt-5 overflow-hidden rounded-xl border border-[#dcdce2] bg-white">
+            {RUNS.map(([work, what, when]) => (
+              <div key={work} className="grid gap-x-6 gap-y-1 border-b border-[#ececf0] px-5 py-4 last:border-b-0 md:grid-cols-[170px_minmax(0,1fr)_220px]">
+                <dt className="text-[15px] font-semibold text-[#111114]">{work}</dt>
+                <dd className="text-[15px] leading-[1.55] text-[#3f3f47]">{what}</dd>
+                <dd className="text-[14px] font-medium text-[#4a3ac4] md:text-right">{when}</dd>
+              </div>
             ))}
-          </ul>
+          </dl>
+
+          <div className="mt-14 grid gap-12 max-md:mt-10 lg:grid-cols-2">
+            <div>
+              <h3 className="text-[22px] font-semibold text-[#0b0b10]">Your evening summary</h3>
+              <p className="mt-2 text-[15px] leading-[1.6] text-[#3f3f47]">At 8 pm by default, your team numbers get a WhatsApp summary:</p>
+              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-[#27272e]">{SUMMARY.map((x) => <li key={x}>{x}</li>)}</ul>
+            </div>
+            <div>
+              <h3 className="text-[22px] font-semibold text-[#0b0b10]">What you can connect</h3>
+              <dl className="mt-2">
+                {CONNECT.map(([what, use]) => (
+                  <div key={what} className="border-b border-[#e0e0e6] py-2.5 last:border-b-0">
+                    <dt className="text-[15px] font-semibold text-[#111114]">{what}</dt><dd className="text-[14.5px] text-[#4b4b53]">{use}</dd>
+                  </div>
+                ))}
+              </dl>
+              <p className="mt-2 text-[14px] text-[#5d646d]">Every connection is optional and can be disconnected. See our <Link href="/privacy" className="font-semibold text-[#4a3ac4] hover:underline">Privacy Policy</Link>.</p>
+            </div>
+          </div>
+
+          <h3 className="mt-14 text-[22px] font-semibold text-[#0b0b10] max-md:mt-10">Also included</h3>
+          <dl className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-2">
+            {ALSO.map(([t, b]) => <div key={t}><dt className="text-[15px] font-semibold text-[#111114]">{t}</dt><dd className="mt-1 text-[15px] leading-[1.55] text-[#4b4b53]">{b}</dd></div>)}
+          </dl>
         </div>
       </section>
     </>

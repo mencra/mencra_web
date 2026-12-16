@@ -12,8 +12,8 @@ const jakarta = localFont({ src: "./fonts/plus-jakarta-sans-latin-wght-normal.wo
 
 export const metadata: Metadata = {
   metadataBase: new URL(SITE_URL),
-  title: { default: `${BRAND.name} — Your AI Marketing Team for Small Business`, template: `%s · ${BRAND.name}` },
-  description: "MenCra is an AI marketing team for small business: it finds leads, messages them on WhatsApp and email, writes articles for your website and checks its health.",
+  title: { default: `${BRAND.name}: AI Marketing Team for Small Business | Leads, WhatsApp, Email and SEO`, template: `%s · ${BRAND.name}` },
+  description: "MenCra is an AI marketing team that finds leads, replies on WhatsApp, sends emails, writes SEO articles and audits your website. 7-day free trial, plans from $5.",
   applicationName: BRAND.name,
   openGraph: { type: "website", url: SITE_URL, siteName: BRAND.name, title: `${BRAND.name} — Your AI Marketing Team for Small Business`, description: "Find leads, message them on WhatsApp and email, publish articles and fix your website, with one AI marketing team." },
   twitter: { card: "summary_large_image", title: `${BRAND.name} — Your AI Marketing Team for Small Business`, description: "Find leads, message them on WhatsApp and email, publish articles and fix your website, with one AI marketing team." },

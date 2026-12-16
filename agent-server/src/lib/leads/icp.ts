@@ -8,7 +8,7 @@
  *
  *      An ICP field is EVIDENCE or it is absent.
  *
- *  It comes from the Site Brain (built by Mr. Analyst from the tenant's own pages) or from
+ *  It comes from the Site Brain (built by Mr. Brain from the tenant's own pages) or from
  *  what the user typed, and every field records which. Nothing is guessed. With neither
  *  source, `buildIcp` returns `{ ok: false }` with the question that has to be asked — not a
  *  plausible-looking profile. Guessing here is the expensive kind of wrong: it would send a
@@ -159,7 +159,7 @@ export function buildIcp(input: BuildIcpInput): IcpResult {
     evidence.push({ field: "industry", value: industry, from: "user-query" });
   } else if (profile?.audience) {
     // The Site Brain's `audience` is "who this business sells to" — read off the tenant's own
-    // pages by Mr. Analyst. That is the ICP's vertical, stated by the customer themselves.
+    // pages by Mr. Brain. That is the ICP's vertical, stated by the customer themselves.
     industry = clip(profile.audience, 120);
     evidence.push({ field: "industry", value: industry, from: "site-brain" });
   }
@@ -200,7 +200,7 @@ export function buildIcp(input: BuildIcpInput): IcpResult {
     // a question instead of pitching. compliance.checkClaims is what makes that stick.
     warnings.push(
       "No offering on file from the Site Brain — the drafts will ask a question rather than pitch anything. " +
-        "Run the site crawler and Mr. Analyst to fix that."
+        "Run the site crawler and Mr. Brain to fix that."
     );
   }
   if (!proof.length) {

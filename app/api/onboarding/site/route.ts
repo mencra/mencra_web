@@ -9,7 +9,7 @@ import { enqueueAgentJob } from "@/lib/agent-jobs";
  *  The plan's onboarding is "Site URL → crawl start (background) → 'we read your site, here is
  *  what we understood' → goals". None of that works if the crawl only begins at the END of the
  *  wizard, which is where it used to begin — by then there is nothing to confirm, and the user
- *  is shown a spinner or, worse, our guesses. Starting here buys the crawler and Mr. Analyst
+ *  is shown a spinner or, worse, our guesses. Starting here buys the crawler and Mr. Brain
  *  the two or three minutes the rest of the wizard takes.
  *
  *  Two deliberate choices:
@@ -39,7 +39,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Couldn't save your website address." }, { status: 500 });
   }
 
-  // Fire and forget by design — see the block comment. The crawler enqueues Mr. Analyst itself
+  // Fire and forget by design — see the block comment. The crawler enqueues Mr. Brain itself
   // when it finishes, so this one job is the whole "read the site and understand it" chain.
   const started = await enqueueAgentJob("crawler", tenantId, { taskLabel: "Reading your site" });
 

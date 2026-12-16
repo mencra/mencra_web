@@ -63,7 +63,7 @@ const LIST_CACHE_KEY = "ap:list:v1";
 /** The whole team, so the Agent filter is a real roster and not "whoever happens to have a row
  *  today". Only the content agents leave rows here; the rest show 0, which is honest. */
 const ALL_AGENTS = [
-  "MenCra", "Mr. Crawler", "Mr. Analyst", "Mr. Keyword", "Mr. Writer", "Mr. Image",
+  "MenCra", "Mr. Crawler", "Mr. Brain", "Mr. Keyword", "Mr. Writer", "Mr. Image",
   "Mr. SEO", "Mr. Story", "Mr. Audit", "Miss Social", "Mr. Leads", "Mr. Publish",
 ];
 

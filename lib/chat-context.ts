@@ -29,7 +29,7 @@ export type ChatContext = {
 /** The tenant's saved profile plus a few real page titles — what "what do you know about my
  *  business?" has to be answered from.
  *
- *  PREFERS `site_profiles` (Mr. Analyst's real output, migration 019 — the same table the Site
+ *  PREFERS `site_profiles` (Mr. Brain's real output, migration 019 — the same table the Site
  *  Brain page reads) over the older `tenants.niche`/`tone_profile` fields. Found live 2026-08-29:
  *  a tenant's Site Brain page showed a full, HIGH-CONFIDENCE profile ("ISO certification &
  *  compliance...") while chat still answered "I don't know anything about your site" — because
@@ -58,7 +58,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
     // `onboarded` used to gate this whole function, on the assumption that nothing worth
     // saying could exist before the onboarding wizard finished. Found live 2026-08-29: a
     // tenant who connected WordPress from the Connect page (skipping the wizard) had a real,
-    // full Mr. Analyst profile — and still got "I don't know anything about your site",
+    // full Mr. Brain profile — and still got "I don't know anything about your site",
     // because this return happened before the profile was ever looked at. A real profile is
     // real regardless of how the site got connected; the flag only still matters for the
     // OLDER, thinner tenants.niche fallback below, which has nothing to say without it.
@@ -93,7 +93,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
       if (Array.isArray(profile.topic_clusters) && profile.topic_clusters.length) {
         facts.push(`content topics=${profile.topic_clusters.map((t: any) => t?.name).filter(Boolean).slice(0, 12).join(", ")}`);
       }
-      // The three fields below were built by Mr. Analyst and then never shown to anyone. They
+      // The three fields below were built by Mr. Brain and then never shown to anyone. They
       // are exactly what "which topic will actually grow my traffic" needs.
       if (Array.isArray(profile.proof) && profile.proof.length) {
         facts.push(`verified claims we may state=${profile.proof.map((p: any) => p?.claim).filter(Boolean).slice(0, 8).join("; ")}`);
@@ -113,7 +113,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
       if (profile.buyer_intent) facts.push(`what their buyers are trying to do=${profile.buyer_intent}`);
       if (profile.goals?.primary) facts.push(`their goal for content=${profile.goals.primary}`);
     } else {
-      // No Mr. Analyst profile yet — the same fields chat always fell back to.
+      // No Mr. Brain profile yet — the same fields chat always fell back to.
       const tone = (tenant.tone_profile as any) ?? {};
       const icp = (tenant.icp_profile as any) ?? {};
       if (tenant.niche) facts.push(`niche=${tenant.niche}`);

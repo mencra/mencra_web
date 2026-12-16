@@ -43,7 +43,7 @@ export async function GET() {
       workspace: tenant?.name ?? null,
       website: tenant?.website_url ?? null,
       // icp_profile is written by onboarding (see components/OnboardingWizard.tsx's finish()) —
-      // {businessType} is the only key it reliably has; niche is Mr. Analyst's own free-text read
+      // {businessType} is the only key it reliably has; niche is Mr. Brain's own free-text read
       // of the site, so it's the more specific of the two when both exist.
       businessType: (tenant?.icp_profile as any)?.businessType ?? tenant?.niche ?? null,
       tenantCreatedAt: tenant?.created_at ?? null,

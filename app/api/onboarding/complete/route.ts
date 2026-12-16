@@ -35,7 +35,7 @@ export async function POST(request: Request) {
 
   // Read what's on file BEFORE this write. If /api/onboarding/site (step 0) already saved this
   // exact address, it already enqueued this same crawl — up to 300 live page fetches, up to 300
-  // paid NVIDIA embedding calls, and a full Mr. Analyst run that chains off it automatically
+  // paid NVIDIA embedding calls, and a full Mr. Brain run that chains off it automatically
   // (agent-server/src/agents/crawler.ts). This route used to fire the identical job again below,
   // unconditionally, which meant every signup with a website paid for all three things twice.
   // The trigger below is step 0's fallback for when it never reached the server at all (offline,

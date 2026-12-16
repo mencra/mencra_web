@@ -12,7 +12,7 @@ export function Faq() {
     <section id="faq" className="sec-faq mx-auto w-full max-w-[1440px] scroll-mt-[84px] bg-white px-[120px] pt-[60px] max-[601px]:px-4 max-[901px]:px-6 min-[901px]:max-[1440px]:px-10 max-[1279px]:pt-[52px]">
       <div className="mx-auto grid w-full max-w-[1200px] grid-cols-[348px_minmax(0,780px)] items-start gap-[72px] max-[901px]:grid-cols-1 max-[901px]:gap-[calc(40px*var(--mk-scale))] max-[601px]:min-w-0">
         <div className="flex w-[348px] flex-col gap-[calc(16px*var(--mk-scale))] max-[901px]:w-full max-[901px]:min-w-0 max-[901px]:items-center max-[901px]:text-center">
-          <h2 className="lv-h2">Got questions about <span className="lv-grad-text whitespace-nowrap">{BRAND.short}</span>?</h2>
+          <h2 className="lv-h2">Got questions about <span className="whitespace-nowrap">{BRAND.short}</span>?</h2>
           <p className="lv-sub !text-[#6e736f]">Find answers to commonly asked questions.</p>
           <nav role="tablist" className="lv-noscroll mt-[calc(24px*var(--mk-scale))] flex flex-col gap-1 max-[901px]:-mx-6 max-[901px]:w-[calc(100%+48px)] max-[901px]:flex-row max-[901px]:gap-2 max-[901px]:overflow-x-auto max-[901px]:px-6 max-[601px]:-mx-4 max-[601px]:w-[calc(100%+32px)] max-[601px]:px-4">
             {keys.map(k => (

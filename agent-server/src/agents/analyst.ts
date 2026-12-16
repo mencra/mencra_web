@@ -27,7 +27,7 @@ import {
   type MoneyPage,
 } from "../lib/siteProfile.js";
 
-/** Mr. Analyst — the step that turns a crawl into an understanding (rebuild plan §25).
+/** Mr. Brain — the step that turns a crawl into an understanding (rebuild plan §25).
  *
  *  The crawler already reads the whole site and stores text + embeddings. Nothing then reads
  *  it properly: the planner gets 40 page TITLES and the writer gets a list of URLs. This agent

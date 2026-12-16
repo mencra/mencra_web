@@ -197,7 +197,7 @@ type AgentMeta = Omit<Agent, "status"> & { fixedStatus?: "Planned" | "Active" | 
  *  hidden from this diagram only, per an explicit request, not because it doesn't exist. */
 const AGENT_META_LEFT: AgentMeta[] = [
   { id: "crawler", name: "Mr. Crawler", role: "Site Crawler", icon: Globe, color: "#22d3ee" },
-  { id: "analyst", name: "Mr. Analyst", role: "Site Brain", icon: BarChart3, color: "#3b82f6" },
+  { id: "analyst", name: "Mr. Brain", role: "Site Brain", icon: BarChart3, color: "#3b82f6" },
   { id: "keyword", name: "Mr. Keyword", role: "Keyword Research", icon: KeyRound, color: "#f59e0b" },
   { id: "writer", name: "Mr. Writer", role: "Content Writer", icon: PenLine, color: "#8b5cf6" },
   { id: "image", name: "Mr. Image", role: "Image Generation", icon: ImageIcon, color: "#facc15" },
@@ -1664,7 +1664,7 @@ const SocialScreen = ({ items, running, color, label }: { items: CanvasItem[]; r
   );
 };
 
-/** Site Brain's (Mr. Analyst) live screen — one `ctx.data("cluster", {name,size,page_urls})`
+/** Site Brain's (Mr. Brain) live screen — one `ctx.data("cluster", {name,size,page_urls})`
  *  per topic cluster, as each is labeled (agent-server/src/agents/analyst.ts, added alongside
  *  this UI — analyst.ts sent ZERO live events before this pass, only `ctx.onProgress` phase
  *  labels, so a Site Brain run had nothing to show here until now). Deliberately a list, not a

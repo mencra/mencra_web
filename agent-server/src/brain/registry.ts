@@ -271,8 +271,8 @@ export function isAvailable(registry: Registry, actionId: string): boolean {
  *  task list", so "kya tum leads dhund sakte ho?" gets a true answer). Deliberately short —
  *  it is prepended to every turn, so every line costs tokens on every message.
  *
- *  NO `spec.id` IN HERE. It used to be — "Mr. Analyst · build_site_profile (~2 min) — ..." —
- *  and the model read that as the action's NAME and used it verbatim in a reply: "Mr. Analyst
+ *  NO `spec.id` IN HERE. It used to be — "Mr. Brain · build_site_profile (~2 min) — ..." —
+ *  and the model read that as the action's NAME and used it verbatim in a reply: "Mr. Brain
  *  ko build_site_profile karne ko kahun?" (live, 2026-08-29). An internal registry key is not
  *  a word a customer has ever heard; the phrases already say the same thing in plain language,
  *  which is the whole reason `phrases` exists. */

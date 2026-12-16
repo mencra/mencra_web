@@ -1,6 +1,6 @@
 import { nvidiaFetch } from "./nvidia.js";
 
-/** The JSON call every agent shares: Mr. Analyst, Mr. Boss, Mr. Crawler, Mr. Keyword, Mr. Lead,
+/** The JSON call every agent shares: Mr. Brain, Mr. Boss, Mr. Crawler, Mr. Keyword, Mr. Lead,
  *  Miss Social, Mr. Story and the keyword fallback all come through here.
  *
  *  MODEL, moved to nemotron-3-ultra-550b-a55b on 2026-09-18, with the brain (lib/chat-model.ts

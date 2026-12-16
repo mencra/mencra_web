@@ -4,7 +4,7 @@
  *  the chat is not allowed to have its own, different, pretend pipeline. */
 
 // "crawler" is here for the Site Brain page's Refresh (MASTER_PLAN §25.9, manual refresh):
-// re-reading the site is what makes the profile fresh, and the crawler enqueues Mr. Analyst
+// re-reading the site is what makes the profile fresh, and the crawler enqueues Mr. Brain
 // itself when it finishes, so one job rebuilds the whole brain. "analyst" is separate because
 // a profile can also be rebuilt from pages already crawled, without paying for a crawl.
 // "image" is here for the Approvals card's per-picture "another image" button (MASTER_PLAN

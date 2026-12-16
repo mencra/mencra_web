@@ -154,7 +154,7 @@ export class CrawlerAgent extends Agent {
     }
 
     // Reading the site is only half the job — the pages are useless to the other agents until
-    // Mr. Analyst has turned them into a profile (plan §25). Chaining it here is what makes
+    // Mr. Brain has turned them into a profile (plan §25). Chaining it here is what makes
     // "connect your site" enough on its own: no second button, no manual step, and by the time
     // the user asks for a keyword the system already knows what the business does.
     //
@@ -174,7 +174,7 @@ export class CrawlerAgent extends Agent {
     try {
       await enqueue("analyst", { tenantId, taskLabel: "Understanding your site" });
     } catch (e: any) {
-      console.error("[crawler] could not queue Mr. Analyst:", e?.message);
+      console.error("[crawler] could not queue Mr. Brain:", e?.message);
     }
 
     return {
