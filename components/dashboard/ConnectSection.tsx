@@ -4,7 +4,8 @@ import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import WhatsAppConnectModal from "./WhatsAppConnectModal";
 import { LxInput, LxSelect } from "./ui";
-import { Bell, Globe, LayoutGrid, Link2, Megaphone, MessageCircle, MoreHorizontal, Monitor } from "lucide-react";
+import DoNotEmailList from "./EmailCompliance";
+import { Bell, Globe, LayoutGrid, Link2, Mail, Megaphone, MessageCircle, MoreHorizontal, Monitor } from "lucide-react";
 import TeamAlerts, { TEAM_ALERTS_CAPTION, useAdmins } from "./whatsapp/TeamAlerts";
 import type { IconType } from "react-icons";
 import { FaFacebookF, FaInstagram, FaLinkedinIn, FaYoutube } from "react-icons/fa";
@@ -228,7 +229,7 @@ function StatusPill({ connected }: { connected: boolean }) {
 function Modal({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4" style={{ background: "rgba(0,0,0,.6)" }} onClick={onClose}>
-      <div className="lx-card w-full max-w-sm p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
+      <div className="lx-card max-h-[92vh] w-full max-w-sm overflow-y-auto p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
         {children}
       </div>
     </div>
@@ -250,6 +251,7 @@ export default function ConnectSection() {
   const [waStatus, setWaStatus] = useState<string>("loading");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
   const [googleConnected, setGoogleConnected] = useState(false);
+  const [emailConnected, setEmailConnected] = useState(false);
 
   const load = () =>
     fetch("/api/integrations")
@@ -315,8 +317,8 @@ export default function ConnectSection() {
     }
   };
 
-  const totalSlots = CARDS.length + 2; // +1 Google (Search Console, GA4, Business Profile), +1 WhatsApp
-  const connectedCount = CARDS.filter((c) => found(c.type)).length + (googleConnected ? 1 : 0) + (waStatus === "connected" ? 1 : 0);
+  const totalSlots = CARDS.length + 3; // +1 Google (Search Console, GA4, Business Profile), +1 WhatsApp, +1 Email
+  const connectedCount = CARDS.filter((c) => found(c.type)).length + (googleConnected ? 1 : 0) + (waStatus === "connected" ? 1 : 0) + (emailConnected ? 1 : 0);
 
   const filteredCards = CARDS.filter((c) => tab === "all" || tab === c.category);
   const showGoogle = tab === "all" || tab === "marketing";
@@ -413,6 +415,7 @@ export default function ConnectSection() {
             }
           />
         )}
+        {showWa && <EmailCard onToast={toast} confirmAction={confirmAction} onStatusChange={setEmailConnected} />}
         {showWa && (
           <ConnTile
             name="Team alerts"
@@ -527,6 +530,147 @@ export default function ConnectSection() {
         </Modal>
       )}
     </div>
+  );
+}
+
+type EmailState = { ok: boolean; error?: string; configured?: boolean; connected?: boolean; email?: string | null; senderName?: string | null; companyName?: string | null; postalAddress?: string | null };
+
+const EMAIL_RETURN: Record<string, string> = {
+  connected: "",
+  denied: "Google permission was denied.",
+  bad_state: "Security check failed — try again (is a cookie being blocked?).",
+  no_refresh_token: "Google didn't return a refresh token. Go to myaccount.google.com/permissions, remove this app's access, then reconnect.",
+  no_send_permission: "The “Send email” permission was not ticked. Connect again and keep it ticked.",
+  not_configured: "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET aren't set.",
+  error: "Couldn't connect Gmail.",
+};
+
+/** The mailbox Mr. Email sends from. Send-only Gmail access, kept apart from the Google card above
+ *  it: the account used for outreach is often not the one that owns Analytics. */
+function EmailCard({ onToast, confirmAction, onStatusChange }: {
+  onToast: (m: string, tone?: "ok" | "error" | "info") => void;
+  confirmAction: (o: { title: string; body?: string; confirmLabel?: string; danger?: boolean }) => Promise<boolean>;
+  onStatusChange: (connected: boolean) => void;
+}) {
+  const [s, setS] = useState<EmailState | null>(null);
+  const [open, setOpen] = useState(false);
+  const [form, setForm] = useState({ senderName: "", companyName: "", postalAddress: "" });
+  const [busy, setBusy] = useState("");
+  const [msg, setMsg] = useState("");
+
+  const call = (url: string, init?: RequestInit) =>
+    fetch(url, init).then((r) => r.json()).catch(() => ({ ok: false, error: "Network error." }));
+
+  const load = () =>
+    call("/api/email").then((d: EmailState) => {
+      setS(d);
+      setForm({ senderName: d.senderName ?? "", companyName: d.companyName ?? "", postalAddress: d.postalAddress ?? "" });
+      onStatusChange(!!d.connected);
+    });
+
+  useEffect(() => {
+    const status = new URLSearchParams(window.location.search).get("email");
+    if (status) {
+      setMsg(EMAIL_RETURN[status] ?? EMAIL_RETURN.error);
+      setOpen(true);
+      window.history.replaceState({}, "", window.location.pathname);
+    }
+    void load();
+  }, []);
+
+  const run = async (what: "save" | "test" | "disc") => {
+    if (what === "disc") {
+      const ok = await confirmAction({ title: "Disconnect email?", body: "MenCra will no longer be able to send from this mailbox.", confirmLabel: "Disconnect", danger: true });
+      if (!ok) return;
+    }
+    setBusy(what);
+    setMsg("");
+    const res = what === "save"
+      ? await call("/api/email", { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(form) })
+      : what === "test"
+        ? await call("/api/email/test", { method: "POST" })
+        : await call("/api/email", { method: "DELETE" });
+    setBusy("");
+    if (!res.ok) { setMsg(res.error ?? "Something went wrong."); return; }
+    onToast(what === "save" ? "Email details saved." : what === "test" ? `Test email sent to ${res.to}.` : "Email disconnected.");
+    if (what === "disc") setOpen(false);
+    void load();
+  };
+
+  const connected = !!s?.connected;
+  const changed = (["senderName", "companyName", "postalAddress"] as const).some((k) => form[k].trim() !== (s?.[k] ?? ""));
+  const mark = <span className="cn-glyph" style={{ background: "#ea4335" }}><Mail size={18} /></span>;
+
+  return (
+    <>
+      <ConnTile
+        name="Email"
+        state={connected ? "connected" : "off"}
+        blurb="Connect your Gmail or Google Workspace address so Mr. Email can send from it."
+        detail={connected ? s?.email ?? null : null}
+        label={connected ? "Manage" : "Connect"}
+        onAction={() => setOpen(true)}
+        mark={mark}
+      />
+
+      {open && (
+        <Modal onClose={() => { if (!busy) setOpen(false); }}>
+          <div className="mb-3 flex items-center gap-2.5">
+            {mark}
+            <div>
+              <div className="lx-13 font-bold">Email</div>
+              <StatusPill connected={connected} />
+            </div>
+          </div>
+
+          {msg && <p className="lx-11 mb-2" style={{ color: "#f87171" }}>{msg}</p>}
+
+          {!s ? (
+            <p className="lx-11 lx-mut">Checking status…</p>
+          ) : !s.ok ? (
+            <p className="lx-11" style={{ color: "#f87171" }}>{s.error ?? "Couldn't read the status."}</p>
+          ) : !s.configured ? (
+            <p className="lx-11 lx-mut">{EMAIL_RETURN.not_configured}</p>
+          ) : !connected ? (
+            <div className="space-y-2.5">
+              <p className="lx-11 lx-mut">Send-only access: MenCra cannot read your inbox. Your password is never shared with us.</p>
+              <a className="lx-grad lx-11 inline-block px-3.5 py-2" href="/api/email/connect">Connect Gmail</a>
+              <p className="lx-10 lx-mut">Works with Gmail and Google Workspace addresses.</p>
+            </div>
+          ) : (
+            <div className="space-y-2.5">
+              <div>
+                <div className="lx-10 lx-mut">Sending from</div>
+                <div className="lx-11">{s.email}</div>
+              </div>
+              {([
+                ["senderName", "Sender name (what the lead sees)", "Ali from Your Company", 80],
+                ["companyName", "Company name", "Your Company LLC", 120],
+                ["postalAddress", "Business address", "Office 12, Street, City, Country", 200],
+              ] as const).map(([key, label, placeholder, max]) => (
+                <div key={key}>
+                  <label className="lx-10 lx-mut mb-1 block">{label}</label>
+                  <LxInput placeholder={placeholder} maxLength={max} value={form[key]} onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
+                </div>
+              ))}
+              {(!s.companyName || !s.postalAddress) && (
+                <p className="lx-10" style={{ color: "#fbbf24" }}>Company name and business address are required before any email goes to a lead. They are printed under each email with an unsubscribe link.</p>
+              )}
+              <div className="flex flex-wrap gap-2 pt-1">
+                <button className="lx-grad lx-11 px-3.5 py-2" disabled={!!busy} onClick={() => run("test")}>{busy === "test" ? "Sending…" : "Send test email"}</button>
+                <button className="lx-ghost" disabled={!!busy || !changed} onClick={() => run("save")}>{busy === "save" ? "Saving…" : "Save details"}</button>
+                <button className="lx-ghost" style={{ color: "#f87171" }} disabled={!!busy} onClick={() => run("disc")}>Disconnect</button>
+                <button className="lx-ghost" onClick={() => setOpen(false)}>Close</button>
+              </div>
+              <p className="lx-10 lx-mut">The test email goes only to your own address.</p>
+              <Link className="lx-11 inline-block underline" style={{ color: "var(--lx-cyan)" }} href="/dashboard/email">Templates and sending →</Link>
+              <hr style={{ borderColor: "var(--lx-border)" }} />
+              <DoNotEmailList onToast={onToast} />
+            </div>
+          )}
+        </Modal>
+      )}
+    </>
   );
 }
 

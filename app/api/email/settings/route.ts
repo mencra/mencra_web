@@ -1,0 +1,78 @@
+import { NextRequest, NextResponse } from "next/server";
+import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { getCurrentTenantId } from "@/lib/supabase/tenant";
+import { loadMailbox } from "@/lib/email/mailbox";
+import { loadAudience, sendingState } from "@/lib/email/outbound";
+import { emailError } from "@/lib/email/errors";
+import { activeTemplates, loadSettings, normalizeSettings, saveSettings, type EmailSettings } from "@/lib/email/settings";
+import { BUILTIN_TEMPLATES, MAX_CUSTOM_TEMPLATES, templateProblem } from "@/lib/email/templates";
+
+/** Everything the Email page shows and saves. The tenant comes from the session. */
+
+const notSignedIn = () => NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
+
+export async function GET() {
+  const tenantId = await getCurrentTenantId(await createClient());
+  if (!tenantId) return notSignedIn();
+  try {
+    const admin = createAdminClient();
+    const [box, settings] = await Promise.all([loadMailbox(admin, tenantId), loadSettings(admin, tenantId)]);
+    const [state, audience, recent] = await Promise.all([
+      sendingState(admin, tenantId, settings, Date.now()),
+      loadAudience(admin, tenantId),
+      admin.from("email_messages").select("to_email, subject, status, error, created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(20),
+    ]);
+    return NextResponse.json({
+      ok: true,
+      mailbox: box ? { email: box.email, ready: !!(box.companyName && box.postalAddress) } : null,
+      settings,
+      builtins: BUILTIN_TEMPLATES,
+      stats: {
+        sentToday: state.sentToday,
+        capToday: state.cap,
+        total: state.total,
+        ready: audience.ready.length,
+        waitingForWhatsappCheck: audience.waitingForWhatsappCheck,
+        personalAddress: audience.personalAddress,
+      },
+      recent: recent.data ?? [],
+    });
+  } catch (e) {
+    return emailError(e);
+  }
+}
+
+export async function PUT(request: NextRequest) {
+  const tenantId = await getCurrentTenantId(await createClient());
+  if (!tenantId) return notSignedIn();
+  const body = await request.json().catch(() => ({}));
+  const bad = (error: string) => NextResponse.json({ ok: false, error }, { status: 400 });
+
+  // A broken custom template is refused out loud, never silently dropped.
+  if (Array.isArray(body?.custom_templates)) {
+    if (body.custom_templates.length > MAX_CUSTOM_TEMPLATES) return bad(`Zyada se zyada ${MAX_CUSTOM_TEMPLATES} custom templates.`);
+    for (const t of body.custom_templates) {
+      const problem = templateProblem(t ?? {});
+      if (problem) return bad(problem);
+    }
+  }
+
+  try {
+    const admin = createAdminClient();
+    const current = await loadSettings(admin, tenantId);
+    // The error fields belong to the sender, not the browser. Saving settings clears them: the owner may have just fixed the cause.
+    const next: EmailSettings = normalizeSettings({ ...current, ...body, last_error: null, last_error_at: null });
+    if (next.auto_send) {
+      const box = await loadMailbox(admin, tenantId);
+      if (!box) return bad("Pehle Connect page se email connect karein.");
+      if (!box.companyName || !box.postalAddress) return bad("Auto-send se pehle company name aur business address bharein (Connect → Email).");
+      if (!next.offer) return bad("Auto-send se pehle “What you offer” likhein.");
+      if (!activeTemplates(next).length) return bad("Kam se kam ek template chalu karein.");
+    }
+    await saveSettings(admin, tenantId, next);
+    return NextResponse.json({ ok: true, settings: next });
+  } catch (e) {
+    return emailError(e);
+  }
+}

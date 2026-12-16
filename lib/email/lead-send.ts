@@ -1,0 +1,87 @@
+/** THE ONE DOOR to a lead's inbox. Templates, AI replies, follow-ups and broadcasts all send through
+ *  sendToLead, so the do-not-email list, the opt-out flag, the footer and the unsubscribe headers
+ *  cannot be forgotten by a new feature. The footer is added here, by code, never by a model.
+ *
+ *  Server-only. `admin` is the service-role client. */
+
+import { resolveMx as dnsResolveMx } from "node:dns/promises";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import { sendFromMailbox, type Mailbox } from "./mailbox";
+import { isSuppressed, normalizeEmail } from "./suppression";
+import { unsubscribeUrl } from "./unsubscribe";
+
+export type BlockCode = "no_lead" | "no_address" | "role_address" | "opted_out" | "suppressed" | "footer_incomplete" | "no_public_url" | "dead_domain" | "check_failed";
+
+export type LeadSendResult =
+  | { ok: true; id: string; threadId: string | null; to: string }
+  /** retry: true means "we could not check", not "never". */
+  | { ok: false; code: BlockCode; reason: string; retry: boolean };
+
+/** Addresses that are machines or complaint desks, never a person to sell to. */
+const ROLE = /^(no-?reply|do-?not-?reply|mailer-daemon|postmaster|abuse|bounces?|unsubscribe)([+._-][^@]*)?@/;
+
+export type MxResolver = (domain: string) => Promise<{ exchange: string }[]>;
+
+/** Catches mistyped and dead domains before they become bounces, which damage the sender's
+ *  reputation. "unknown" (DNS trouble) is not "dead". */
+export async function mailDomain(email: string, resolveMx: MxResolver = dnsResolveMx): Promise<"ok" | "dead" | "unknown"> {
+  try {
+    const records = await resolveMx(email.split("@")[1]);
+    return records.some((r) => r.exchange && r.exchange !== ".") ? "ok" : "dead";
+  } catch (e: any) {
+    return e?.code === "ENOTFOUND" || e?.code === "ENODATA" ? "dead" : "unknown";
+  }
+}
+
+export function footerFor(box: Pick<Mailbox, "senderName" | "companyName" | "postalAddress">, link: string): string {
+  return [
+    "--",
+    ...[box.senderName, box.companyName, box.postalAddress].filter(Boolean),
+    "",
+    `You received this business email from ${box.companyName}. To stop receiving our emails, unsubscribe here:`,
+    link,
+  ].join("\n");
+}
+
+export async function sendToLead(
+  admin: SupabaseClient,
+  tenantId: string,
+  box: Mailbox,
+  mail: { leadId: string; subject: string; text: string },
+  opts: { baseUrl: string | null; resolveMx?: MxResolver; send?: typeof sendFromMailbox }
+): Promise<LeadSendResult> {
+  const no = (code: BlockCode, reason: string, retry = false): LeadSendResult => ({ ok: false, code, reason, retry });
+
+  if (!box.companyName || !box.postalAddress) return no("footer_incomplete", "Company name aur business address bharein (Connect → Email).");
+  if (!opts.baseUrl) return no("no_public_url", "Unsubscribe link ke liye public https address nahi mila (APP_PUBLIC_URL).");
+
+  const lead = await admin.from("leads").select("id, email, opt_out, stage").eq("id", mail.leadId).eq("tenant_id", tenantId).maybeSingle();
+  if (lead.error) return no("check_failed", "Lead check nahi ho payi.", true);
+  if (!lead.data) return no("no_lead", "Lead nahi mili.");
+  const row = lead.data as { email: string | null; opt_out: boolean | null; stage: string | null };
+  const to = normalizeEmail(row.email);
+  if (!to) return no("no_address", "Lead ka email address sahi nahi hai.");
+  if (ROLE.test(to)) return no("role_address", "Ye kisi insaan ka address nahi hai (no-reply / postmaster).");
+  if (row.opt_out || row.stage === "opted_out") return no("opted_out", "Is lead ne message band karne ko kaha hai.");
+
+  const domain = await mailDomain(to, opts.resolveMx);
+  if (domain === "dead") return no("dead_domain", "Is email ka domain mail leta hi nahi (bounce hoga).");
+  if (domain === "unknown") return no("check_failed", "Email domain abhi check nahi ho paya.", true);
+
+  // Last thing before sending: someone may have unsubscribed a second ago.
+  try {
+    if (await isSuppressed(admin, tenantId, to)) return no("suppressed", "Ye address 'do not email' list mein hai.");
+  } catch (e: any) {
+    console.error("[email] suppression check failed (is migration 046 applied?):", e?.message);
+    return no("check_failed", "'Do not email' list check nahi ho payi, isliye email nahi bheji.", true);
+  }
+
+  const link = unsubscribeUrl(opts.baseUrl, { tenantId, email: to, leadId: mail.leadId });
+  const sent = await (opts.send ?? sendFromMailbox)(box, {
+    to,
+    subject: mail.subject,
+    text: `${mail.text.trim()}\n\n${footerFor(box, link)}`,
+    headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
+  });
+  return { ok: true, ...sent, to };
+}

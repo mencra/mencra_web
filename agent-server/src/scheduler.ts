@@ -12,6 +12,7 @@ import { tickMeetingNoShows } from "./lib/whatsapp/meeting.js";
 import { tickMeetingReminders } from "./lib/whatsapp/reminders.js";
 import { tickDailyDigests } from "./lib/whatsapp/digest.js";
 import { pruneEvents } from "./lib/whatsapp/events.js";
+import { tickEmail } from "./lib/emailTick.js";
 
 /** The thing that makes this product actually automatic.
  *
@@ -60,7 +61,7 @@ export function startScheduler() {
  *  everything booked before the brain existed — the old table drains, it is not migrated
  *  (plan §22 con #10). */
 async function sweep() {
-  await Promise.allSettled([tick(), tickOrders(), brainSweep(), tickAudits(), tickRanks(), tickOutboundSafe(), tickFollowupsSafe(), tickMeetingsSafe(), tickRemindersSafe(), tickDigestsSafe()]);
+  await Promise.allSettled([tick(), tickOrders(), brainSweep(), tickAudits(), tickRanks(), tickOutboundSafe(), tickFollowupsSafe(), tickMeetingsSafe(), tickRemindersSafe(), tickDigestsSafe(), tickEmailSafe()]);
 }
 
 // Supabase free tier bills LOG INGESTION (every query writes log lines). The WhatsApp sweeps don't
@@ -84,6 +85,17 @@ async function tickRemindersSafe() {
     if (n) console.log(`[scheduler] meeting reminders: sent ${n}`);
   } catch (e: any) {
     console.error("[scheduler] meeting reminder tick failed:", e?.message);
+  }
+}
+
+/** Mr. Email: the web app decides what is due (hours, daily limit, spacing), so a 5-minute knock is enough. */
+async function tickEmailSafe() {
+  if (!due("email-outbound", 5 * MIN)) return;
+  try {
+    const n = await tickEmail();
+    if (n) console.log(`[scheduler] emails: sent ${n}`);
+  } catch (e: any) {
+    console.error("[scheduler] email tick failed:", e?.message);
   }
 }
 

@@ -132,6 +132,7 @@ const NAV: NavItem[] = [
   { label: "Dashboard", icon: LayoutDashboard, href: "/dashboard", group: "Overview", hint: "Your AI team at work" },
   { label: "Leads", icon: UserRound, href: "/dashboard/leads", group: "Get customers", hint: "Finds new customers for you" },
   { label: "WhatsApp", icon: MessageCircle, href: "/dashboard/whatsapp", hint: "AI talks to leads, books meetings" },
+  { label: "Email", icon: Mail, href: "/dashboard/email", hint: "Emails leads who are not on WhatsApp" },
   { label: "Approvals", icon: ListChecks, href: "/dashboard/approvals", group: "Grow your website", hint: "Review articles before they go live" },
   { label: "Site Brain", icon: Globe, href: "/dashboard/site-brain", hint: "What the AI knows about your business" },
   { label: "Audit", icon: TrendingUp, href: "/dashboard/audit", hint: "Website health and SEO check" },
@@ -181,7 +182,7 @@ type Agent = { id: string; name: string; role: string; status: AgentStatus; icon
 /** Static per-agent identity (name/role/icon/color/id). `status` is NOT here — it's derived
  *  at render time from the real current task's steps (see `statusForAgent` in the main
  *  component), except `fixedStatus` agents which are always "Planned" regardless. */
-type AgentMeta = Omit<Agent, "status"> & { fixedStatus?: "Planned" | "Active" };
+type AgentMeta = Omit<Agent, "status"> & { fixedStatus?: "Planned" | "Active" | "Waiting" };
 
 /** The full roster per MASTER_PLAN.html: all 11 real agents (`id` matches agent-server's
  *  AGENT_TYPES/task_steps.agent_id — boss IS the brain node in the middle, not a 12th orbiting
@@ -210,12 +211,12 @@ const AGENT_META_RIGHT: AgentMeta[] = [
 ];
 
 /** The always-on services that run on their own (no task, no "Working" state): they talk to the leads, set the meetings, remind and report to the owner. Shown as a fifth row so
- *  an owner can see everything MenCra does for them, not only the content pipeline. Mr. Email is announced as coming soon. */
+ *  an owner can see everything MenCra does for them, not only the content pipeline. Mr. Email waits until the owner switches automatic sending on (on its own page). */
 const AGENT_META_SERVICES: AgentMeta[] = [
   { id: "whatsapp", name: "Mr. WhatsApp", role: "Talks to leads · books meetings", icon: MessageCircle, color: "#25d366", fixedStatus: "Active", href: "/dashboard/whatsapp" },
   { id: "reminder", name: "Mr. Reminder", role: "Meeting reminders", icon: BellRing, color: "#38bdf8", fixedStatus: "Active", href: "/dashboard/schedule" },
   { id: "digest", name: "Mr. Digest", role: "Daily summary to the boss", icon: FileBarChart, color: "#f472b6", fixedStatus: "Active", href: "/dashboard/reports" },
-  { id: "email", name: "Mr. Email", role: "Email outreach", icon: Mail, color: "#a1a1b5", fixedStatus: "Planned" },
+  { id: "email", name: "Mr. Email", role: "Email outreach", icon: Mail, color: "#ea4335", fixedStatus: "Waiting", href: "/dashboard/email" },
 ];
 
 const STATUS_COLOR: Record<AgentStatus, string> = {

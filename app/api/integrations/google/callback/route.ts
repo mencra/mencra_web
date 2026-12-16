@@ -2,12 +2,21 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
 import { exchangeCode, loadGoogle, packCreds, saveGoogle } from "@/lib/google";
+import { encrypt } from "@/lib/crypto";
+import { SCOPE_GMAIL_SEND } from "@/lib/email/gmail";
+import { loadMailbox, saveMailbox } from "@/lib/email/mailbox";
 
 /** Step 2 — Google sends the user back here with ?code=. Swap it for a refresh token,
  *  store it encrypted, and drop the user back on /dashboard/connect where they pick which
- *  property/site to read. */
+ *  property/site to read.
+ *
+ *  "Connect Gmail" (app/api/email/connect) comes back here too, so one redirect URI in the Google
+ *  Cloud console serves both. It has its own state cookie and is stored separately. */
 export async function GET(request: NextRequest) {
-  const back = (status: string) => NextResponse.redirect(new URL(`/dashboard/connect?google=${status}`, request.url));
+  const returned = request.nextUrl.searchParams.get("state");
+  const isMail = !!returned && returned === request.cookies.get("g_mail_state")?.value;
+  const cookieName = isMail ? "g_mail_state" : "g_oauth_state";
+  const back = (status: string) => NextResponse.redirect(new URL(`/dashboard/connect?${isMail ? "email" : "google"}=${status}`, request.url));
 
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId(supabase);
@@ -16,9 +25,8 @@ export async function GET(request: NextRequest) {
   const params = request.nextUrl.searchParams;
   if (params.get("error")) return back(params.get("error") === "access_denied" ? "denied" : "error");
 
-  const state = params.get("state");
-  const cookieState = request.cookies.get("g_oauth_state")?.value;
-  if (!state || !cookieState || state !== cookieState) return back("bad_state");
+  const cookieState = request.cookies.get(cookieName)?.value;
+  if (!returned || !cookieState || returned !== cookieState) return back("bad_state");
 
   const code = params.get("code");
   if (!code) return back("error");
@@ -29,6 +37,27 @@ export async function GET(request: NextRequest) {
       // Happens when the account already authorised this app and Google decided not to
       // re-issue one. Revoking at myaccount.google.com/permissions and retrying fixes it.
       return back("no_refresh_token");
+    }
+
+    if (isMail) {
+      const scopes = (token.scope ?? "").split(" ").filter(Boolean);
+      // Google lets the user untick a permission and still press Continue.
+      if (!scopes.includes(SCOPE_GMAIL_SEND)) return back("no_send_permission");
+      const address = readEmailFromIdToken(token.id_token);
+      if (!address) return back("error");
+      const previous = await loadMailbox(supabase, tenantId);
+      await saveMailbox(supabase, tenantId, {
+        provider: "gmail",
+        email: address,
+        senderName: previous?.senderName ?? null,
+        companyName: previous?.companyName ?? null,
+        postalAddress: previous?.postalAddress ?? null,
+        refreshToken: encrypt(token.refresh_token),
+        scopes,
+      });
+      const done = back("connected");
+      done.cookies.set(cookieName, "", { path: "/", maxAge: 0 });
+      return done;
     }
 
     // Keep whichever property/site was already chosen, so re-consenting (e.g. to add
