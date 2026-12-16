@@ -7,7 +7,7 @@ import { generateImage, NoProviderAnswered } from "../lib/media/providers.js";
 import { toShape, templateCard, contentCard, type Shape } from "../lib/media/render.js";
 import { saveImage, generatedToday, type StoredImage, removeStoredFile } from "../lib/media/store.js";
 import { embedImagesInBody, type EmbeddableImage } from "../lib/media/embed.js";
-import { capFor } from "../config/caps.js";
+import { capFor, planFor } from "../config/caps.js";
 import { supabase } from "../supabase.js";
 
 /** Mr. Image — the pictures that go with an article (MASTER_PLAN §19.4).
@@ -539,7 +539,7 @@ async function updateReview(tenantId: string, article: LoadedArticle, redone: Im
 
 /** The tenant's plan and any per-tenant override — same source jobsLog.ts reads for job caps. */
 async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown> }> {
-  const { data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides").eq("id", tenantId).single();
+  const { data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
   if (error) return { plan: "starter", overrides: {} };
-  return { plan: (data as any)?.plan ?? "free", overrides: ((data as any)?.daily_cap_overrides as any) ?? {} };
+  return { plan: planFor((data as any)?.plan, (data as any)?.created_at), overrides: ((data as any)?.daily_cap_overrides as any) ?? {} };
 }

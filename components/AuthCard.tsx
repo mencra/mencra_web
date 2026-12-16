@@ -4,6 +4,8 @@ import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { BRAND } from "@/lib/brand";
+import { PageFaq } from "@/components/PageFaq";
+import { PUBLIC_FAQ } from "@/lib/faq";
 import { Logo } from "@/components/landing-v2/Logo";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
@@ -182,6 +184,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
             {login && <p className="lg-legal">By continuing, you agree to our <a href="/terms" className="lg-link">Terms of Service</a> and <a href="/privacy" className="lg-link">Privacy Policy</a>.</p>}
           </>
         )}
+        <div style={{ marginTop: 40 }}><PageFaq items={PUBLIC_FAQ[mode]} /></div>
       </div>
     </div>
   );

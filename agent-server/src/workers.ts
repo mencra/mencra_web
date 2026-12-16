@@ -88,7 +88,9 @@ async function processJob(type: AgentType, job: JobWithMetadata<AgentJobData>) {
     const usage = await dailyUsage(tenantId, type);
     if (usage.over) {
       const who = AGENT_LABEL[type] ?? type;
-      const reason = usage.runaway
+      const reason = !usage.runaway && usage.cap === 0
+        ? "Your 7-day free trial has ended. Choose Pro or Max in Account to start new work."
+        : usage.runaway
         ? `Safety guard tripped — ${who} started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). Nothing was started.`
         : `Daily limit reached on the ${usage.plan} plan — ${who} has already run ${usage.used} time(s) today (limit ${usage.cap}). Nothing was started.`;
       const hint = usage.runaway

@@ -18,6 +18,8 @@
  *  A cap of `null` at any level means no daily cap for that agent.
  */
 
+import { entitlement, LIMITS } from "./planLimits.js";
+
 export type Plan = "free" | "starter" | "growth";
 export const PLANS: Plan[] = ["free", "starter", "growth"];
 
@@ -34,18 +36,23 @@ type PlanCaps = Record<string, number | null>;
  *  accounts in CLOUDFLARE_ACCOUNTS, or a paid one, is what raises the real ceiling — then
  *  these numbers can go up. */
 const PLAN_CAPS: Record<Plan, PlanCaps> = {
-  // A trial should be enough to see the whole product work end to end, once or twice.
-  // The analyst is tied to the crawler: it runs after a crawl and on a weekly refresh, so its
-  // cap is the crawler's plus a little room for a manual "re-read my site".
-  free: { boss: 5, keyword: 30, writer: 3, social: 10, seo: 10, leads: 10, crawler: 2, analyst: 4, publish: 3, image: 4 },
+  // No plan: the trial is over (a running trial is treated as "starter", see planFor). The
+  // dashboard and everything already made stay readable; no new work is started.
+  free: { boss: 5, keyword: 0, writer: 0, social: 0, seo: 0, leads: 0, audit: 0, crawler: 1, analyst: 1, publish: 3, image: 0 },
 
-  // Paid. Comfortably above what anyone runs by hand in a day, so the cap is never the thing
-  // a customer notices — their monthly allowance is what they actually bought.
-  starter: { boss: 40, keyword: 300, writer: 30, social: 100, seo: 60, leads: 100, crawler: 5, analyst: 10, publish: 30, image: 12 },
+  // Pro, and the 7-day trial. writer / keyword / audit are the numbers on the pricing page (planLimits.ts).
+  // `leads` here counts RUNS; how many leads land is leadsPerDayCap below.
+  starter: { boss: 40, keyword: LIMITS.starter.keywords, writer: LIMITS.starter.articles, social: 30, seo: 30, leads: 20, audit: LIMITS.starter.audits, crawler: 5, analyst: 10, publish: 30, image: 12 },
 
-  // Top plan: no daily rationing at all. Only the runaway guard below still applies.
-  growth: { boss: null, keyword: null, writer: null, social: null, seo: null, leads: null, crawler: 10, analyst: 20, publish: null, image: 25 },
+  // Max.
+  growth: { boss: null, keyword: LIMITS.growth.keywords, writer: LIMITS.growth.articles, social: 60, seo: 60, leads: 50, audit: LIMITS.growth.audits, crawler: 10, analyst: 20, publish: null, image: 25 },
 };
+
+/** The plan whose caps apply to a tenant today: a running trial works like Pro. */
+export function planFor(plan: string | null | undefined, createdAt?: string | null, now: number = Date.now()): Plan {
+  const tier = entitlement(plan, createdAt, now).tier;
+  return tier === "growth" ? "growth" : tier === "trial" || tier === "starter" ? "starter" : "free";
+}
 
 /** Per hour, every plan, no exceptions. Sized so that a human being cannot reach it and a
  *  runaway loop hits it within a minute or two. The writer is the expensive one — roughly 90s
@@ -86,25 +93,25 @@ function envOverride(agentType: string): number | null | undefined {
 /** Daily cap on the NUMBER OF LEADS (not runs) a tenant may generate (high-quality-leads plan,
  *  Phase 7). The RUN cap above limits how often Mr. Lead starts; this limits how many leads land,
  *  which is what actually spends the Serper free quota. null = no lead cap. */
-export const LEADS_PER_DAY: Record<Plan, number | null> = {
-  free: 25,
-  starter: 200,
-  growth: null,
+export const LEADS_PER_DAY: Record<Plan, number> = {
+  free: LIMITS.expired.leads,
+  starter: LIMITS.starter.leads,
+  growth: LIMITS.growth.leads,
 };
 
-/** The lead/day cap in force for one tenant. Precedence: an explicit per-tenant setting
- *  (agent_settings → daily_cap) > a `leads_per_day` key in daily_cap_overrides > the plan. `null`
- *  anywhere means no cap. */
+/** The lead/day cap in force for one tenant. A `leads_per_day` key in daily_cap_overrides (set by
+ *  us, for a custom contract) replaces the plan's number; the tenant's own setting can only lower
+ *  it. `null` means no cap. */
 export function leadsPerDayCap(plan?: string | null, overrides?: Record<string, unknown> | null, explicit?: number | null): number | null {
-  if (typeof explicit === "number" && explicit > 0) return explicit;
+  let cap: number | null = Object.prototype.hasOwnProperty.call(LEADS_PER_DAY, plan as Plan) ? LEADS_PER_DAY[plan as Plan] : LEADS_PER_DAY.free;
   if (overrides && Object.prototype.hasOwnProperty.call(overrides, "leads_per_day")) {
     const v = overrides["leads_per_day"];
-    if (v === null) return null;
     const n = Number(v);
-    if (Number.isFinite(n) && n > 0) return n;
+    if (v === null) cap = null;
+    else if (Number.isFinite(n) && n > 0) cap = n;
   }
-  const p = plan as Plan;
-  return Object.prototype.hasOwnProperty.call(LEADS_PER_DAY, p) ? LEADS_PER_DAY[p] : LEADS_PER_DAY.free;
+  if (typeof explicit === "number" && explicit > 0) return cap === null ? explicit : Math.min(cap, explicit);
+  return cap;
 }
 
 /** The daily cap in force for one tenant + agent. `null` means no daily cap. */

@@ -1,5 +1,6 @@
 import { redirect } from "next/navigation";
 import MrLxwaDashboard from "@/components/MrLxwaDashboard";
+import { DashboardFaq } from "@/components/PageFaq";
 import { getRequestContext } from "@/lib/supabase/request";
 import { loadChatHistory } from "@/lib/chat-history";
 import { countContentItems } from "@/lib/content-list";
@@ -40,6 +41,7 @@ export default async function DashboardShellLayout({ children }: { children: Rea
   return (
     <MrLxwaDashboard tenantId={tenantId} initialChat={initialChat} initialApprovals={approvals}>
       {children}
+      <DashboardFaq />
     </MrLxwaDashboard>
   );
 }

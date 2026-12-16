@@ -3,17 +3,15 @@ import { bricolage, jetbrainsMono } from "./fonts";
 import { AsyncFont } from "./AsyncFont";
 import { Nav } from "./Nav";
 import { Hero } from "./Hero";
-import { Integrations } from "./Integrations";
-import { Workflow } from "./Workflow";
-import { Pricing } from "./Pricing";
+import { About } from "./About";
 import { Plans } from "./Plans";
 import { StickyCta } from "./StickyCta";
-import { Features } from "./Features";
+import { Services } from "./Services";
 import { Faq } from "./Faq";
 import { Closing } from "./Closing";
 import { Footer } from "./Footer";
 
-/** Home page: light, mint-and-green marketing layout. Brand name comes from lib/brand.ts. */
+/** Home page: what it is, what it does (six services), how it works, who it is for, price and questions. Brand name comes from lib/brand.ts. */
 export default function Landing() {
   return (
     <div className={`lv2 ${bricolage.variable} ${jetbrainsMono.variable}`}>
@@ -22,11 +20,9 @@ export default function Landing() {
       <Nav />
       <main id="main">
         <Hero />
-        <Integrations />
-        <Workflow />
-        <Pricing />
+        <Services />
+        <About />
         <Plans />
-        <Features />
         <Faq />
         <Closing />
       </main>

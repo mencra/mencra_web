@@ -1,5 +1,5 @@
 import { supabase } from "./supabase.js";
-import { capFor, runawayLimit } from "./config/caps.js";
+import { capFor, runawayLimit, planFor } from "./config/caps.js";
 
 /** Records every job start/finish/error to Supabase jobs_log — the audit trail the
  *  dashboard's "activity feed" and daily reports will eventually read from. */
@@ -202,7 +202,7 @@ export type Usage = {
 async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown> }> {
   const { data, error } = await supabase
     .from("tenants")
-    .select("plan, daily_cap_overrides")
+    .select("plan, daily_cap_overrides, created_at")
     .eq("id", tenantId)
     .single();
 
@@ -210,11 +210,11 @@ async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: 
   // paying customer on a schema detail, so the fallback is the paid tier — the worst case is
   // a slightly generous day, not a customer being told no.
   if (error) return { plan: "starter", overrides: {} };
-  return { plan: (data as any)?.plan ?? "free", overrides: ((data as any)?.daily_cap_overrides as any) ?? {} };
+  return { plan: planFor((data as any)?.plan, (data as any)?.created_at), overrides: ((data as any)?.daily_cap_overrides as any) ?? {} };
 }
 
-async function countSince(tenantId: string, agent: string, sinceIso: string): Promise<number | null> {
-  const { count, error } = await supabase
+async function countSince(tenantId: string, agent: string, sinceIso: string, onlyDone = false): Promise<number | null> {
+  let query = supabase
     .from("jobs_log")
     .select("id", { count: "exact", head: true })
     .eq("tenant_id", tenantId)
@@ -223,6 +223,9 @@ async function countSince(tenantId: string, agent: string, sinceIso: string): Pr
     // First attempts only. Rows written before this field existed have no `attempt` at all,
     // so they still count — dropping them would silently reset everyone's usage to zero.
     .or("detail->>attempt.is.null,detail->>attempt.eq.1");
+  // A customer's daily allowance is work they got: a run that failed or was refused does not use it.
+  if (onlyDone) query = query.not("status", "in", "(error,skipped)");
+  const { count, error } = await query;
 
   if (error) {
     console.error("[jobsLog] usage count failed:", error.message);
@@ -238,7 +241,7 @@ export async function dailyUsage(tenantId: string, agent: string): Promise<Usage
 
   const [{ plan, overrides }, used, usedThisHour] = await Promise.all([
     tenantPlan(tenantId),
-    countSince(tenantId, agent, startOfDay.toISOString()),
+    countSince(tenantId, agent, startOfDay.toISOString(), true),
     countSince(tenantId, agent, hourAgo.toISOString()),
   ]);
 

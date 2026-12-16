@@ -1,20 +1,22 @@
 import type { Metadata } from "next";
 import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
-import { PLANS } from "@/lib/plans";
+import { PLANS, planLines } from "@/lib/plans";
+import { TRIAL_DAYS } from "@/lib/plan-limits";
 
 export const metadata: Metadata = { title: "Terms & Conditions", alternates: { canonical: "/terms" }, description: `The terms for using ${BRAND.name}.` };
 
 export default function TermsPage() {
   return (
     <LegalPage
+      faq="terms"
       title="Terms & Conditions"
       intro={`These terms are the agreement between you and ${BRAND.name} for your use of ${BRAND.domain} and the ${BRAND.name} service. By creating an account or using the service you agree to them. If you use ${BRAND.name} for a company, you confirm you may accept these terms for it.`}
     >
       <section>
         <H2>1. The service</H2>
         <p>
-          {BRAND.name} gives you an AI marketing team: it researches keywords, writes articles in your voice, publishes them to a site you connect, and can help you answer leads, including on WhatsApp. Some features are labelled &ldquo;coming soon&rdquo; and are not part of the service until they are released.
+          {BRAND.name} gives you an AI marketing team: it researches keywords, writes articles in your voice, publishes them to a site you connect, checks your website, finds potential customers and messages them on WhatsApp and email. Some features are labelled &ldquo;coming soon&rdquo; and are not part of the service until they are released.
         </p>
       </section>
 
@@ -40,7 +42,7 @@ export default function TermsPage() {
         <p>You agree not to use {BRAND.name} to:</p>
         <UL items={[
           "break the law or the rights of others, or publish content that is unlawful, deceptive, hateful or infringing;",
-          "send spam or unwanted messages, or contact people who have asked you to stop. You are responsible for having a lawful basis to contact anyone, and for following the rules of WhatsApp and of the countries you send to;",
+          "send spam or unwanted messages, or contact people who have asked you to stop. You are responsible for having a lawful basis to contact anyone, and for following the rules of WhatsApp, of your email provider and of the countries you send to;",
           "pretend to be someone you are not, or invent reviews, testimonials or statistics;",
           "attempt to break, overload or reverse-engineer the service, or to access another customer's data.",
         ]} />
@@ -57,14 +59,23 @@ export default function TermsPage() {
       <section>
         <H2>6. Plans and payment</H2>
         <p>
-          There is a free plan and paid plans: {PLANS.starter.name} at ${PLANS.starter.price} a month and {PLANS.growth.name} at ${PLANS.growth.price} a month (prices in US dollars; taxes may apply). Each plan includes a monthly allowance of work, counted in tokens. Paid plans renew every month until you cancel. You can change or cancel your plan at any time from your account. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
+          A new account gets a free trial of {TRIAL_DAYS} days with everything in {PLANS.starter.name}. After that the paid plans are {PLANS.starter.name} at ${PLANS.starter.price} a month and {PLANS.growth.name} at ${PLANS.growth.price} a month (prices in US dollars; taxes may apply). Each plan has these daily limits:
+        </p>
+        {(["starter", "growth"] as const).map((id) => (
+          <div key={id} className="mt-3">
+            <p className="font-semibold text-[#0a0a0a]">{PLANS[id].name}</p>
+            <UL items={planLines(id)} />
+          </div>
+        ))}
+        <p className="mt-3">
+          A daily limit is a maximum, not a promise of that many results. Card payment on the website is not available yet: you write to us, we send the payment details and switch the plan on. Plans run month by month and you can cancel at any time. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
         </p>
       </section>
 
       <section>
         <H2>7. Third-party services</H2>
         <p>
-          {BRAND.name} works with services you choose to connect, such as WordPress, Google and WhatsApp. Those services have their own terms, which you must follow, and we are not responsible for their availability or changes.
+          {BRAND.name} works with services you choose to connect, such as WordPress, Google (including Gmail and Calendar) and WhatsApp. Those services have their own terms, which you must follow, and we are not responsible for their availability or changes.
         </p>
       </section>
 

@@ -15,8 +15,8 @@ import { getDailyUsage } from "@/lib/agent-caps";
 
 const SHOWN = [
   { agent: "writer", label: "Articles written" },
-  { agent: "boss", label: "Planning runs" },
   { agent: "keyword", label: "Keyword research" },
+  { agent: "audit", label: "Website audits" },
 ];
 
 export async function GET() {

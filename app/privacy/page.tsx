@@ -6,7 +6,7 @@ export const metadata: Metadata = { title: "Privacy Policy", alternates: { canon
 
 export default function PrivacyPage() {
   return (
-    <LegalPage
+    <LegalPage faq="privacy"
       title="Privacy Policy"
       intro={`${BRAND.name} is an AI marketing team for small business. This policy explains what information we collect when you use ${BRAND.name} at ${BRAND.domain}, why we collect it, who we share it with, and the choices you have. We do not sell your personal information.`}
     >

@@ -2882,7 +2882,7 @@ export default function MrLxwaDashboard({
         setAcctData(d);
         // Also correct the cached copy so the collapsed chip (and every other reader of
         // `account.plan`) stops showing a plan the database no longer agrees with.
-        if (d?.ok && d.plan && PLANS[d.plan]) patch({ plan: d.plan, tokensMax: PLANS[d.plan].tokens });
+        if (d?.ok && d.plan && PLANS[d.plan]) patch({ plan: d.plan });
       })
       .catch(() => setAcctData({ ok: false }));
   };

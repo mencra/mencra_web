@@ -1,11 +1,11 @@
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { PLANS } from "@/lib/plans";
-import { CATS } from "@/components/landing-v2/faq-data";
+import { HOME_FAQ } from "@/lib/faq";
 
 /** schema.org JSON-LD for the home page: who we are (Organization), what the product is and what it costs (SoftwareApplication, with the REAL
- *  plan prices from lib/store.tsx), and the FAQ the page shows (FAQPage). Search engines use it for rich results. */
+ *  plan prices from lib/plans.ts), and the FAQ the page shows (FAQPage). Search engines use it for rich results. */
 export function homeStructuredData() {
-  const faq = Object.values(CATS).flat();
+  const faq = Object.values(HOME_FAQ).flat();
   return [
     {
       "@context": "https://schema.org",
@@ -22,7 +22,7 @@ export function homeStructuredData() {
       url: SITE_URL,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
-      description: "An AI marketing team for small business: keyword research, articles in your voice and publishing to your website, with your approval at every step.",
+      description: "An AI marketing team for small business: lead finding, WhatsApp and email messaging, keyword research, articles, publishing and website audits.",
       offers: Object.values(PLANS).map((p) => ({ "@type": "Offer", name: p.name, price: String(p.price), priceCurrency: "USD" })),
     },
     {

@@ -111,7 +111,9 @@ app.post("/jobs/:type", async (req, res) => {
     if (usage.over) {
       // Two different refusals, and conflating them would send someone chasing the wrong
       // problem: a plan cap is commercial (upgrade, or lift it), a runaway is a bug.
-      const error = usage.runaway
+      const error = !usage.runaway && usage.cap === 0
+        ? "Your 7-day free trial has ended. Choose Pro or Max in Account to start new work."
+        : usage.runaway
         ? `Safety guard tripped — the ${type} agent has started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). That is far more than anyone runs by hand, so something is looping. Nothing was started.`
         : `Daily limit reached on the ${usage.plan} plan — the ${type} agent has already run ${usage.used} time(s) today (limit ${usage.cap}). Nothing was started, and no credits were used.`;
       return res.status(429).json({ error, used: usage.used, cap: usage.cap, plan: usage.plan, runaway: usage.runaway ?? null });

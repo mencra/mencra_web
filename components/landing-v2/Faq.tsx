@@ -2,7 +2,7 @@
 import { useState } from "react";
 import { Plus, Minus } from "lucide-react";
 import { BRAND } from "@/lib/brand";
-import { CATS } from "./faq-data";
+import { HOME_FAQ as CATS } from "@/lib/faq";
 
 export function Faq() {
   const keys = Object.keys(CATS);

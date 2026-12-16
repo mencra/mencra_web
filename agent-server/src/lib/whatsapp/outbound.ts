@@ -16,6 +16,7 @@
 import { supabase } from "../../supabase.js";
 import { getWhatsappSettings } from "../outreach/settings.js";
 import { warmupCap, dailyAutoSendCount } from "./autoReply.js";
+import { entitlement } from "../../config/planLimits.js";
 import { composeOpener } from "./opener.js";
 import { leadDialDigits } from "./phone.js";
 import { sendText, simulateTyping, senderOnline, checkNumbers, sessionStatus } from "./session.js";
@@ -287,6 +288,20 @@ function holdNote(tenantId: string, reason: string): void {
   console.log(`[outbound] ${tenantId}: first messages held: ${reason}`);
 }
 
+async function planRoom(tenantId: string, nowMs: number, tzOffsetHours: number): Promise<{ ok: true } | { ok: false; reason: string }> {
+  const offset = (Number(tzOffsetHours) || 0) * 3_600_000;
+  const dayStart = new Date(Math.floor((nowMs + offset) / 86_400_000) * 86_400_000 - offset).toISOString();
+  const [tenant, today] = await Promise.all([
+    supabase.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle(),
+    supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", dayStart),
+  ]);
+  // A count we could not take must not stop a paying customer's messages; the warm-up cap still applies.
+  if (tenant.error || today.error || !tenant.data) return { ok: true };
+  const allowed = entitlement((tenant.data as any).plan, (tenant.data as any).created_at, nowMs).limits.whatsappNew;
+  if (allowed === 0) return { ok: false, reason: "the free trial has ended" };
+  return (today.count ?? 0) < allowed ? { ok: true } : { ok: false, reason: `the plan's ${allowed} new WhatsApp leads for today are used` };
+}
+
 /** Send one tenant's next due cold message, if the gate allows. Returns true if a message went. */
 async function dispatchTenant(tenantId: string, nowMs: number): Promise<boolean> {
   const s = await getWhatsappSettings(tenantId);
@@ -307,6 +322,10 @@ async function dispatchTenant(tenantId: string, nowMs: number): Promise<boolean>
     cap,
   });
   if (!gate.ok) { holdNote(tenantId, gate.reason ?? "held"); return false; }
+
+  // The plan's number of NEW people per day. Counted from midnight where the business is.
+  const room = await planRoom(tenantId, nowMs, s.tz_offset);
+  if (!room.ok) { holdNote(tenantId, room.reason); return false; }
 
   // Belt and braces on top of the slots: never closer than the minimum gap to the previous first message.
   const { data: prev } = await supabase.from("wa_outbound_queue").select("updated_at").eq("tenant_id", tenantId).eq("status", "sent").order("updated_at", { ascending: false }).limit(1).maybeSingle();

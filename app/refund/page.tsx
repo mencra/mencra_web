@@ -7,12 +7,13 @@ export const metadata: Metadata = { title: "Refund Policy", alternates: { canoni
 export default function RefundPage() {
   return (
     <LegalPage
+      faq="refund"
       title="Refund Policy"
       intro={`This page explains how cancelling and refunds work at ${BRAND.name}. We want it to be simple and fair.`}
     >
       <section>
-        <H2>1. The Free plan</H2>
-        <p>The Free plan costs nothing and needs no card, so there is nothing to refund. It is the best way to see whether {BRAND.name} suits you before you pay.</p>
+        <H2>1. The free trial</H2>
+        <p>The free trial costs nothing and needs no card, so there is nothing to refund. It is the best way to see whether {BRAND.name} suits you before you pay.</p>
       </section>
 
       <section>

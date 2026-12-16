@@ -147,7 +147,8 @@ test("the root cause of 'I can't message your leads': the capabilities the model
   assert.match(text, /TALKS TO THEM ON WHATSAPP/);
   assert.match(text, /Never say you cannot/);
   assert.match(text, /BOOKS CALLS/);
-  assert.match(text, /Email outreach is planned, not live yet/, "no overclaiming: email is not built");
+  assert.match(text, /EMAILS leads from the customer.s own connected Gmail/);
+  assert.match(text, /Gmail has to be connected first/, "no overclaiming: it needs the connection");
 });
 
 test("what we can measure is DATA the model reads (any language), not a keyword refusal that fires before it", () => {

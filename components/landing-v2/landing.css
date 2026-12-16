@@ -71,3 +71,7 @@ body:has(.lv2)::before{ display:none; }
   background:linear-gradient(318.1deg,#a78bfa 4%,#6a5af0 50%,#3b82f6 96%);
   -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0); -webkit-mask-composite:xor;
   mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0); }
+
+/* 2026-12-16: the home page sections changed, so the pull-ups measured for the old ones no longer fit (the FAQ
+   sat on top of the pricing box). These three now simply follow one another. */
+.lv2 .sec-faq,.lv2 .sec-plans,.lv2 .sec-models{ margin-top:var(--section-gap) !important; }

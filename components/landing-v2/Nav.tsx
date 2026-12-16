@@ -6,10 +6,11 @@ import { ArrowRight } from "lucide-react";
 import { Logo } from "./Logo";
 
 const LINKS = [
-  { href: "#features", label: "Features" },
-  { href: "#pricing", label: "Pricing" },
-  { href: "#faq", label: "FAQs" },
-  { href: "#agencies", label: "Agencies" },
+  { href: "/#features", label: "Services" },
+  { href: "/#how", label: "How it works" },
+  { href: "/#who", label: "Who it is for" },
+  { href: "/#pricing", label: "Pricing" },
+  { href: "/#faq", label: "FAQ" },
 ];
 
 export function Nav() {
@@ -39,7 +40,7 @@ export function Nav() {
           </div>
         </div>
         <nav aria-label="Main menu" aria-hidden={!open}
-          className={`absolute left-0 right-0 top-full flex-col overflow-hidden border-b border-[#e5e5e5] bg-white px-6 shadow-[0_12px_24px_-12px_rgba(15,15,26,0.18)] transition-all duration-300 lg:hidden ${open ? "visible max-h-[320px] opacity-100" : "invisible max-h-0 opacity-0"}`}>
+          className={`absolute left-0 right-0 top-full flex-col overflow-hidden border-b border-[#e5e5e5] bg-white px-6 shadow-[0_12px_24px_-12px_rgba(15,15,26,0.18)] transition-all duration-300 lg:hidden ${open ? "visible max-h-[420px] opacity-100" : "invisible max-h-0 opacity-0"}`}>
           {LINKS.map(l => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center border-b border-[#f2f2f2] text-[16px] font-medium text-[#0a0a0a] last:border-b-0">{l.label}</a>
           ))}

@@ -2,6 +2,8 @@
  *
  *  Moved out of app/api/chat/route.ts so the golden tests (lib/chat-golden.ts) run the SAME prompt production runs: a Next.js route file cannot export helpers, and a test
  *  that builds its own prompt proves nothing about the real one. */
+import { PLANS } from "./plans";
+import type { PlanId } from "./plan-limits";
 import { PLATFORM_KNOWLEDGE } from "@/lib/platform-knowledge";
 import type { Counts, Turn } from "@/lib/chat-context";
 
@@ -17,7 +19,7 @@ export function systemPrompt(ctx: any, business: string | null, awaiting: number
   // while six real articles sat in the approvals queue, and MenCra read it out as fact.
   return `You are MenCra, running a small AI marketing team (Mr. Keyword, Mr. Writer, Mr. QA, Mr. Publish) inside the MenCra dashboard.
 
-Subscription plan: ${ctx.plan ?? "free"} · ${ctx.tokens ?? "?"} of ${ctx.tokensMax ?? "?"} tokens left
+Subscription plan: ${PLANS[(ctx.plan ?? "free") as PlanId]?.name ?? "Free trial"}
 Waiting for your approval right now: ${awaiting ?? "unknown"}
 Business: ${business ?? "not onboarded yet"}
 
@@ -37,7 +39,7 @@ YOU CANNOT START, SCHEDULE OR PUBLISH ANYTHING FROM THIS REPLY. Real orders are 
 · Asked to do something at a later time and unsure whether it was booked, say you are not sure and point at the Schedule page. That is always better than a confirmation.
 Never invent numbers or work not listed in the reference below.
 
-WORD SENSE — "plan" on its own means their SUBSCRIPTION PLAN (the tier and tokens on the line above). It only means the automation timetable if they say schedule, automation, timing, kab, or kitne baje.
+WORD SENSE — "plan" on its own means their SUBSCRIPTION PLAN (the tier on the line above). It only means the automation timetable if they say schedule, automation, timing, kab, or kitne baje.
 
 HOW TO REPLY — these override everything else, and these answers get read aloud, so length is not a style preference:
 1. TWO SENTENCES MAXIMUM. One is better. Stop as soon as the question is answered.

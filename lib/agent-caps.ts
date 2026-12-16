@@ -1,4 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { entitlement } from "./plan-limits";
 
 /** How much of today's allowance an agent has used, for the tenant's actual plan.
  *
@@ -50,7 +51,7 @@ export async function getDailyUsage(
 
   const [capTable, tenantRow, { count, error }] = await Promise.all([
     loadCapTable(),
-    supabase.from("tenants").select("plan, daily_cap_overrides").eq("id", tenantId).single(),
+    supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single(),
     supabase
       .from("jobs_log")
       .select("id", { count: "exact", head: true })
@@ -59,14 +60,17 @@ export async function getDailyUsage(
       .gte("created_at", startOfDay.toISOString())
       // Must match agent-server's own count exactly (jobsLog.ts countSince): retries don't
       // count; rows written before `attempt` existed have no field and still do.
-      .or("detail->>attempt.is.null,detail->>attempt.eq.1"),
+      .or("detail->>attempt.is.null,detail->>attempt.eq.1")
+      .not("status", "in", "(error,skipped)"),
   ]);
 
   if (error) return null;
 
   // Before migration 009 the columns don't exist; mirror agent-server's fallback rather than
   // showing a free-trial limit to someone who is paying.
-  const plan: string = tenantRow.error ? "starter" : ((tenantRow.data as any)?.plan ?? "free");
+  const stored: string = tenantRow.error ? "starter" : ((tenantRow.data as any)?.plan ?? "free");
+  const tier = entitlement(stored, tenantRow.error ? null : (tenantRow.data as any)?.created_at).tier;
+  const plan = tier === "growth" ? "growth" : tier === "trial" || tier === "starter" ? "starter" : "free";
   const overrides: Record<string, unknown> = tenantRow.error ? {} : (((tenantRow.data as any)?.daily_cap_overrides as any) ?? {});
 
   let cap: number | null = null;

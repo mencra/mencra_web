@@ -12,8 +12,8 @@ import { CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { hasAuthCookie } from "@/lib/auth-cookie";
 import { AGENTS } from "@/lib/agents-data";
 
-import { TOKEN_COST, PLANS } from "./plans";
-export { TOKEN_COST, PLANS };
+import { PLANS } from "./plans";
+export { PLANS };
 // "live" agents have real backend wiring (agent-server queue jobs, see agent-server/src/agents/).
 // The rest are visual roster slots for now (roadmap placeholders) — shown in the office same as
 // the reference "AI Command Center" layout, but their status stays "idle"/decorative until a real
@@ -30,14 +30,14 @@ const TOPICS = [
 
 // w = working, i = idle, o = off/not built yet, e = last real job failed (jobs_log 'error').
 export type AgentState = { st: "w" | "i" | "o" | "e"; task: string };
-export type ContentItem = { id: number; type: string; title: string; status: string; time: string; tokens: number };
+export type ContentItem = { id: number; type: string; title: string; status: string; time: string };
 export type Report = { id: number; key: string; dateISO: string; unread: boolean; lines: { t: string; s: string }[] };
 export type Mem = { k: string; v: string };
 export type Activity = { t: string; from?: string; to?: string; msg: string };
 
 type State = {
   user: { name: string; email: string } | null;
-  onboarded: boolean; plan: string; tokens: number; tokensMax: number;
+  onboarded: boolean; plan: string;
   memory: Mem[]; content: ContentItem[]; reports: Report[]; activity: Activity[];
   agents: Record<string, AgentState>; busy: boolean;
   // Live server truth, filled by components/LiveAgents.tsx (one poll shared by the whole
@@ -94,7 +94,7 @@ type State = {
   onboardedChecked: boolean; // true once we've actually asked Supabase — see AppLayout's guard
 };
 const initial: State = {
-  user: null, onboarded: false, plan: "free", tokens: 10, tokensMax: 10,
+  user: null, onboarded: false, plan: "free",
   memory: [], content: [], reports: [], activity: [],
   agents: Object.fromEntries(AGENTS.map(a => [a.id, a.live ? { st: "i", task: "Idle" } : { st: "o", task: "Coming soon" }])) as any,
   busy: false, focusAgent: null, onboardedChecked: false,
@@ -200,7 +200,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
           .then((r) => r.json())
           .then((d) => {
             if (d?.ok && d.plan && PLANS[d.plan]) {
-              setS(prev => ({ ...prev, plan: d.plan, tokensMax: PLANS[d.plan].tokens }));
+              setS(prev => ({ ...prev, plan: d.plan }));
             }
           })
           .catch(() => {});
@@ -294,32 +294,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     return { reports };
   }), [patch]);
 
-  /** Demo pipeline — TODO(backend): replace with agent-server jobs + Socket.io */
-  const generate = (type: string, onStage?: (i: number) => void, onDone?: () => void) => {
-    const cost = TOKEN_COST[type];
-    const title = TOPICS[Math.floor(Math.random() * TOPICS.length)];
-    patch({ busy: true }); // unlimited/free for now — no token deduction
-    const stages: [number, () => void][] = type === "article" ? [
-      [500,  () => { setAgent("kw", "w", "Validating keyword…"); act(`"Validate <b>${title}</b> and pull related queries, please."`, "MenCra", "Mr. Keyword"); onStage?.(0); }],
-      [2100, () => { setAgent("kw", "i", "Idle"); setAgent("seo", "w", "Analyzing top 10…"); act(`"Topic is strong — 8 related queries found."`, "Mr. Keyword", "MenCra"); onStage?.(1); }],
-      [3700, () => { setAgent("seo", "i", "Idle"); act(`"Blueprint ready — 3 titles, 9 sections, target 1,850 words."`, "MenCra"); onStage?.(2); }],
-      [5300, () => { setAgent("writer", "w", "Writing section 4 of 9…"); act(`"Blueprint attached. Begin."`, "MenCra", "Mr. Writer"); onStage?.(3); }],
-      [6900, () => { setAgent("writer", "i", "Idle"); setAgent("boss", "w", "Quality gate…"); act(`"Draft complete — 1,920 words. Over to you."`, "Mr. Writer", "MenCra"); onStage?.(4); }],
-      [8300, () => { setAgent("boss", "i", "Monitoring team"); act(`"Quality gate passed ✓ — <b>${title}</b> is in your approval queue."`, "MenCra"); finish(); }],
-    ] : [
-      [400,  () => { const ag = type === "story" ? "story" : "social"; setAgent(ag, "w", type === "story" ? "Designing frames…" : "Writing copy…"); act(`"New ${type} for <b>${title}</b> — please begin."`, "MenCra", ag === "story" ? "Mr. Story" : "Miss Social"); }],
-      [3000, () => { const ag = type === "story" ? "story" : "social"; setAgent(ag, "i", "Idle"); act(`"Done — sending for your review."`, ag === "story" ? "Mr. Story" : "Miss Social", "MenCra"); finish(); }],
-    ];
-    function finish() {
-      patch(prev => ({ busy: false, content: [{ id: Date.now(), type, title, status: "awaiting", time: nowT(), tokens: cost }, ...prev.content] }));
-      report(`Produced a new ${type}: "${title}" (⚡${cost}) — awaiting approval`);
-      toast("Ready for your approval: " + title.slice(0, 34) + "…");
-      onDone?.();
-    }
-    stages.forEach(([ms, fn]) => setTimeout(fn, ms));
-    return title;
-  };
-
   const approve = (id: number) => patch(prev => {
     const c = prev.content.find(x => x.id === id); if (!c) return {};
     act(`"It's live. Prepare distribution."`, "MenCra", "Miss Social");
@@ -362,22 +336,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       chatNotices: [...prev.chatNotices, { id: `local-${prev.chatNotices.length}-${text.slice(0, 24)}`, text, tone }].slice(-20),
     }));
 
-  const applyPlan = (plan: string) => { // TODO(backend): Paddle/LemonSqueezy webhook drives this
-    // The plan has to reach the DB, not just this browser: agent-server reads tenants.plan to
-    // decide the tenant's daily allowance, so a plan that only lived in localStorage meant a
-    // paying customer was rationed exactly like a free trial. Fire-and-forget — the UI below
-    // is unchanged either way, and /api/plan reports its own failure.
-    fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan }) })
-      .then((r) => r.json())
-      .then((d) => { if (!d?.ok) console.error("[store] plan not saved server-side:", d?.error); })
-      .catch((e) => console.error("[store] plan not saved server-side:", e?.message));
-
-    patch({ plan, tokensMax: PLANS[plan].tokens, tokens: PLANS[plan].tokens });
-    act(`"We're on the <b>${PLANS[plan].name}</b> plan now — capacity increased. Let's grow. 🚀"`, "MenCra");
-    report(`Plan changed to ${PLANS[plan].name} — token allowance now ${PLANS[plan].tokens}/month`);
-    toast(PLANS[plan].name + " activated!");
-  };
-
   const signOut = async () => {
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
@@ -387,7 +345,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     location.href = "/login";
   };
 
-  const api = { s, patch, toast, confirmAction, act, setAgent, focusOn, startRun, report, generate, approve, reject, applyPlan, saveMemory, pushChatNotice, signOut };
+  const api = { s, patch, toast, confirmAction, act, setAgent, focusOn, startRun, report, approve, reject, saveMemory, pushChatNotice, signOut };
   return (
     <Ctx.Provider value={api}>
       {children}

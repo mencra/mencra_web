@@ -9,8 +9,9 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendFromMailbox, type Mailbox } from "./mailbox";
 import { isSuppressed, normalizeEmail } from "./suppression";
 import { unsubscribeUrl } from "./unsubscribe";
+import { entitlement } from "../plan-limits";
 
-export type BlockCode = "no_lead" | "no_address" | "role_address" | "opted_out" | "suppressed" | "footer_incomplete" | "no_public_url" | "dead_domain" | "check_failed";
+export type BlockCode = "plan_limit" | "no_lead" | "no_address" | "role_address" | "opted_out" | "suppressed" | "footer_incomplete" | "no_public_url" | "dead_domain" | "check_failed";
 
 export type LeadSendResult =
   | { ok: true; id: string; threadId: string | null; to: string }
@@ -43,6 +44,31 @@ export function footerFor(box: Pick<Mailbox, "senderName" | "companyName" | "pos
     `You received this business email from ${box.companyName}. To stop receiving our emails, unsubscribe here:`,
     link,
   ].join("\n");
+}
+
+/** The plan's number of people emailed for the FIRST time per day. Replies and follow-ups to
+ *  somebody already written to are never held back by it. Returns why not, or null. A count that
+ *  cannot be taken lets the email go: the mailbox's own daily limit still applies. */
+async function planRoom(admin: SupabaseClient, tenantId: string, leadId: string): Promise<string | null> {
+  try {
+    const tenant = await admin.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle();
+    if (tenant.error || !tenant.data) return null;
+    const allowed = entitlement((tenant.data as any).plan, (tenant.data as any).created_at).limits.emailNew;
+    const dayStart = new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString();
+    const rows = () => admin.from("email_messages").select("lead_id").eq("tenant_id", tenantId).in("status", ["sending", "sent", "unknown"]);
+    const today = await rows().gte("created_at", dayStart);
+    if (today.error) return null;
+    const ids = Array.from(new Set(((today.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id)));
+    const older = ids.length ? await rows().lt("created_at", dayStart).in("lead_id", ids) : { data: [], error: null };
+    if (older.error) return null;
+    const known = new Set(((older.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id));
+    const fresh = ids.filter((id) => !known.has(id));
+    // This email's own record is already written, so today's list includes the lead if it is new.
+    if (!fresh.includes(leadId) || fresh.length <= allowed) return null;
+    return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Aaj ke ${allowed} naye email leads poore ho gaye (plan limit). Kal phir jayenge.`;
+  } catch {
+    return null;
+  }
 }
 
 export async function sendToLead(
@@ -85,6 +111,9 @@ export async function sendToLead(
     console.error("[email] suppression check failed (is migration 046 applied?):", e?.message);
     return no("check_failed", "'Do not email' list check nahi ho payi, isliye email nahi bheji.", true);
   }
+
+  const room = await planRoom(admin, tenantId, mail.leadId);
+  if (room) return no("plan_limit", room, true);
 
   const link = unsubscribeUrl(opts.baseUrl, { tenantId, email: to, leadId: mail.leadId });
   const sent = await (opts.send ?? sendFromMailbox)(box, {
