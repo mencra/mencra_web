@@ -69,7 +69,7 @@ export default function PrivacyPage() {
       <section>
         <H2>6. Cookies and local storage</H2>
         <p>
-          We use cookies that are needed to keep you signed in and secure, and your browser&apos;s local storage to remember settings such as the theme and whether the sidebar is compact. We do not use advertising cookies and we do not track you across other websites.
+          We use cookies that are needed to keep you signed in and secure, and your browser&apos;s local storage to remember settings such as the theme and whether the sidebar is compact. On our public pages we also use Google Analytics, which sets cookies to count visits and show which pages are used; you can block these in your browser or with Google&apos;s opt-out add-on. We do not use advertising cookies and we do not track you across other websites.
         </p>
       </section>
 
