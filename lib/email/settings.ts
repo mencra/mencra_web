@@ -9,6 +9,8 @@ export const HARD_DAILY_CAP = 100;
 export type EmailSettings = {
   /** Off until the owner switches it on. Nothing is ever mailed to a lead automatically before that. */
   auto_send: boolean;
+  /** Answer replies by itself. Off: replies are recorded and the team is told, nothing is sent back. */
+  auto_reply: boolean;
   daily_cap: number;
   send_start: number;
   send_end: number;
@@ -25,6 +27,7 @@ export type EmailSettings = {
 
 export const DEFAULT_EMAIL_SETTINGS: EmailSettings = {
   auto_send: false,
+  auto_reply: false,
   daily_cap: 20,
   send_start: 9,
   send_end: 18,
@@ -52,6 +55,7 @@ export function normalizeSettings(raw: unknown): EmailSettings {
   const known = new Set([...BUILTIN_TEMPLATES, ...custom].map((t) => t.id));
   return {
     auto_send: o.auto_send === true,
+    auto_reply: o.auto_reply === true,
     daily_cap: Math.round(num(o.daily_cap, d.daily_cap, 1, HARD_DAILY_CAP)),
     send_start: Math.round(num(o.send_start, d.send_start, 0, 23)),
     send_end: Math.round(num(o.send_end, d.send_end, 1, 24)),

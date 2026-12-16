@@ -8,13 +8,16 @@
 import { buildMime, type OutgoingMail } from "./mime";
 
 export const SCOPE_GMAIL_SEND = "https://www.googleapis.com/auth/gmail.send";
+/** Needed only to see replies. Google calls it a restricted scope: until the app is verified it works for
+ *  the test users listed in the Cloud console. Mr. Email only ever opens threads of its own emails. */
+export const SCOPE_GMAIL_READ = "https://www.googleapis.com/auth/gmail.readonly";
 
-export function gmailConsentUrl(clientId: string, redirect: string, state: string): string {
+export function gmailConsentUrl(clientId: string, redirect: string, state: string, withReplies = false): string {
   const params = new URLSearchParams({
     client_id: clientId,
     redirect_uri: redirect,
     response_type: "code",
-    scope: `openid email ${SCOPE_GMAIL_SEND}`,
+    scope: `openid email ${SCOPE_GMAIL_SEND}${withReplies ? ` ${SCOPE_GMAIL_READ}` : ""}`,
     access_type: "offline",
     // select_account: the mailbox to send from is often not the account used for Analytics.
     prompt: "select_account consent",
@@ -47,13 +50,15 @@ export function explainGmailError(status: number, message: string): string {
 export async function gmailSend(
   accessToken: string,
   mail: OutgoingMail,
-  fetchImpl: typeof fetch = fetch
+  fetchImpl: typeof fetch = fetch,
+  /** Put the message in an existing conversation. */
+  threadId?: string | null
 ): Promise<{ id: string; threadId: string | null }> {
   const raw = Buffer.from(buildMime(mail), "utf8").toString("base64url");
   const res = await fetchImpl("https://gmail.googleapis.com/gmail/v1/users/me/messages/send", {
     method: "POST",
     headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-    body: JSON.stringify({ raw }),
+    body: JSON.stringify(threadId ? { raw, threadId } : { raw }),
     cache: "no-store",
     signal: AbortSignal.timeout(20000),
   });

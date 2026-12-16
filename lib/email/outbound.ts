@@ -5,6 +5,7 @@
  *
  *  Server-only. `admin` is the service-role client. */
 
+import crypto from "crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { planWaCheck, type LeadWaRow } from "@/lib/phone-wa";
 import { MailNotSent } from "./gmail";
@@ -121,9 +122,12 @@ export async function sendFirstEmail(
   if (mail.ok === false) return { kind: "skipped", reason: mail.reason };
 
   // Claim first. Whoever loses the unique key does not send.
+  // When replies are caught by our own domain, each email carries its own private return address.
+  const replyDomain = process.env.EMAIL_REPLY_DOMAIN?.trim();
+  const replyToken = replyDomain ? crypto.randomBytes(9).toString("hex") : null;
   const claim = await admin
     .from("email_messages")
-    .insert({ tenant_id: tenantId, lead_id: lead.id, step: 0, to_email: lead.email, template_id: mail.templateId, subject: mail.subject, body: mail.text, status: "sending" })
+    .insert({ tenant_id: tenantId, lead_id: lead.id, step: 0, to_email: lead.email, template_id: mail.templateId, subject: mail.subject, body: mail.text, status: "sending", reply_token: replyToken })
     .select("id")
     .single();
   if (claim.error || !claim.data) {
@@ -135,7 +139,7 @@ export async function sendFirstEmail(
 
   let result: LeadSendResult;
   try {
-    result = await sendToLead(admin, tenantId, box, { leadId: lead.id, subject: mail.subject, text: mail.text }, deps);
+    result = await sendToLead(admin, tenantId, box, { leadId: lead.id, subject: mail.subject, text: mail.text, replyTo: replyToken ? `r-${replyToken}@${replyDomain}` : null }, deps);
   } catch (e: any) {
     const reason = String(e?.message ?? "send failed");
     // Refused for certain: free the claim so it can go later. Otherwise it may have left: keep it.

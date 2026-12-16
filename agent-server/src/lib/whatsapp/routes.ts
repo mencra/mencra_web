@@ -15,7 +15,7 @@ import { loadOverview } from "./activity.js";
 import { listLog } from "./events.js";
 import { calendarFreeBusy, explainCalendarCode } from "./calendar.js";
 import { getWhatsappAutoReply, setWhatsappAutoReply, getWhatsappSettings, patchWhatsappSettings } from "../outreach/settings.js";
-import { listAdmins, upsertAdmin, deleteAdmin, listNotifications, markNotificationsRead } from "./team.js";
+import { listAdmins, upsertAdmin, deleteAdmin, listNotifications, markNotificationsRead, notifyAdmins } from "./team.js";
 import { recordOutgoing } from "./store.js";
 import { suggestReply } from "./suggest.js";
 import { emitWhatsapp } from "../../socket.js";
@@ -222,6 +222,21 @@ export function mountWhatsapp(app: Express): void {
       res.json({ ok: true, items, unread });
     } catch (e: any) {
       res.status(500).json({ ok: false, error: e?.message ?? "could not read notifications" });
+    }
+  });
+
+  /** A message for the team from another channel (Mr. Email: "a lead replied and needs you"). Files the bell entry and pings the team numbers. */
+  app.post("/whatsapp/:tenantId/alert", async (req, res) => {
+    if (!authed(req, res)) return;
+    const b = req.body ?? {};
+    const title = String(b.title ?? "").trim().slice(0, 200);
+    if (!title) return res.status(400).json({ ok: false, error: "title required" });
+    const type = ["meeting", "hot_lead", "reply"].includes(b.type) ? b.type : "system";
+    try {
+      await notifyAdmins(req.params.tenantId, { type, title, body: String(b.body ?? "").slice(0, 400) || null, leadId: typeof b.leadId === "string" ? b.leadId : null });
+      res.json({ ok: true });
+    } catch (e: any) {
+      res.status(500).json({ ok: false, error: e?.message ?? "could not alert the team" });
     }
   });
 

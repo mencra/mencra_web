@@ -14,7 +14,7 @@ export type WaResult = { ok: boolean; status?: number; error?: string; [k: strin
 
 export async function callWhatsapp(
   tenantId: string,
-  path: "connect" | "status" | "send" | "disconnect" | "suggest" | "avatar" | "check" | "auto-reply" | "settings" | "outbox" | "admins" | "notifications" | "activity" | "log" | "calendar-check",
+  path: "connect" | "status" | "send" | "disconnect" | "suggest" | "avatar" | "check" | "auto-reply" | "settings" | "outbox" | "admins" | "notifications" | "activity" | "log" | "calendar-check" | "alert",
   init: { method?: "GET" | "POST" | "DELETE"; body?: unknown; query?: string } = {}
 ): Promise<WaResult> {
   const base = process.env.AGENT_SERVER_URL;

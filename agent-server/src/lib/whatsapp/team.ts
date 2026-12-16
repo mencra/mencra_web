@@ -91,7 +91,7 @@ export async function markNotificationsRead(tenantId: string, id?: string): Prom
  *  so one bad number can't stop the others or the dashboard entry. */
 export async function notifyAdmins(
   tenantId: string,
-  n: { type: "meeting" | "hot_lead" | "system"; title: string; body?: string | null; leadId?: string | null; whatsappText?: string },
+  n: { type: "meeting" | "hot_lead" | "reply" | "system"; title: string; body?: string | null; leadId?: string | null; whatsappText?: string },
   /** `whatsapp: false` files the dashboard notification only (ownerPing.ts rations the phone interruptions). */
   opts: { whatsapp?: boolean } = {},
 ): Promise<void> {

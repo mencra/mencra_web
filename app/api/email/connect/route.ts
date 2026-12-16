@@ -19,7 +19,7 @@ export async function GET(request: NextRequest) {
 
   const state = crypto.randomBytes(24).toString("hex");
   const res = NextResponse.redirect(
-    gmailConsentUrl(process.env.GOOGLE_CLIENT_ID!, redirectUri(request.nextUrl.origin), state)
+    gmailConsentUrl(process.env.GOOGLE_CLIENT_ID!, redirectUri(request.nextUrl.origin), state, request.nextUrl.searchParams.get("replies") === "1")
   );
   res.cookies.set("g_mail_state", state, {
     httpOnly: true,

@@ -9,15 +9,21 @@ import { LxInput, LxSelect, LxSwitch } from "./ui";
 
 type Template = { id: string; name: string; subject: string; body: string };
 type Settings = {
-  auto_send: boolean; daily_cap: number; send_start: number; send_end: number; tz_offset: number; weekends: boolean;
+  auto_send: boolean; auto_reply: boolean; daily_cap: number; send_start: number; send_end: number; tz_offset: number; weekends: boolean;
   offer: string; enabled_templates: string[]; custom_templates: Template[]; last_error: string | null;
 };
 type Data = {
-  mailbox: { email: string; ready: boolean } | null;
+  mailbox: { email: string; ready: boolean; canReadReplies: boolean; replyDomain: boolean } | null;
   settings: Settings;
   builtins: Template[];
   stats: { sentToday: number; capToday: number; total: number; ready: number; waitingForWhatsappCheck: number; personalAddress: number };
   recent: { to_email: string; subject: string | null; status: string; error: string | null; created_at: string }[];
+  replies: { from_email: string; subject: string | null; summary: string | null; intent: string | null; action: string; source: string; created_at: string }[];
+};
+
+const ACTION: Record<string, [string, string]> = {
+  replied: ["Answered", "#4ade80"], escalated: ["Needs you", "#fbbf24"], closed: ["Said no", "#9ca3af"], stopped: ["Asked to stop", "#f87171"],
+  bounced: ["Bounced", "#f87171"], ignored: ["Ignored", "#9ca3af"], pending: ["Working", "#22d3ee"],
 };
 type Preview = { to: string | null; subject: string; text: string };
 
@@ -67,6 +73,19 @@ export default function EmailSection() {
     toast(done);
     void load(true);
     return true;
+  };
+
+  const toggleReply = async () => {
+    if (!form) return;
+    if (!form.auto_reply) {
+      const ok = await confirmAction({
+        title: "Let Mr. Email answer replies?",
+        body: "It answers by itself only when it is sure: short, no prices or promises you did not write. Anything else is handed to you and the team is told on WhatsApp.",
+        confirmLabel: "Turn on",
+      });
+      if (!ok) return;
+    }
+    await save({ ...form, auto_reply: !form.auto_reply }, form.auto_reply ? "Automatic replies are off." : "Automatic replies are on.");
   };
 
   const toggleAuto = async () => {
@@ -140,6 +159,19 @@ export default function EmailSection() {
           <LxSwitch on={form.auto_send} disabled={!!busy} onClick={toggleAuto} label="Automatic sending" />
         </label>
       </header>
+
+      <section className="lx-card space-y-2 p-4">
+        <label className="flex items-center justify-between gap-3 lx-12 font-bold">
+          {form.auto_reply ? "Answer replies automatically: on" : "Answer replies automatically: off"}
+          <LxSwitch on={form.auto_reply} disabled={!!busy} onClick={toggleReply} label="Automatic replies" />
+        </label>
+        {data.mailbox && !data.mailbox.canReadReplies && !data.mailbox.replyDomain && (
+          <p className="lx-11" style={{ color: "#fbbf24" }}>
+            Mr. Email cannot see replies yet. <a className="underline" href="/api/email/connect?replies=1">Allow it to read replies to its own emails →</a>
+          </p>
+        )}
+        {data.mailbox?.canReadReplies && <p className="lx-10 lx-mut">Reading replies to emails Mr. Email sent, every 5 minutes. No other email is opened.</p>}
+      </section>
 
       {connectNeeded && (
         <div className="lx-card p-4 lx-12">
@@ -231,6 +263,23 @@ export default function EmailSection() {
           <pre className="lx-in lx-12 whitespace-pre-wrap rounded-lg p-3" style={{ fontFamily: "inherit", overflowWrap: "anywhere" }}>{preview.text}</pre>
         </section>
       )}
+
+      <section className="lx-card space-y-2 p-4">
+        <div className="lx-12 font-bold">Replies</div>
+        {!data.replies.length && <p className="lx-11 lx-mut">No replies yet.</p>}
+        {data.replies.map((r) => (
+          <div key={r.from_email + r.created_at} className="lx-in flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
+            <span className="min-w-0">
+              <span className="lx-12 block truncate">{r.from_email}</span>
+              <span className="lx-10 lx-mut block truncate">{r.summary || r.subject}</span>
+            </span>
+            <span className="lx-10 flex items-center gap-2">
+              <span style={{ color: ACTION[r.action]?.[1] }}>{ACTION[r.action]?.[0] ?? r.action}</span>
+              <span className="lx-mut">{new Date(r.created_at).toLocaleString()}</span>
+            </span>
+          </div>
+        ))}
+      </section>
 
       <section className="lx-card space-y-2 p-4">
         <div className="flex flex-wrap items-center justify-between gap-2">

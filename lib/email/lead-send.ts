@@ -33,7 +33,9 @@ export async function mailDomain(email: string, resolveMx: MxResolver = dnsResol
   }
 }
 
-export function footerFor(box: Pick<Mailbox, "senderName" | "companyName" | "postalAddress">, link: string): string {
+export function footerFor(box: Pick<Mailbox, "senderName" | "companyName" | "postalAddress">, link: string, short = false): string {
+  // Inside a running conversation a full legal block under every line reads like a robot: a signature and the way out are enough.
+  if (short) return ["--", [box.senderName, box.companyName].filter(Boolean).join(", "), `To stop receiving our emails: ${link}`].join("\n");
   return [
     "--",
     ...[box.senderName, box.companyName, box.postalAddress].filter(Boolean),
@@ -47,7 +49,15 @@ export async function sendToLead(
   admin: SupabaseClient,
   tenantId: string,
   box: Mailbox,
-  mail: { leadId: string; subject: string; text: string },
+  mail: {
+    leadId: string;
+    subject: string;
+    text: string;
+    /** A reply inside an existing conversation. */
+    thread?: { threadId: string | null; inReplyTo: string | null; references: string | null };
+    replyTo?: string | null;
+    shortFooter?: boolean;
+  },
   opts: { baseUrl: string | null; resolveMx?: MxResolver; send?: typeof sendFromMailbox }
 ): Promise<LeadSendResult> {
   const no = (code: BlockCode, reason: string, retry = false): LeadSendResult => ({ ok: false, code, reason, retry });
@@ -80,8 +90,14 @@ export async function sendToLead(
   const sent = await (opts.send ?? sendFromMailbox)(box, {
     to,
     subject: mail.subject,
-    text: `${mail.text.trim()}\n\n${footerFor(box, link)}`,
-    headers: { "List-Unsubscribe": `<${link}>`, "List-Unsubscribe-Post": "List-Unsubscribe=One-Click" },
-  });
+    text: `${mail.text.trim()}\n\n${footerFor(box, link, mail.shortFooter)}`,
+    replyTo: mail.replyTo ?? null,
+    headers: {
+      "List-Unsubscribe": `<${link}>`,
+      "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+      ...(mail.thread?.inReplyTo ? { "In-Reply-To": mail.thread.inReplyTo } : {}),
+      ...(mail.thread?.references || mail.thread?.inReplyTo ? { References: [mail.thread.references, mail.thread.inReplyTo].filter(Boolean).join(" ").slice(-900) } : {}),
+    },
+  }, { threadId: mail.thread?.threadId ?? null });
   return { ok: true, ...sent, to };
 }

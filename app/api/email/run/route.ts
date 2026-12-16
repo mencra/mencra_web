@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendNext } from "@/lib/email/outbound";
+import { pollReplies } from "@/lib/email/poll";
 import { publicBaseUrl } from "@/lib/email/unsubscribe";
 
 export const maxDuration = 60;
@@ -20,18 +21,26 @@ export async function POST(request: NextRequest) {
   }
 
   const admin = createAdminClient();
-  const { data, error } = await admin.from("agent_settings").select("tenant_id").eq("agent", "email").eq("enabled", true);
+  const [sending, mailboxes] = await Promise.all([
+    admin.from("agent_settings").select("tenant_id").eq("agent", "email").eq("enabled", true),
+    admin.from("integrations").select("tenant_id").eq("type", "gmail").eq("status", "connected"),
+  ]);
+  const error = sending.error ?? mailboxes.error;
   if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
 
-  // Shuffled, so when the budget runs out it is not always the same tenants left waiting.
-  const tenants = (data ?? []).map((r) => r.tenant_id as string).sort(() => Math.random() - 0.5);
+  // Replies are looked for on every connected mailbox, even with automatic sending off. Shuffled, so when the budget runs out it is not always the same tenants left waiting.
+  const sends = new Set((sending.data ?? []).map((r) => r.tenant_id as string));
+  const tenants = Array.from(new Set([...Array.from(sends), ...(mailboxes.data ?? []).map((r) => r.tenant_id as string)])).sort(() => Math.random() - 0.5);
   const started = Date.now();
   const baseUrl = publicBaseUrl(request.nextUrl.origin);
   let sent = 0;
   let failed = 0;
+  let replies = 0;
   for (const tenantId of tenants) {
     if (Date.now() - started > BUDGET_MS) break;
     try {
+      replies += await pollReplies(admin, tenantId, baseUrl).catch((e) => { console.warn(`[email/run] replies ${tenantId}: ${e?.message}`); return 0; });
+      if (!sends.has(tenantId)) continue;
       const r = await sendNext(admin, tenantId, { baseUrl });
       if (r.kind === "sent") sent++;
       else if (r.kind === "stopped") { failed++; console.warn(`[email/run] ${tenantId}: ${r.reason}`); }
@@ -40,5 +49,5 @@ export async function POST(request: NextRequest) {
       console.error(`[email/run] ${tenantId}:`, e?.message);
     }
   }
-  return NextResponse.json({ ok: true, tenants: tenants.length, sent, failed });
+  return NextResponse.json({ ok: true, tenants: tenants.length, sent, failed, replies });
 }

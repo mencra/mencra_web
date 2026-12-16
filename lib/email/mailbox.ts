@@ -61,12 +61,22 @@ export async function deleteMailbox(supabase: SupabaseClient, tenantId: string):
   if (error) throw new Error(error.message);
 }
 
-export async function sendFromMailbox(box: Mailbox, mail: Omit<OutgoingMail, "from">): Promise<{ id: string; threadId: string | null }> {
-  let token: string;
+export async function mailboxToken(box: Mailbox): Promise<string> {
   try {
-    token = await accessTokenFor({ refreshToken: box.refreshToken, scopes: box.scopes });
+    return await accessTokenFor({ refreshToken: box.refreshToken, scopes: box.scopes });
   } catch (e: any) {
     throw new MailNotSent(explainGmailError(401, String(e?.message ?? "")));
   }
-  return gmailSend(token, { ...mail, from: { email: box.email, name: box.senderName } });
 }
+
+export async function sendFromMailbox(
+  box: Mailbox,
+  mail: Omit<OutgoingMail, "from">,
+  opts: { threadId?: string | null } = {}
+): Promise<{ id: string; threadId: string | null }> {
+  const token = await mailboxToken(box);
+  return gmailSend(token, { ...mail, from: { email: box.email, name: box.senderName } }, fetch, opts.threadId);
+}
+
+/** Can this mailbox see replies? Only when the owner gave the extra permission. */
+export const canReadReplies = (box: Pick<Mailbox, "scopes">) => (box.scopes ?? []).includes("https://www.googleapis.com/auth/gmail.readonly");

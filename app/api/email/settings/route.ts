@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
-import { loadMailbox } from "@/lib/email/mailbox";
+import { canReadReplies, loadMailbox } from "@/lib/email/mailbox";
 import { loadAudience, sendingState } from "@/lib/email/outbound";
 import { emailError } from "@/lib/email/errors";
 import { activeTemplates, loadSettings, normalizeSettings, saveSettings, type EmailSettings } from "@/lib/email/settings";
@@ -18,14 +18,15 @@ export async function GET() {
   try {
     const admin = createAdminClient();
     const [box, settings] = await Promise.all([loadMailbox(admin, tenantId), loadSettings(admin, tenantId)]);
-    const [state, audience, recent] = await Promise.all([
+    const [state, audience, recent, replies] = await Promise.all([
       sendingState(admin, tenantId, settings, Date.now()),
       loadAudience(admin, tenantId),
       admin.from("email_messages").select("to_email, subject, status, error, created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(20),
+      admin.from("email_inbound").select("from_email, subject, summary, intent, action, source, created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(20),
     ]);
     return NextResponse.json({
       ok: true,
-      mailbox: box ? { email: box.email, ready: !!(box.companyName && box.postalAddress) } : null,
+      mailbox: box ? { email: box.email, ready: !!(box.companyName && box.postalAddress), canReadReplies: canReadReplies(box), replyDomain: !!process.env.EMAIL_REPLY_DOMAIN } : null,
       settings,
       builtins: BUILTIN_TEMPLATES,
       stats: {
@@ -37,6 +38,7 @@ export async function GET() {
         personalAddress: audience.personalAddress,
       },
       recent: recent.data ?? [],
+      replies: replies.data ?? [],
     });
   } catch (e) {
     return emailError(e);
@@ -63,11 +65,11 @@ export async function PUT(request: NextRequest) {
     const current = await loadSettings(admin, tenantId);
     // The error fields belong to the sender, not the browser. Saving settings clears them: the owner may have just fixed the cause.
     const next: EmailSettings = normalizeSettings({ ...current, ...body, last_error: null, last_error_at: null });
-    if (next.auto_send) {
+    if (next.auto_send || next.auto_reply) {
       const box = await loadMailbox(admin, tenantId);
       if (!box) return bad("Pehle Connect page se email connect karein.");
       if (!box.companyName || !box.postalAddress) return bad("Auto-send se pehle company name aur business address bharein (Connect → Email).");
-      if (!next.offer) return bad("Auto-send se pehle “What you offer” likhein.");
+      if (!next.offer) return bad("Automatic sending ya replies se pehle “What you offer” likhein.");
       if (!activeTemplates(next).length) return bad("Kam se kam ek template chalu karein.");
     }
     await saveSettings(admin, tenantId, next);
