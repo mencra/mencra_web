@@ -10,6 +10,7 @@ import { TRIAL_DAYS } from "@/lib/plan-limits";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { TeamMap } from "./TeamMap";
+import { Screen } from "./Screen";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
 /** Dummy customer logos: the owner replaces these with real ones. */
@@ -21,11 +22,11 @@ const LANES = [
   <><Dummy n={7} /><Dummy n={8} /><Fact big="8 pm" text="Your daily summary arrives on WhatsApp." /><Dummy n={9} /></>,
 ];
 
-const FEATURES: { id: string; anchor?: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; colors: [string, string, string] }[] = [
-  { id: "leads", tag: "Leads", title: ["Find the businesses", "most likely to buy"], text: "MenCra reads your website, learns what you sell and who buys it, then searches public business information for matching customers.", points: ["Every lead shows why it was chosen", "Remove anyone you do not want contacted", "Runs daily, on weekdays or weekly"], scene: "leads", colors: ["#eef7ff", "#001433", "#3859f9"] },
-  { id: "whatsapp", anchor: "email", tag: "Conversations", title: ["Talk on WhatsApp,", "or by email"], text: "Leads with WhatsApp get a short first message from your own number. The others get an email from your Gmail. You can also send one group email to many people.", points: ["Replies in the customer's language", "Sends a meeting link when someone is ready (with Google Calendar)", "Stops as soon as a person asks"], scene: "talk", colors: ["#fff3ed", "#381005", "#b33d0a"] },
-  { id: "content", tag: "Articles", title: ["Keywords and articles", "on your schedule"], text: "It finds what people search for, writes the article in your tone and checks its quality. Nothing is published until you approve it, unless you turn on auto-publish.", points: ["Shows where each keyword came from", "Publishes to WordPress or a webhook", "“Write 2 articles every day at 9” is enough"], scene: "write", colors: ["#fbffe0", "#102b03", "#6f7500"] },
-  { id: "stories", tag: "Images & stories", title: ["Pictures and a", "Web Story too"], text: "Order an article in the chat and MenCra makes its pictures, turns it into a Web Story for you to review and drafts social posts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", colors: ["#fff0f9", "#46022f", "#c9089c"] },
+const FEATURES: { id: string; anchor?: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; shot: string; colors: [string, string, string] }[] = [
+  { id: "leads", tag: "Leads", title: ["Find the businesses", "most likely to buy"], text: "MenCra reads your website, learns what you sell and who buys it, then searches public business information for matching customers.", points: ["Every lead shows why it was chosen", "Remove anyone you do not want contacted", "Runs daily, on weekdays or weekly"], scene: "leads", shot: "leads", colors: ["#eef7ff", "#001433", "#3859f9"] },
+  { id: "whatsapp", anchor: "email", tag: "Conversations", title: ["Talk on WhatsApp,", "or by email"], text: "Leads with WhatsApp get a short first message from your own number. The others get an email from your Gmail. You can also send one group email to many people.", points: ["Replies in the customer's language", "Sends a meeting link when someone is ready (with Google Calendar)", "Stops as soon as a person asks"], scene: "talk", shot: "whatsapp", colors: ["#fff3ed", "#381005", "#b33d0a"] },
+  { id: "content", tag: "Articles", title: ["Keywords and articles", "on your schedule"], text: "It finds what people search for, writes the article in your tone and checks its quality. Nothing is published until you approve it, unless you turn on auto-publish.", points: ["Shows where each keyword came from", "Publishes to WordPress or a webhook", "“Write 2 articles every day at 9” is enough"], scene: "write", shot: "keywords", colors: ["#fbffe0", "#102b03", "#6f7500"] },
+  { id: "stories", tag: "Images & stories", title: ["Pictures and a", "Web Story too"], text: "Order an article in the chat and MenCra makes its pictures, turns it into a Web Story for you to review and drafts social posts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", shot: "images", colors: ["#fff0f9", "#46022f", "#c9089c"] },
 ];
 
 const DAY = [["At your chosen time", "Leads are found and articles prepared"], ["In your sending hours", "First messages and follow-ups go out"], ["Any time", "Customers get an answer and calls are booked"], ["When a person is needed", "Your team gets a WhatsApp alert"], ["Evening", "You get the daily summary, if there was activity"]];
@@ -88,7 +89,7 @@ export default function Landing() {
                   <a href="#pricing" className="btn white">See plans</a>
                 </div>
               </div>
-              <div className="picture"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /></div>
+              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><Screen id={f.shot} crop className="shot" alt={`MenCra screen: ${f.tag}`} /></div>
             </section>
           ))}
         </div>

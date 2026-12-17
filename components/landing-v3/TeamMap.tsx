@@ -1,20 +1,6 @@
 import Link from "next/link";
-import { DEPARTMENTS, type Demo } from "@/lib/agent-map";
-
-/** A small picture of each member at work, so the job is understood before the sentence is read. Example content only. */
-function Picture({ demo }: { demo: Demo }) {
-  switch (demo) {
-    case "brain": return <><span className="pill">Your services</span><span className="pill">Your customers</span><span className="pill">Your tone</span></>;
-    case "keyword": return <><span className="line search">dentist near me</span><span className="line">teeth cleaning cost <em>Search Console</em></span></>;
-    case "leads": return <><span className="line">Demo Clinic <em className="ok">match</em></span><span className="line">Sample Traders <em className="ok">match</em></span></>;
-    case "whatsapp": return <><span className="bubble">What does it cost?</span><span className="bubble me">Here are the details. Shall we talk?</span><span className="bubble me link">Meeting link</span></>;
-    case "email": return <><span className="line">✉ One email <em>to your whole group</em></span><span className="line">Follow-up <em>in 2 days</em></span></>;
-    case "writer": return <><span className="line">How to choose a supplier</span><span className="bar" /><span className="bar short" /><span className="pill ok">Quality check passed</span></>;
-    case "seo": return <><span className="line">Title <em className="ok">✓</em></span><span className="line">Headings <em className="ok">✓</em></span><span className="line">Internal links <em className="warn">add 1</em></span></>;
-    case "image": return <><span className="shots"><i /><i /><i /></span><span className="pill">Web Story</span><span className="pill">Social drafts</span></>;
-    case "audit": return <><span className="line">Broken links <em className="warn">2 found</em></span><span className="line">Phone speed <em className="warn">slow</em></span><span className="line">Page titles <em className="ok">good</em></span></>;
-  }
-}
+import { DEPARTMENTS } from "@/lib/agent-map";
+import { Screen } from "./Screen";
 
 export function TeamMap() {
   return (
@@ -26,16 +12,19 @@ export function TeamMap() {
         {DEPARTMENTS.map((d, i) => (
           <li key={d.id} className="dept reveal" style={{ "--c": d.color, "--t": d.tint } as React.CSSProperties}>
             <header><b>{i + 1}</b><div><h3>{d.name}</h3><p>{d.goal}</p></div></header>
-            <div className="people">
+            <Screen id={d.shot} crop className="peek" alt={`MenCra screen: ${d.name}`} />
+            <ul className="people">
               {d.members.map((m) => (
-                <article key={m.slug} className="person">
-                  <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={56} height={56} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4></div>
-                  <p>{m.does}</p>
-                  <div className="demo" aria-hidden><Picture demo={m.demo} /></div>
-                  {m.helpers && <ul className="helpers">{m.helpers.map(([name, job]) => <li key={name}><b>{name}</b> {job}</li>)}</ul>}
-                </article>
+                <li key={m.slug} className="person">
+                  <img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" />
+                  <div>
+                    <h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4>
+                    <p>{m.does}</p>
+                    {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}
+                  </div>
+                </li>
               ))}
-            </div>
+            </ul>
           </li>
         ))}
         <li className="dept always reveal">

@@ -43,10 +43,11 @@ export function Showcase() {
           {SHOTS.map((x, i) => (
             <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
               <source media="(max-width: 700px)" srcSet={`/shots/${x.id}-phone.webp`} width={780} height={["dashboard", "keywords", "article", "images"].includes(x.id) ? 1042 : 731} />
-              <img src={`/shots/${x.id}-1100.webp`} srcSet={`/shots/${x.id}-1100.webp 1100w, /shots/${x.id}-2048.webp 2048w`} sizes="(max-width: 1240px) 94vw, 1100px" width={2048} height={1560} alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
+              <img src={`/shots/${x.id}-1100.webp`} srcSet={`/shots/${x.id}-1100.webp 1100w, /shots/${x.id}-2048.webp 2048w`} sizes="(max-width: 900px) 94vw, 860px" width={2048} height={1560} alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
             </picture>
           ))}
         </div>
+        <a className="zoom" href={`/shots/${SHOTS[on].id}-2048.webp`} target="_blank" rel="noopener">Open full size ↗</a>
       </div>
     </>
   );

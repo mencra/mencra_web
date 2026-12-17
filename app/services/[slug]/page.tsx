@@ -6,6 +6,7 @@ import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
 import { Nav } from "@/components/landing-v3/Nav";
 import { Footer } from "@/components/landing-v3/Footer";
+import { Screen } from "@/components/landing-v3/Screen";
 import { SERVICES } from "@/lib/services";
 import { GUIDES } from "@/lib/agent-guides";
 import { pageMeta } from "@/lib/page-meta";
@@ -20,6 +21,9 @@ export const generateStaticParams = () => SERVICES.map((s) => ({ slug: s.slug })
 const find = (slug: string) => SERVICES.find((s) => s.slug === slug);
 
 const ART: Record<string, string> = { "business-learning": "audit", "keyword-research": "leads", "lead-finding": "leads", whatsapp: "talk", email: "talk", articles: "write", "seo-check": "write", "images-and-social": "story", "website-audit": "audit" };
+
+/** The dashboard screen for each member; those without one yet show none. */
+const SHOT: Record<string, string> = { "business-learning": "dashboard", "keyword-research": "keywords", "lead-finding": "leads", whatsapp: "whatsapp", articles: "article", "images-and-social": "images", "website-audit": "audit" };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = find((await params).slug);
@@ -54,6 +58,13 @@ export default async function ServicePage({ params }: Props) {
             </div>
             <div className="portrait"><img src={`/agents/${s.slug}-c.svg`} alt={`${s.agent}, ${s.name}`} width={360} height={360} /></div>
           </header>
+
+          {SHOT[s.slug] && (
+            <section className="pad">
+              <h2 className="mid center">What you see in MenCra</h2>
+              <div className="screens single"><Screen id={SHOT[s.slug]} alt={`${s.agent} in the MenCra dashboard`} /></div>
+            </section>
+          )}
 
           <section className="pad">
             <h2 className="mid center">How {s.agent} works</h2>
