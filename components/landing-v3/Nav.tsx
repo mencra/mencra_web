@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Logo } from "@/components/landing-v2/Logo";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
 
-const LINKS: [string, string][] = [["AI team", "/#team"], ["How it works", "/#leads"], ["Website audit", "/#audit"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]];
+const LINKS: [string, string][] = [["AI team", "/#agents"], ["How it works", "/#leads"], ["Website audit", "/#audit"], ["Pricing", "/#pricing"], ["FAQ", "/#faq"]];
 
 export function Nav() {
   const [open, setOpen] = useState(false);

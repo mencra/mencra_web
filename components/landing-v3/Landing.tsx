@@ -9,6 +9,7 @@ import { HOME_FAQ } from "@/lib/faq";
 import { TRIAL_DAYS } from "@/lib/plan-limits";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
+import { TeamMap } from "./TeamMap";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
 /** Dummy customer logos: the owner replaces these with real ones. */
@@ -56,6 +57,8 @@ export default function Landing() {
             {LANES.map((lane, i) => <div key={i} className="lane">{[0, 1, 2, 3].map((copy) => <div key={copy} className="group" aria-hidden={copy > 0}>{lane}</div>)}</div>)}
           </div>
         </div>
+
+        <TeamMap />
 
         <section className="wrap pad" id="product">
           <h2 className="big reveal">One team does your marketing</h2>

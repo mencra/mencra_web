@@ -32,3 +32,21 @@
 - Terms: https://mencra.com/terms
 - Privacy Policy: https://mencra.com/privacy
 - Contact: https://mencra.com/contact
+
+## The AI team by department
+Customer acquisition
+- Mr. Brain: understands your business, services, target customers and brand tone (with Mr. Crawler, which reads your website).
+- Mr. Keyword: finds relevant keywords and SEO content opportunities.
+- Mr. Leads: finds potential customers matching your ideal customer profile.
+
+Customer communication
+- Mr. WhatsApp: first messages, replies, follow-ups, meeting bookings and reminders (with Mr. Reminder and Mr. Digest).
+- Mr. Email: email outreach, follow-ups, group emails and email replies.
+
+Content and search visibility
+- Mr. Writer: researches, writes and quality-checks SEO articles (with Mr. QA and Mr. Publish).
+- Mr. SEO: checks article titles, meta descriptions, headings, links and keyword usage.
+- Mr. Image: article images (with Mr. Story for Google Web Stories and Miss Social for social post drafts).
+
+Website health
+- Mr. Audit: finds technical, performance, accessibility and SEO issues.
