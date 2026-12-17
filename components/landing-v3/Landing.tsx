@@ -15,8 +15,28 @@ import { Screen } from "./Screen";
 import { Lightbox } from "./Lightbox";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
-/** Dummy customer logos: the owner replaces these with real ones. */
-const Dummy = ({ n }: { n: number }) => <div className="tile"><span className="dummy">Your logo {n}</span></div>;
+/** Made-up logos that hold the place until the owner adds real customers'. Hidden from search engines' and screen
+ *  readers' text, so nobody is told these are customers. */
+const LOGOS: [string, string, string, React.ReactNode][] = [
+  ["Lumora", "#4a46c9", "name-wide", <><circle cx="12" cy="12" r="5" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.5 4.5l2.8 2.8M16.7 16.7l2.8 2.8M19.5 4.5l-2.8 2.8M7.3 16.7l-2.8 2.8" stroke="currentColor" strokeWidth="2" /></>],
+  ["Quillon", "#12704a", "", <path d="M12 2 22 12 12 22 2 12Zm0 6-4 4 4 4 4-4Z" fillRule="evenodd" />],
+  ["VERDAXA", "#1b1a18", "caps", <path d="M2 4h6l4 9 4-9h6L12 22Z" />],
+  ["nimbrel", "#0089ab", "", <path d="M7 19a5 5 0 0 1-.5-10A6.5 6.5 0 0 1 19 10.5a4.3 4.3 0 0 1-1 8.5Z" />],
+  ["Orvano", "#b33d0a", "", <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" fillRule="evenodd" />],
+  ["KESTRIQ", "#3859f9", "caps", <path d="M3 3h6v7l7-7h6l-9 9 9 9h-6l-7-7v7H3Z" />],
+  ["Fenvia", "#9a6b00", "", <path d="M4 20C4 9 11 4 20 4c0 11-7 16-16 16Zm2-2 9-9" stroke="currentColor" strokeWidth="1.5" />],
+  ["solvique", "#c9089c", "", <><rect x="2" y="2" width="9" height="9" rx="2" /><rect x="13" y="13" width="9" height="9" rx="2" /><circle cx="17.5" cy="6.5" r="4.5" /><circle cx="6.5" cy="17.5" r="4.5" /></>],
+  ["Marlowin", "#46022f", "serif", <path d="M2 20V4l10 9 10-9v16h-5v-6l-5 4-5-4v6Z" />],
+];
+
+const Dummy = ({ n }: { n: number }) => {
+  const [name, color, style, mark] = LOGOS[n - 1];
+  return (
+    <div className="tile" aria-hidden>
+      <span className={`dummy ${style}`} style={{ color }}><svg viewBox="0 0 24 24" fill="currentColor">{mark}</svg>{name}</span>
+    </div>
+  );
+};
 const Fact = ({ big, text }: { big: string; text: string }) => <div className="tile wide"><b>{big}</b><span>{text}</span></div>;
 const LANES = [
   <><Fact big="24/7" text="WhatsApp replies at any hour, once you switch it on." /><Dummy n={1} /><Dummy n={2} /><Dummy n={3} /></>,

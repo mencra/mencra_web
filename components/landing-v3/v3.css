@@ -55,8 +55,10 @@
 .v3 .tile:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(123,121,116,.18)}
 .v3 .tile.wide{width:360px;justify-content:flex-start;font-size:14px;line-height:20px;color:var(--muted)}
 .v3 .tile.wide b{font-size:30px;line-height:1;color:#000;font-weight:600;letter-spacing:-.6px;white-space:nowrap}
-.v3 .dummy{font-size:19px;font-weight:700;color:#6f6c66;letter-spacing:-.3px;white-space:nowrap}
-.v3 .dummy::before{content:"";display:inline-block;width:22px;height:22px;margin-right:8px;vertical-align:-4px;border-radius:7px;border:2px dashed #bdbab2}
+.v3 .dummy{display:flex;align-items:center;gap:9px;font-size:20px;font-weight:700;letter-spacing:-.3px;white-space:nowrap}
+.v3 .dummy svg{width:24px;height:24px;flex:none}
+.v3 .dummy.caps{font-size:16px;font-weight:800;letter-spacing:.14em}
+.v3 .dummy.serif{font-family:Georgia,serif;font-style:italic}
 @keyframes v3-slide{to{transform:translateX(-50%)}}
 
 /* headings */
