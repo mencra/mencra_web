@@ -26,7 +26,7 @@ export const GROUPS: { id: string; title: string; intro: string; services: Servi
         how: ["Looks for searches worth writing about", "Shows where each keyword came from", "Ideas suggested only by AI carry no search numbers"],
         different: "It shows where each keyword came from, and never invents search numbers.", needs: "Your website address. Search Console gives better topics." },
       { slug: "lead-finding", agent: "Mr. Leads", name: "Lead finding", title: "Finds businesses that could buy from you",
-        summary: "Describe your ideal customer. It searches public business information, such as maps and business listings, and adds matching businesses to your list on your schedule.",
+        summary: "Describe your ideal customer. It searches public business information, such as maps and listings, and adds matching businesses to your list on schedule.",
         how: ["Every lead shows why it was chosen", "Phone, WhatsApp or email where one is public", "New leads are added to your approved list; remove any you do not want contacted", "The daily number of your plan is a maximum"],
         different: "Every lead shows why it was chosen, and you can remove any you do not want.", needs: "Your website address" },
     ],

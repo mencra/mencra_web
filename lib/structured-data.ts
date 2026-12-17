@@ -8,12 +8,13 @@ import { SERVICES } from "@/lib/services";
 export function homeStructuredData() {
   const faq = Object.values(HOME_FAQ).flat();
   return [
+    { "@context": "https://schema.org", "@type": "WebSite", name: BRAND.name, alternateName: BRAND.domain, url: SITE_URL },
     {
       "@context": "https://schema.org",
       "@type": "Organization",
       name: BRAND.name,
       url: SITE_URL,
-      logo: `${SITE_URL}/brand/mencra-mark.svg`,
+      logo: `${SITE_URL}/brand/mencra-mark-512.png`,
       email: BRAND.supportEmail,
     },
     {

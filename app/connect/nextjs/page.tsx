@@ -1,6 +1,6 @@
 import Link from "next/link";
 
-export const metadata = { title: "Connect your Next.js site — MenCra" };
+export const metadata = { title: "Connect your Next.js site", robots: { index: false, follow: true } };
 
 const routeCode = `// app/api/mencra-content/route.ts
 import crypto from "crypto";

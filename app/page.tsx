@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import Landing from "@/components/landing-v2/Landing";
+import Landing from "@/components/landing-v3/Landing";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
 import { homeStructuredData } from "@/lib/structured-data";
 

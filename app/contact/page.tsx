@@ -4,7 +4,7 @@ import { LegalPage, H2 } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { pageMeta } from "@/lib/page-meta";
 
-export const metadata: Metadata = pageMeta("Contact and support", `How to reach ${BRAND.name} for help, billing, refunds and privacy requests.`, "/contact");
+export const metadata: Metadata = pageMeta("Contact and support", `How to reach ${BRAND.name} support for help with your account, billing, refunds, plan changes and privacy requests.`, "/contact");
 
 const link = "text-[#5242d8] underline";
 

@@ -1,64 +1,100 @@
-import "@/components/landing-v2/landing.css";
+import "@/components/landing-v3/v3.css";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
-import { Check } from "lucide-react";
-import { THEME_BOOT } from "@/components/landing-v2/theme";
-import { Nav } from "@/components/landing-v2/Nav";
-import { Footer } from "@/components/landing-v2/Footer";
-import { Closing } from "@/components/landing-v2/Closing";
-import { Screenshot } from "@/components/landing-v2/Screenshot";
-import { bricolage, jetbrainsMono } from "@/components/landing-v2/fonts";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
+import { AuthLink } from "@/components/landing-v2/AuthLink";
+import { Nav } from "@/components/landing-v3/Nav";
+import { Footer } from "@/components/landing-v3/Footer";
 import { SERVICES } from "@/lib/services";
+import { GUIDES } from "@/lib/agent-guides";
 import { pageMeta } from "@/lib/page-meta";
-import { SITE_URL } from "@/lib/brand";
+import { BRAND, SITE_URL } from "@/lib/brand";
+import { TRIAL_DAYS } from "@/lib/plan-limits";
 
-/** One page per service, for people and search engines that arrive looking for that one thing. */
+/** One page per team member: what it does, how it works, how that helps a business, and its limits. */
 type Props = { params: Promise<{ slug: string }> };
 export const dynamicParams = false;
 export const generateStaticParams = () => SERVICES.map((s) => ({ slug: s.slug }));
 
 const find = (slug: string) => SERVICES.find((s) => s.slug === slug);
 
+const ART: Record<string, string> = { "business-learning": "audit", "keyword-research": "leads", "lead-finding": "leads", whatsapp: "talk", email: "talk", articles: "write", "seo-check": "write", "images-and-social": "story", "website-audit": "audit" };
+
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { slug } = await params;
-  const s = find(slug);
-  if (!s) return {};
-  return pageMeta(`${s.name}: ${s.title}`, s.summary, `/services/${s.slug}`);
+  const s = find((await params).slug);
+  return s ? pageMeta(`${s.agent}: ${s.name}`, s.summary, `/services/${s.slug}`) : {};
 }
 
 export default async function ServicePage({ params }: Props) {
-  const { slug } = await params;
-  const s = find(slug);
+  const s = find((await params).slug);
   if (!s) notFound();
+  const guide = GUIDES[s.slug];
+  const url = `${SITE_URL}/services/${s.slug}`;
+  const data = [
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", SITE_URL], [s.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
+    { "@context": "https://schema.org", "@type": "Service", name: s.name, description: s.summary, url, provider: { "@type": "Organization", name: BRAND.name, url: SITE_URL } },
+  ];
   return (
-    <div className={`lv2 mk ${bricolage.variable} ${jetbrainsMono.variable}`}>
-      <AsyncFont href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&family=Bebas+Neue&display=swap" />
-      <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
-      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", "/"], [s.name, `/services/${s.slug}`]].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_URL + path })) }) }} />
+    <div className="v3 agent">
+      <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
-      <main className="mx-auto w-full max-w-[900px] px-6 py-14 max-[601px]:px-4 max-md:py-9">
-        <p className="text-[15px] font-semibold text-[var(--mk-accent)]">{s.agent} · {s.name}</p>
-        <h1 className="mt-3 text-[42px] font-semibold leading-[1.15] tracking-[-0.02em] text-[var(--mk-ink)] max-md:text-[29px]">{s.title}</h1>
-        <p className="mt-5 text-[18px] leading-[1.65] text-[var(--mk-muted)]">{s.summary}</p>
-        <div className="mt-8"><Screenshot id={s.slug} eager /></div>
-        <h2 className="mt-10 text-[24px] font-semibold text-[var(--mk-ink)]">How it works</h2>
-        <ul className="mt-4 grid gap-3">
-          {s.how.map((h) => <li key={h} className="flex items-start gap-3 text-[16px] leading-[1.6] text-[var(--mk-ink)]"><Check size={19} className="mt-[3px] shrink-0 text-[var(--mk-accent)]" aria-hidden />{h}</li>)}
-        </ul>
-        <h2 className="mt-10 text-[24px] font-semibold text-[var(--mk-ink)]">Why it is different</h2>
-        <p className="mt-3 text-[16px] leading-[1.65] text-[var(--mk-muted)]">{s.different}</p>
-        <h2 className="mt-10 text-[24px] font-semibold text-[var(--mk-ink)]">What it needs</h2>
-        <p className="mt-3 text-[16px] leading-[1.65] text-[var(--mk-muted)]">{s.needs}</p>
-        <nav aria-label="Other services" className="mt-12 border-t border-[var(--mk-line)] pt-6">
-          <h2 className="text-[18px] font-semibold text-[var(--mk-ink)]">The rest of the team</h2>
-          <ul className="mt-2 flex flex-wrap gap-x-6">
-            {SERVICES.filter((o) => o.slug !== s.slug).map((o) => <li key={o.slug}><Link href={`/services/${o.slug}`} className="inline-flex min-h-11 items-center text-[15px] font-medium text-[var(--mk-accent)] hover:underline">{o.name}</Link></li>)}
-          </ul>
-        </nav>
+      <main id="main">
+        <div className="wrap">
+          <header className="agenthead">
+            <div>
+              <span className="tag">{s.agent}</span>
+              <h1>{s.title}</h1>
+              <p>{guide.intro}</p>
+              <div className="actions">
+                <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
+                <Link href="/#pricing" className="btn white">See plans</Link>
+              </div>
+            </div>
+            <div className="portrait"><img src={`/agents/${s.slug}-c.svg`} alt={`${s.agent}, ${s.name}`} width={360} height={360} /></div>
+          </header>
+
+          <section className="pad">
+            <h2 className="mid center">How {s.agent} works</h2>
+            <ol className="steps">
+              {guide.steps.map(([title, text], i) => <li key={title} className="box"><b>{i + 1}</b><h3>{title}</h3><p>{text}</p></li>)}
+            </ol>
+            <img className="band" src={`/art/${ART[s.slug]}.webp`} alt="" loading="lazy" />
+          </section>
+
+          <section className="pad">
+            <h2 className="mid center">How it helps your business grow</h2>
+            <div className="bento">
+              {guide.grows.map(([title, text], i) => <div key={title} className={`box ${["", "yellow", "peach"][i]}`}><h3>{title}</h3><p>{text}</p></div>)}
+              <div className="box span2"><h3>An example</h3><p>{guide.example}</p></div>
+              <div className="box yellow"><h3>What it needs</h3><p>{s.needs}</p></div>
+            </div>
+          </section>
+
+          <section className="pad narrow">
+            <h2 className="mid">Everything it does</h2>
+            <ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul>
+            <h2 className="mid">Good to know</h2>
+            <ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul>
+          </section>
+
+          <nav aria-label="Other team members" className="pad center">
+            <h2 className="mid">Meet the rest of the team</h2>
+            <ul className="chips">{SERVICES.filter((o) => o.slug !== s.slug).map((o) => <li key={o.slug}><Link className="chip" href={`/services/${o.slug}`}>{o.agent}: {o.name}</Link></li>)}</ul>
+          </nav>
+        </div>
+
+        <section className="closing">
+          <h2>Put {s.agent} to work for your business</h2>
+          <p>Start free for {TRIAL_DAYS} days. No credit card required.</p>
+          <div className="actions">
+            <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
+            <Link href="/contact" className="btn line">Talk to us <i>→</i></Link>
+          </div>
+          <img className="pit" src="/art/pit.webp" alt="" loading="lazy" />
+        </section>
       </main>
-      <Closing />
       <Footer />
     </div>
   );
