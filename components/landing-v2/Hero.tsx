@@ -65,15 +65,15 @@ function Accordion() {
     <div ref={row} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} className="mk-scroll flex h-[400px] gap-2 overflow-x-auto max-md:h-[340px]">
       {SERVICES.map((s, i) => {
         const open = i === on;
-        const { icon: Icon, tint } = AGENT_ART[s.slug];
+        const { tint } = AGENT_ART[s.slug];
         return (
           <button key={s.slug} type="button" onClick={() => setOn(i)} onFocus={() => setOn(i)} onMouseEnter={() => setOn(i)} aria-expanded={open}
-            className={`relative shrink-0 overflow-hidden rounded-[10px] text-left transition-[flex-basis] duration-500 ${open ? "basis-[360px] grow max-md:basis-[270px]" : "basis-[92px]"}`}
-            style={{ background: open ? `linear-gradient(165deg, ${tint}55 0%, #151517 70%)` : "#151517" }}>
-            <Icon aria-hidden strokeWidth={0.9} className="absolute" style={open ? { right: -30, top: 30, width: 260, height: 260, color: tint, opacity: 0.55 } : { left: 14, top: 140, width: 60, height: 60, color: "#77736b" }} />
-            <span className={`mk-display absolute left-4 top-4 leading-none ${open ? "text-[30px]" : "text-[19px]"}`}>{s.agent.replace("Mr. ", "")}</span>
+            className={`relative shrink-0 overflow-hidden rounded-[10px] text-left transition-[flex-basis] duration-500 lg:min-w-0 lg:shrink ${open ? "basis-[360px] grow max-md:basis-[270px]" : "basis-[92px]"}`}
+            style={{ background: "#151517" }}>
+            <img src={`/agents/${s.slug}${open ? "-c" : ""}.svg`} alt="" aria-hidden className={`absolute bottom-0 left-1/2 h-full max-w-none -translate-x-1/2 object-cover object-bottom transition-transform duration-500 ${open ? "scale-105" : "scale-110"}`} />
+            <span className={`mk-display absolute left-4 top-4 z-10 text-[#f2eee6] leading-none ${open ? "text-[30px]" : "text-[19px]"}`}>{s.agent.replace("Mr. ", "")}</span>
             {open && (
-              <span className="lv-fade absolute inset-x-3 bottom-3 block rounded-[10px] bg-black/70 p-4">
+              <span className="lv-fade absolute inset-x-3 bottom-3 z-10 block rounded-[10px] bg-black/75 p-4">
                 <span className="block text-[13px] font-semibold" style={{ color: tint }}>{s.name}</span>
                 {s.how.slice(0, 3).map((h) => <span key={h} className="mt-1.5 flex gap-2 text-[13.5px] leading-[1.45] text-[#f2eee6]"><Check size={14} className="mt-[3px] shrink-0" style={{ color: tint }} aria-hidden />{h}</span>)}
               </span>
@@ -91,15 +91,15 @@ export function Hero() {
   return (
     <section className="mk-wrap pb-12 pt-12 max-md:pt-8">
       <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
-        <h1 className="mk-display text-[94px] leading-[0.9] max-lg:text-[72px] max-[480px]:text-[50px]">Your AI marketing team, <span className="text-[var(--mk-accent)]">working</span> every day</h1>
+        <h1 className="mk-display text-[clamp(52px,8.4vw,102px)] leading-[0.86] max-lg:text-[76px] max-[480px]:text-[52px]">AI agents to <span className="text-[var(--mk-accent)]">grow</span><br />your business</h1>
         <div>
-          <p className="text-[18px] leading-[1.55] text-[var(--mk-muted)]">MenCra is a team of AI agents that finds customers, handles WhatsApp and email, writes SEO articles and audits your website, so you can focus on your business.</p>
-          <div className="mt-6"><ConnectSiteForm /></div>
-          <p className="mt-3 text-[13px] text-[var(--mk-muted)]">7-day free trial · No credit card · Your schedule, your rules</p>
+          <p className="text-[18px] leading-[1.55] text-[var(--mk-muted)]">MenCra is a team of AI workers that finds leads, handles WhatsApp and email, writes SEO articles and audits your website, so you can focus on your customers.</p>
+          <div className="mt-6"><AuthLink guestHref="/signup" guestLabel="Get started" authedLabel="Go to dashboard" className="mk-btn !min-h-[54px] !px-7" /></div>
+          <p className="mt-4 text-[13px] text-[var(--mk-muted)]">7-day free trial · No credit card · From $5 a month</p>
         </div>
       </div>
       <div className="mt-12 max-md:mt-8"><Accordion /></div>
-      <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-[17px] font-semibold text-[#8b877f]">
+      <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-[17px] font-semibold text-[var(--mk-muted)]">
         <li className="text-[13px] font-medium">Works with</li>
         {TOOLS.map((t) => <li key={t}>{t}</li>)}
         <li><Link href="/#pricing" className="text-[13px] font-medium text-[var(--mk-accent)] hover:underline">See pricing</Link></li>

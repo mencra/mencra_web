@@ -15,8 +15,7 @@ const POINTS: [string, string][] = [
 ];
 
 function Who({ id, name }: { id: string; name: string }) {
-  const { icon: Icon, tint } = AGENT_ART[id];
-  return <p className="flex items-center gap-2 text-[13px] font-semibold text-[var(--mk-muted)]"><span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: `${tint}33`, color: tint }}><Icon size={15} aria-hidden /></span>{name}</p>;
+  return <p className="flex items-center gap-2 text-[13px] font-semibold text-[var(--mk-muted)]"><img src={`/agents/${id}-c.svg`} alt="" aria-hidden loading="lazy" className="h-8 w-8 rounded-full bg-[var(--mk-card)] object-cover object-top" />{name}</p>;
 }
 function Cell({ id, who, title, body, children }: { id: string; who: string; title: string; body: string; children: React.ReactNode }) {
   return (
@@ -27,12 +26,12 @@ function Cell({ id, who, title, body, children }: { id: string; who: string; tit
   );
 }
 const Line = ({ a, b, tag }: { a: string; b: string; tag: string }) => (
-  <div className="mb-2 flex items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-black/40 px-4 py-3">
+  <div className="mb-2 flex items-center justify-between gap-3 rounded-[10px] border border-[var(--mk-line)] bg-[var(--mk-inset)] px-4 py-3">
     <span className="min-w-0"><b className="block text-[13.5px]">{a}</b><span className="block text-[12.5px] text-[var(--mk-muted)]">{b}</span></span>
     <span className="shrink-0 rounded-full bg-[#1d3a27] px-2.5 py-1 text-[11.5px] font-semibold text-[#6ee79b]">{tag}</span>
   </div>
 );
-const Example = () => <p className="text-right text-[11.5px] text-[#77736b]">Example</p>;
+const Example = () => <p className="text-right text-[11.5px] text-[var(--mk-muted)]">Example</p>;
 const Shot = ({ id, className = "" }: { id: string; className?: string }) => {
   const s = SCREENS[id];
   return <img src={s.src} width={s.width} height={s.height} alt={s.alt} loading="lazy" className={`block h-auto w-full rounded-[10px] ${className}`} />;
@@ -56,7 +55,7 @@ const CONTROL = [
 export function About() {
   return (
     <>
-      <section id="how" className="mk-sec scroll-mt-[76px] border-t border-white/10">
+      <section id="how" className="mk-sec scroll-mt-[76px] border-t border-[var(--mk-line)]">
         <div className="mk-wrap">
           <h2 className="mk-h2">Set the schedule. <span className="text-[var(--mk-accent)]">They do the work.</span></h2>
           <p className="mt-4 max-w-[730px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">More conversations, fresher content, a healthier website. Your agents work on your schedule and inside your rules.</p>
@@ -68,7 +67,7 @@ export function About() {
             </div>
             <div className="flex flex-col gap-2">
               {POINTS.map(([t, b], i) => (
-                <details key={t} open={i === 0} className="group rounded-[12px] bg-black/50 px-4 py-3">
+                <details key={t} open={i === 0} className="group rounded-[12px] bg-[var(--mk-inset)] px-4 py-3">
                   <summary className="flex min-h-8 cursor-pointer list-none items-center gap-3 text-[14px] font-semibold"><Plus size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-45" />{t}</summary>
                   <p className="pl-7 pt-1 text-[14px] leading-[1.55] text-[var(--mk-muted)]">{b}</p>
                 </details>
@@ -90,7 +89,7 @@ export function About() {
             <article id="schedule" className="mk-card scroll-mt-[96px] p-7 lg:col-span-2 max-md:p-5">
               <h3 className="mk-display text-[38px] leading-none">Your schedule</h3>
               <dl className="mt-4">
-                {SCHEDULE.map(([a, b]) => <div key={a} className="grid gap-x-5 border-b border-white/10 py-3 last:border-b-0 sm:grid-cols-[220px_minmax(0,1fr)]"><dt className="text-[14.5px] font-bold">{a}</dt><dd className="text-[14.5px] text-[var(--mk-muted)]">{b}</dd></div>)}
+                {SCHEDULE.map(([a, b]) => <div key={a} className="grid gap-x-5 border-b border-[var(--mk-line)] py-3 last:border-b-0 sm:grid-cols-[220px_minmax(0,1fr)]"><dt className="text-[14.5px] font-bold">{a}</dt><dd className="text-[14.5px] text-[var(--mk-muted)]">{b}</dd></div>)}
               </dl>
             </article>
           </div>
@@ -102,7 +101,9 @@ export function About() {
         <div className="mk-wrap text-center">
           <h2 className="mk-h2">Watch your AI team work</h2>
           <p className="mx-auto mt-4 max-w-[560px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">One dashboard shows every agent, what it is doing and what is waiting for you.</p>
-          <div className="mx-auto mt-9 max-w-[720px] rounded-[20px] border border-white/10 bg-[#0d0d10] p-3"><Shot id="dashboard" /></div>
+          <div className="mx-auto mt-9 max-w-[960px] overflow-hidden rounded-[20px] border border-[var(--mk-line)] bg-[var(--mk-card)]">
+            <video src="/video/team.mp4" poster="/video/team.jpg" controls muted loop playsInline preload="none" aria-label="A short look at the MenCra dashboard" className="block aspect-video w-full" />
+          </div>
         </div>
       </section>
 
@@ -122,12 +123,12 @@ export function About() {
             <p className="max-w-[500px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">Every connection is optional and can be disconnected. Connect only what you want the team to use.</p>
           </div>
           <ul className="mt-9 flex flex-wrap gap-3">
-            {TOOLS.map((t) => <li key={t} className="flex items-center gap-2.5 rounded-[12px] bg-[#151517] px-5 py-3.5 text-[15px] font-bold"><Check size={17} className="text-[var(--mk-accent)]" aria-hidden />{t}</li>)}
+            {TOOLS.map((t) => <li key={t} className="flex items-center gap-2.5 rounded-[12px] bg-[var(--mk-card)] px-5 py-3.5 text-[15px] font-bold"><Check size={17} className="text-[var(--mk-accent)]" aria-hidden />{t}</li>)}
           </ul>
         </div>
       </section>
 
-      <section className="mk-sec border-t border-white/10">
+      <section className="mk-sec border-t border-[var(--mk-line)]">
         <div className="mk-wrap">
           <h2 className="mk-h2">Automation on your terms. <span className="text-[var(--mk-accent)]">You stay in charge.</span></h2>
           <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
