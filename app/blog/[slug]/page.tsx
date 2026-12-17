@@ -24,8 +24,8 @@ export const generateStaticParams = () => POSTS.map((p) => ({ slug: p.slug }));
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = postBySlug((await params).slug);
   if (!p) return {};
-  const meta = pageMeta(p.title, p.description, `/blog/${p.slug}`);
-  return { ...meta, openGraph: { ...meta.openGraph, type: "article", publishedTime: p.date, authors: [BRAND.name] } };
+  const meta = pageMeta(p.metaTitle, p.description, `/blog/${p.slug}`);
+  return { ...meta, keywords: p.keywords, authors: [{ name: BRAND.name, url: `${SITE_URL}/about` }], openGraph: { ...meta.openGraph, type: "article", publishedTime: p.date, modifiedTime: p.date, authors: [BRAND.name] } };
 }
 
 export default async function PostPage({ params }: Props) {
@@ -33,10 +33,11 @@ export default async function PostPage({ params }: Props) {
   if (!p) notFound();
   const url = `${SITE_URL}/blog/${p.slug}`;
   const more = POSTS.filter((o) => o.slug !== p.slug).slice(0, 3);
+  const words = [p.answer, ...p.sections.flatMap((s) => [s.heading, ...s.text, ...(s.list ?? [])]), ...p.faq.flatMap((f) => [f.q, f.a])].join(" ").split(/\s+/).length;
   const data = [
     organization(),
     breadcrumbs([["Blog", `${SITE_URL}/blog`], [p.title, url]]),
-    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, author: { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
+    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, keywords: p.keywords.join(", "), wordCount: words, isAccessibleForFree: true, isPartOf: { "@type": "Blog", name: `${BRAND.name} blog`, url: `${SITE_URL}/blog` }, author: { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: p.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
@@ -49,7 +50,7 @@ export default async function PostPage({ params }: Props) {
         <article className="wrap post">
           <nav aria-label="Breadcrumb" className="crumbs"><Link href="/">Home</Link> / <Link href="/blog">Blog</Link></nav>
           <h1>{p.title}</h1>
-          <p className="by">By the {BRAND.name} team · <time dateTime={p.date}>{longDate(p.date)}</time></p>
+          <p className="by">By the <Link href="/about">{BRAND.name} team</Link> · Updated <time dateTime={p.date}>{longDate(p.date)}</time> · {Math.ceil(words / 220)} min read</p>
           <p className="answer"><b>Short answer:</b> {p.answer}</p>
           <nav aria-label="On this page" className="toc">
             <b>On this page</b>
@@ -60,12 +61,18 @@ export default async function PostPage({ params }: Props) {
               <h2>{s.heading}</h2>
               {s.text.map((t) => <p key={t}>{t}</p>)}
               {s.list && <ul>{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}
+              {s.links && <p className="more">Read more: {s.links.map(([label, href], i) => <span key={href}>{i > 0 && " · "}<Link href={href}>{label}</Link></span>)}</p>}
               {s.shot && <figure className="postshot"><Screen id={s.shot} sizes="(max-width: 820px) 94vw, 760px" /></figure>}
             </section>
           ))}
           <section id="faq">
             <h2>Questions and answers</h2>
             {p.faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
+          </section>
+          <section className="answer">
+            <h2>About this article</h2>
+            <p>Written and published by the {BRAND.name} team, the makers of the product, so read it as our own description rather than an independent review. The features, prices and daily limits are taken from the product itself, and what {BRAND.name} does not do is listed above. The screenshots are from a demo account, with numbers and account details blurred.</p>
+            <p>Found something wrong or out of date? <Link href="/contact">Tell us</Link> or write to <a href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a>.</p>
           </section>
           <section>
             <h2>Explore each agent</h2>

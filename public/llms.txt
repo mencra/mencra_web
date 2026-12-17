@@ -88,4 +88,4 @@ Website health
 - [Full reference in one file](https://mencra.com/llms-full.txt)
 
 ## Guides
-- [What is MenCra? AI marketing software explained](https://mencra.com/blog/what-is-mencra)
+- [What is MenCra? AI marketing software for small business](https://mencra.com/blog/what-is-mencra)
