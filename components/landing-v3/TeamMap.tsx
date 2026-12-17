@@ -1,6 +1,12 @@
 import Link from "next/link";
 import { DEPARTMENTS } from "@/lib/agent-map";
-import { AgentPicture } from "./AgentPicture";
+import { AgentPicture, SHOT } from "./AgentPicture";
+
+/** Cards with no dashboard screen get one of the site's own illustrations. */
+const ART: Record<string, string> = { "business-learning": "audit", email: "talk", "seo-check": "write", "Meetings, reminders and summaries": "story", "What the audit checks": "leads", "Why it matters": "hero" };
+const Art = ({ id, alt }: { id: string; alt: string }) => <img className="peek art" src={`/art/${ART[id]}.webp`} alt={alt} loading="lazy" />;
+/** Three lines, then "See more". The whole text stays in the page for search engines. */
+const More = ({ of }: { of: string }) => <label className="seemore"><input type="checkbox" aria-label={`Show the full description of ${of}`} /><span /></label>;
 
 export function TeamMap() {
   return (
@@ -15,14 +21,15 @@ export function TeamMap() {
             <ul className="people">
               {d.members.map((m) => (
                 <li key={m.slug} className="person">
-                  <AgentPicture slug={m.slug} sizes="(max-width: 820px) 90vw, 480px" className="peek" />
-                  <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4></div>
-                  <p>{m.does}</p>
+                  {SHOT[m.slug] ? <AgentPicture slug={m.slug} sizes="(max-width: 820px) 90vw, 480px" className="peek" /> : <Art id={m.slug} alt={`${m.role} by ${m.agent}, illustration`} />}
+                  <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link><span>{m.role}</span></h4></div>
+                  <p className="clamp">{m.does}</p>
+                  <More of={m.agent} />
                   {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}
                   <Link href={`/services/${m.slug}`} className="more">How {m.agent} works</Link>
                 </li>
               ))}
-              {d.extra?.map((x) => <li key={x.title} className="person note"><h4>{x.title}</h4><p>{x.text}</p></li>)}
+              {d.extra?.map((x) => <li key={x.title} className="person note"><Art id={x.title} alt={`${x.title}, illustration`} /><h4>{x.title}</h4><p className="clamp">{x.text}</p><More of={x.title} /></li>)}
             </ul>
           </li>
         ))}
