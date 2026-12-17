@@ -26,7 +26,7 @@ export function TeamMap() {
                   <p className="clamp">{m.does}</p>
                   <More of={m.agent} />
                   {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}
-                  <Link href={`/services/${m.slug}`} className="more">How {m.agent} works</Link>
+                  <Link href={`/services/${m.slug}`} className="more">How {m.agent} works <i aria-hidden>→</i></Link>
                 </li>
               ))}
               {d.extra?.map((x) => <li key={x.title} className="person note"><Art id={x.title} alt={`${x.title}, illustration`} /><h4>{x.title}</h4><p className="clamp">{x.text}</p><More of={x.title} /></li>)}

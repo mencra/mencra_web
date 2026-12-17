@@ -159,8 +159,8 @@
 .v3 .reveal:not(.box){transition:opacity .6s var(--glide),translate .6s var(--glide)}
 .v3 .reveal.in{opacity:1;translate:0 0}
 
-@media (max-width:1180px){
-  .v3 .navbar .navlink:not(.login),.v3 .navend .soft{display:none}
+@media (max-width:940px){
+  .v3 .navbar .navlink:not(.login),.v3 .navbar .drop,.v3 .navend .soft{display:none}
   .v3 .burger{display:block}
 }
 @media (max-width:900px){
@@ -423,3 +423,27 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .seemore span::after{content:"See more"}
 .v3 .seemore input:checked+span::after{content:"See less"}
 .v3 .seemore input:focus-visible+span{outline:2px solid var(--c);outline-offset:3px;border-radius:4px}
+
+/* menu: room for every link down to laptop width, and the services dropdown */
+@media (max-width:1180px){.v3 .navend .soft{display:none}.v3 .navbar .navlink{padding:7px 8px}}
+.v3 .drop{position:relative}
+.v3 .drop>button{border:0;background:transparent;color:inherit;font-family:inherit;cursor:pointer}
+.v3 .drop>button i{font-style:normal;font-size:11px}
+.v3 .dropmenu{position:absolute;top:100%;left:-12px;padding-top:14px;visibility:hidden;opacity:0;translate:0 6px;transition:opacity .2s ease,translate .2s ease,visibility .2s}
+.v3 .drop:hover .dropmenu,.v3 .drop.open .dropmenu,.v3 .drop:focus-within .dropmenu{visibility:visible;opacity:1;translate:0 0}
+.v3 .dropmenu>div{width:540px;background:#fff;border:1px solid var(--line);border-radius:20px;box-shadow:0 24px 60px rgba(27,26,24,.18);padding:14px}
+.v3 .dropmenu ul{list-style:none;display:grid;grid-template-columns:1fr 1fr;gap:4px;margin-bottom:12px}
+.v3 .dropmenu li a{display:block;padding:9px 12px;border-radius:12px}
+.v3 .dropmenu li a:hover,.v3 .dropmenu li a:focus-visible{background:var(--cream)}
+.v3 .dropmenu li b{display:block;font-size:14px;font-weight:600;line-height:19px}
+.v3 .dropmenu li span{font-size:12px;color:var(--muted)}
+.v3 .dropmenu .btn{display:flex;width:100%;box-sizing:border-box}
+.v3 .drawer{max-height:calc(100vh - 90px);overflow-y:auto}
+.v3 .drawersub summary{cursor:pointer;list-style:none}
+.v3 .drawersub>a{display:block;margin-left:14px}
+.v3 .drawersub>a.btn{display:flex;margin-top:6px}
+
+/* team card button */
+.v3 .person .more{display:flex;justify-content:center;gap:8px;text-decoration:none;border:1.5px solid var(--c);border-radius:12px;padding:10px 14px;transition:background-color .25s ease,color .25s ease}
+.v3 .person .more i{font-style:normal}
+.v3 .person .more:hover,.v3 .person .more:focus-visible{background:var(--c);color:#fff}

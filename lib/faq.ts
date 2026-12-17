@@ -69,6 +69,9 @@ export const HOME_FAQ: Record<string, Faq[]> = {
   "Website & articles": pick("topics", "approve", "publish", "rank", "guarantee", "audit", "social", "connect"),
 };
 
+/** The few questions on the home page; every question is on /faq. */
+export const HOME_TOP: Faq[] = pick("what", "start", "price", "trial", "askEach", "waSafe", "rank");
+
 /** The other public pages. */
 export const PUBLIC_FAQ: Record<string, Faq[]> = {
   signup: pick("trial", "price", "start", "data"),

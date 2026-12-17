@@ -1,6 +1,6 @@
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { PLANS } from "@/lib/plans";
-import { HOME_FAQ } from "@/lib/faq";
+import { HOME_TOP } from "@/lib/faq";
 import { SERVICES } from "@/lib/services";
 import { DEPARTMENTS } from "@/lib/agent-map";
 import { SHOTS, shotUrl, type ShotId } from "@/lib/shots";
@@ -32,7 +32,7 @@ export const breadcrumbs = (trail: [string, string][]) => ({ "@context": "https:
 /** schema.org JSON-LD for the home page: who we are (Organization), what the product is and what it costs (SoftwareApplication, with the REAL
  *  plan prices from lib/plans.ts), and the FAQ the page shows (FAQPage). Search engines use it for rich results. */
 export function homeStructuredData() {
-  const faq = Object.values(HOME_FAQ).flat();
+  const faq = HOME_TOP;
   return [
     { "@context": "https://schema.org", "@type": "ItemList", name: `${BRAND.name} AI agents`, itemListElement: DEPARTMENTS.flatMap((d) => d.members.map((m) => ({ d, m }))).map(({ d, m }, i) => ({ "@type": "ListItem", position: i + 1, name: `${m.agent} (${d.name})`, description: m.does, url: `${SITE_URL}/services/${m.slug}` })) },
     { "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: BRAND.name, alternateName: BRAND.domain, url: SITE_URL, inLanguage: "en", publisher: { "@id": ORG_ID } },

@@ -47,7 +47,7 @@ export const POSTS: Post[] = [
       ], list: agents("communication") },
       { id: "articles", links: [["AI article writer for WordPress", "/services/articles"], ["On-page SEO check", "/services/seo-check"], ["Article images and web stories", "/services/images-and-social"]], heading: "Articles, SEO and images", shot: "article", text: ["Articles wait for your approval before they are published, unless you turn on auto-publish. Scheduled articles get writing and the quality check; the SEO check and images run with articles you order in the chat. Social media posts are written as drafts that you publish yourself."], list: agents("content") },
       { id: "audit", links: [["Website audit tool", "/services/website-audit"]], heading: "Website audit", shot: "audit", text: ["The audit reports problems and explains how to fix them. It does not change your website."], list: agents("health") },
-      { id: "schedule", links: [["Help and common questions", "/help"]], heading: "Automation and daily reports", shot: "schedule", text: [
+      { id: "schedule", links: [["Help and common questions", "/faq"]], heading: "Automation and daily reports", shot: "schedule", text: [
         "Lead finding, articles and website audits can repeat daily, on weekdays or weekly, and you can order one-time work in the chat.",
         "Every day has a report in your dashboard. On days with WhatsApp activity, a summary is also sent to your team's numbers on WhatsApp: who wrote, who looks ready, which calls are booked and who asked to stop.",
       ] },

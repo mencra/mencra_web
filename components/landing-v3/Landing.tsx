@@ -5,7 +5,7 @@ import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
 import { ConnectSiteForm } from "@/components/landing-v2/Hero";
 import { BRAND } from "@/lib/brand";
-import { HOME_FAQ } from "@/lib/faq";
+import { HOME_TOP } from "@/lib/faq";
 import { TRIAL_DAYS } from "@/lib/plan-limits";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
@@ -159,7 +159,8 @@ export default function Landing() {
 
         <section className="wrap pad" id="faq">
           <h2 className="mid reveal center">Frequently asked questions</h2>
-          <div className="faq">{Object.values(HOME_FAQ).flat().map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+          <div className="faq">{HOME_TOP.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+          <p className="center" style={{ marginTop: 28 }}><Link href="/faq" className="btn line">View all questions <i>→</i></Link></p>
         </section>
 
         <section className="wrap center" id="guides" style={{ paddingBottom: 48 }}>
