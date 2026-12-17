@@ -15,33 +15,37 @@ export function Reveal() {
   return null;
 }
 
-/** Example rows only: the table is labelled "Demo data" on screen. */
-const SHEETS = [
-  { tab: "Lead finding", tint: "#eef773", title: "New leads", head: ["Business", "Type", "City", "Why chosen", "Status"], rows: [["Demo Dental Clinic", "Clinic", "Lahore", "No booking page on website", "Approved"], ["Sample Traders", "Wholesaler", "Karachi", "Matches your customer", "Approved"], ["Example Academy", "Training centre", "Dubai", "Offers courses you serve", "Approved"], ["Test Consultants", "Agency", "Islamabad", "No recent articles", "Removed by you"]] },
-  { tab: "WhatsApp", tint: "#a7e8b5", title: "Conversations", head: ["Lead", "Last message", "Language", "Next step", "Status"], rows: [["Demo Dental Clinic", "What does it cost?", "Roman Urdu", "Price sent", "Replied"], ["Sample Traders", "Can we talk tomorrow?", "English", "Meet link sent", "Booked"], ["Example Academy", "No answer yet", "English", "Follow-up in 2 days", "Waiting"], ["Test Consultants", "Please stop", "English", "Never messaged again", "Stopped"]] },
-  { tab: "Email", tint: "#ffb27d", title: "Email outreach", head: ["Lead", "Template", "Sent", "Follow-up", "Status"], rows: [["Sample Foods", "Introduction", "09:10", "In 2 days", "Sent"], ["Demo Studio", "Introduction", "09:25", "In 2 days", "Sent"], ["Example Motors", "Follow-up 1", "09:40", "In 5 days", "Replied"], ["Test Travels", "Group email", "10:00", "None", "Unsubscribed"]] },
-  { tab: "Articles", tint: "#c4adff", title: "Article drafts", head: ["Title", "Keyword from", "Quality check", "Publish to", "Status"], rows: [["How to choose a supplier", "Search Console", "Passed", "WordPress", "Needs approval"], ["Clinic booking tips", "AI idea", "Passed", "WordPress", "Approved"], ["Training course guide", "Search data", "Needs fix", "Webhook", "Rewriting"], ["Delivery checklist", "Search Console", "Passed", "WordPress", "Published"]] },
-  { tab: "Daily report", tint: "#ffc1e3", title: "Evening summary", head: ["What happened", "Shown as", "Needs you", "Sent to", "Time"], rows: [["People who wrote", "Count", "No", "WhatsApp", "8:00 pm"], ["Leads that look ready", "Names", "Yes", "WhatsApp", "8:00 pm"], ["Calls booked", "List", "No", "WhatsApp", "8:00 pm"], ["Asked to stop", "Names", "No", "WhatsApp", "8:00 pm"]] },
+/** Screens of the dashboard, made by scripts/art/shots.mjs from the owner's screenshots (demo account). */
+const SHOTS = [
+  { id: "dashboard", tab: "Dashboard", tint: "#c4adff", note: "Your AI team in one place, with a chat to give it work." },
+  { id: "leads", tab: "Leads", tint: "#eef773", note: "New businesses found for you, each with a score and where it came from." },
+  { id: "whatsapp", tab: "WhatsApp", tint: "#a7e8b5", note: "It talks to your leads and answers their replies. You can step in at any time." },
+  { id: "keywords", tab: "Keywords", tint: "#ffd27d", note: "Mr. Keyword picks what to write about." },
+  { id: "article", tab: "Articles", tint: "#ffc1e3", note: "Mr. Writer writes the article and checks it before you see it." },
+  { id: "images", tab: "Images", tint: "#a9d8ff", note: "Mr. Image makes the pictures for the article." },
+  { id: "audit", tab: "Site audit", tint: "#ffb27d", note: "Mr. Audit shows what is wrong with a website and how to fix it." },
+  { id: "schedule", tab: "Schedule", tint: "#c4adff", note: "Set the job once and it repeats by itself." },
+  { id: "connect", tab: "Connect", tint: "#a7e8b5", note: "Link your WhatsApp, website and Google once." },
 ];
 
 export function Showcase() {
   const [on, setOn] = useState(0);
-  const s = SHEETS[on];
   return (
     <>
       <div className="tabs" role="tablist">
-        {SHEETS.map((x, i) => <button key={x.tab} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => setOn(i)}>{x.tab}</button>)}
+        {SHOTS.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => setOn(i)}>{x.tab}</button>)}
       </div>
+      <p className="shotnote" aria-live="polite">{SHOTS[on].note}</p>
       <div className="stage">
-        <div className="back" style={{ background: s.tint }} />
-        <div className="sheet" key={s.tab} role="tabpanel">
-          <header>{s.title}<em>Demo data</em></header>
-          <div className="scroll">
-            <table>
-              <thead><tr>{s.head.map((h) => <th key={h}>{h}</th>)}</tr></thead>
-              <tbody>{s.rows.map((r) => <tr key={r[0]}>{r.map((c, i) => <td key={i}>{c}</td>)}</tr>)}</tbody>
-            </table>
-          </div>
+        <div className="back" style={{ background: SHOTS[on].tint }} />
+        {/* All screens sit on top of each other, so they are already loaded when a tab is pressed. */}
+        <div className="screens" role="tabpanel">
+          {SHOTS.map((x, i) => (
+            <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
+              <source media="(max-width: 700px)" srcSet={`/shots/${x.id}-phone.webp`} width={780} height={["dashboard", "keywords", "article", "images"].includes(x.id) ? 1042 : 731} />
+              <img src={`/shots/${x.id}-1100.webp`} srcSet={`/shots/${x.id}-1100.webp 1100w, /shots/${x.id}-2048.webp 2048w`} sizes="(max-width: 1240px) 94vw, 1100px" width={2048} height={1560} alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
+            </picture>
+          ))}
         </div>
       </div>
     </>
