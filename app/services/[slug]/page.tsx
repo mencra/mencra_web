@@ -10,6 +10,7 @@ import { Lightbox } from "@/components/landing-v3/Lightbox";
 import { Screen } from "@/components/landing-v3/Screen";
 import { AgentPicture } from "@/components/landing-v3/AgentPicture";
 import { SERVICES } from "@/lib/services";
+import { POSTS } from "@/lib/blog";
 import type { ShotId } from "@/lib/shots";
 import { GUIDES } from "@/lib/agent-guides";
 import { pageMeta } from "@/lib/page-meta";
@@ -98,6 +99,13 @@ export default async function ServicePage({ params }: Props) {
             <h2 className="mid">Good to know</h2>
             <ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul>
           </section>
+
+          {POSTS.some((p) => p.service === s.slug) && (
+            <section className="pad narrow">
+              <h2 className="mid">Guides for this job</h2>
+              <ul className="ticks">{POSTS.filter((p) => p.service === s.slug).map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`} style={{ textDecoration: "underline" }}>{p.title}</Link></li>)}</ul>
+            </section>
+          )}
 
           <nav aria-label="Other team members" className="pad center">
             <h2 className="mid">Meet the rest of the team</h2>

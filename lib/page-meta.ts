@@ -8,8 +8,8 @@ export function pageMeta(title: string, description: string, path: string): Meta
   return {
     title,
     description,
-    alternates: { canonical: path },
-    openGraph: { type: "website", siteName: BRAND.name, url: path, title: full, description, images },
+    alternates: { canonical: path, languages: { en: path, "x-default": path } },
+    openGraph: { type: "website", locale: "en_US", siteName: BRAND.name, url: path, title: full, description, images },
     twitter: { card: "summary_large_image", title: full, description, images: images.map((i) => i.url) },
   };
 }

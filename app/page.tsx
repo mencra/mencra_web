@@ -4,7 +4,7 @@ import { GoogleOneTap } from "@/components/GoogleOneTap";
 import { homeStructuredData } from "@/lib/structured-data";
 
 // The canonical is the real domain: a copy served from another address (a *.vercel.app preview) is not indexed as a duplicate.
-export const metadata: Metadata = { alternates: { canonical: "/" } };
+export const metadata: Metadata = { alternates: { canonical: "/", languages: { en: "/", "x-default": "/" } } };
 
 /** Home page. The previous pixel-art landing (components/landing-pixel) is kept in git history. */
 export default function Home() {

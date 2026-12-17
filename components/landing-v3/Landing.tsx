@@ -12,6 +12,7 @@ import { Nav } from "./Nav";
 import { TeamMap } from "./TeamMap";
 import { AgentPicture } from "./AgentPicture";
 import { Screen } from "./Screen";
+import { POSTS } from "@/lib/blog";
 import { Lightbox } from "./Lightbox";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
@@ -159,6 +160,12 @@ export default function Landing() {
         <section className="wrap pad" id="faq">
           <h2 className="mid reveal center">Frequently asked questions</h2>
           <div className="faq">{Object.values(HOME_FAQ).flat().map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+        </section>
+
+        <section className="wrap pad" id="guides">
+          <h2 className="mid reveal center">Guides for small businesses</h2>
+          <ul className="posts three">{POSTS.slice(0, 3).map((p) => <li key={p.slug} className="box"><h3><Link href={`/blog/${p.slug}`}>{p.title}</Link></h3><p>{p.description}</p></li>)}</ul>
+          <p className="center" style={{ marginTop: 28, textDecoration: "underline" }}><Link href="/blog">All guides on the {BRAND.name} blog</Link></p>
         </section>
 
         <section className="closing">

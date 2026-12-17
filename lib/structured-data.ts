@@ -5,22 +5,38 @@ import { SERVICES } from "@/lib/services";
 import { DEPARTMENTS } from "@/lib/agent-map";
 import { SHOTS, shotUrl, type ShotId } from "@/lib/shots";
 
+export const ORG_ID = `${SITE_URL}/#organization`;
+
+/** Who publishes the site. Only facts that are true today: add `sameAs` (social profiles), `legalName`, address and
+ *  phone when the owner supplies them. */
+export function organization() {
+  return {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": ORG_ID,
+    name: BRAND.name,
+    alternateName: BRAND.domain,
+    url: SITE_URL,
+    logo: { "@type": "ImageObject", url: `${SITE_URL}/brand/mencra-mark-512.png`, width: 512, height: 512 },
+    description: `${BRAND.name} is an AI marketing team for small businesses: lead finding, WhatsApp and email messaging, keyword research, articles and website audits.`,
+    email: BRAND.supportEmail,
+    ...(BRAND.legalName ? { legalName: BRAND.legalName } : {}),
+    areaServed: "Worldwide",
+    knowsAbout: ["AI marketing", "lead generation", "WhatsApp marketing", "email outreach", "search engine optimisation", "content marketing", "website audit"],
+    contactPoint: { "@type": "ContactPoint", contactType: "customer support", email: BRAND.supportEmail, availableLanguage: ["English"] },
+  };
+}
+
+export const breadcrumbs = (trail: [string, string][]) => ({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", SITE_URL], ...trail].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) });
+
 /** schema.org JSON-LD for the home page: who we are (Organization), what the product is and what it costs (SoftwareApplication, with the REAL
  *  plan prices from lib/plans.ts), and the FAQ the page shows (FAQPage). Search engines use it for rich results. */
 export function homeStructuredData() {
   const faq = Object.values(HOME_FAQ).flat();
   return [
     { "@context": "https://schema.org", "@type": "ItemList", name: `${BRAND.name} AI agents`, itemListElement: DEPARTMENTS.flatMap((d) => d.members.map((m) => ({ d, m }))).map(({ d, m }, i) => ({ "@type": "ListItem", position: i + 1, name: `${m.agent} (${d.name})`, description: m.does, url: `${SITE_URL}/services/${m.slug}` })) },
-    { "@context": "https://schema.org", "@type": "WebSite", name: BRAND.name, alternateName: BRAND.domain, url: SITE_URL },
-    {
-      "@context": "https://schema.org",
-      "@type": "Organization",
-      "@id": `${SITE_URL}/#organization`,
-      name: BRAND.name,
-      url: SITE_URL,
-      logo: `${SITE_URL}/brand/mencra-mark-512.png`,
-      email: BRAND.supportEmail,
-    },
+    { "@context": "https://schema.org", "@type": "WebSite", "@id": `${SITE_URL}/#website`, name: BRAND.name, alternateName: BRAND.domain, url: SITE_URL, inLanguage: "en", publisher: { "@id": ORG_ID } },
+    organization(),
     {
       "@context": "https://schema.org",
       "@type": "SoftwareApplication",

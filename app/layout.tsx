@@ -15,7 +15,7 @@ export const metadata: Metadata = {
   title: { default: `${BRAND.name}: AI Marketing Team for Small Business`, template: `%s · ${BRAND.name}` },
   description: "MenCra is an AI marketing team that finds leads, replies on WhatsApp, sends email, writes SEO articles and audits your website. 7-day free trial, plans from $5.",
   applicationName: BRAND.name,
-  openGraph: { type: "website", url: SITE_URL, siteName: BRAND.name, title: `${BRAND.name} — Your AI Marketing Team for Small Business`, description: "Find leads, message them on WhatsApp and email, publish articles and fix your website, with one AI marketing team." },
+  openGraph: { type: "website", locale: "en_US", url: SITE_URL, siteName: BRAND.name, title: `${BRAND.name} — Your AI Marketing Team for Small Business`, description: "Find leads, message them on WhatsApp and email, publish articles and fix your website, with one AI marketing team." },
   twitter: { card: "summary_large_image", title: `${BRAND.name} — Your AI Marketing Team for Small Business`, description: "Find leads, message them on WhatsApp and email, publish articles and fix your website, with one AI marketing team." },
   robots: { index: true, follow: true },
 };

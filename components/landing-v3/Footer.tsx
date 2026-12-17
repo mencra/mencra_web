@@ -6,7 +6,7 @@ import { SERVICES } from "@/lib/services";
 const COLUMNS: [string, [string, string][]][] = [
   ["Services", SERVICES.slice(0, 5).map((s): [string, string] => [s.name, `/services/${s.slug}`])],
   ["More services", SERVICES.slice(5).map((s): [string, string] => [s.name, `/services/${s.slug}`])],
-  ["Product", [["About", "/about"], ["All services", "/services"], ["Pricing", "/pricing"], ["Help", "/help"], ["Contact", "/contact"], ["Log in", "/login"]]],
+  ["Product", [["About", "/about"], ["Blog", "/blog"], ["All services", "/services"], ["Pricing", "/pricing"], ["Help", "/help"], ["Contact", "/contact"], ["Log in", "/login"]]],
   ["Legal", [["Privacy policy", "/privacy"], ["Terms of service", "/terms"], ["Refund policy", "/refund"]]],
 ];
 
