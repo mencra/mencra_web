@@ -162,10 +162,8 @@ export default function Landing() {
           <div className="faq">{Object.values(HOME_FAQ).flat().map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
         </section>
 
-        <section className="wrap pad" id="guides">
-          <h2 className="mid reveal center">Guides for small businesses</h2>
-          <ul className="posts three">{POSTS.slice(0, 3).map((p) => <li key={p.slug} className="box"><h3><Link href={`/blog/${p.slug}`}>{p.title}</Link></h3><p>{p.description}</p></li>)}</ul>
-          <p className="center" style={{ marginTop: 28, textDecoration: "underline" }}><Link href="/blog">All guides on the {BRAND.name} blog</Link></p>
+        <section className="wrap center" id="guides" style={{ paddingBottom: 48 }}>
+          <p style={{ textDecoration: "underline" }}>{POSTS.map((p) => <Link key={p.slug} href={`/blog/${p.slug}`}>{p.title}</Link>)}</p>
         </section>
 
         <section className="closing">

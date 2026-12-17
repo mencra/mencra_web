@@ -56,6 +56,8 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // the first five blog posts were replaced by one article
+      ...["what-is-an-ai-marketing-team", "find-business-leads-small-business", "whatsapp-follow-up-small-business", "get-your-business-recommended-by-ai", "website-seo-audit-checklist"].map((slug) => ({ source: `/blog/${slug}`, destination: "/blog/what-is-mencra", permanent: true })),
       { source: "/app", destination: "/dashboard", permanent: false },
       { source: "/app/billing", destination: "/dashboard/account", permanent: false },
       { source: "/app/:path*", destination: "/dashboard/:path*", permanent: false },

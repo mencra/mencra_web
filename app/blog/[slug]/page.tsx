@@ -10,6 +10,9 @@ import { BRAND, SITE_URL } from "@/lib/brand";
 import { notFound } from "next/navigation";
 import { POSTS, postBySlug } from "@/lib/blog";
 import { SERVICES } from "@/lib/services";
+import { Screen } from "@/components/landing-v3/Screen";
+import { Lightbox } from "@/components/landing-v3/Lightbox";
+import { shotUrl } from "@/lib/shots";
 import { breadcrumbs, organization, ORG_ID } from "@/lib/structured-data";
 import { longDate } from "@/components/landing-v3/date";
 import { TRIAL_DAYS } from "@/lib/plan-limits";
@@ -29,12 +32,11 @@ export default async function PostPage({ params }: Props) {
   const p = postBySlug((await params).slug);
   if (!p) notFound();
   const url = `${SITE_URL}/blog/${p.slug}`;
-  const service = SERVICES.find((s) => s.slug === p.service);
   const more = POSTS.filter((o) => o.slug !== p.slug).slice(0, 3);
   const data = [
     organization(),
     breadcrumbs([["Blog", `${SITE_URL}/blog`], [p.title, url]]),
-    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.date, inLanguage: "en", image: `${SITE_URL}/opengraph-image.png`, author: { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
+    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, author: { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: p.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
@@ -42,28 +44,39 @@ export default async function PostPage({ params }: Props) {
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
+      <Lightbox />
       <main id="main" style={{ paddingTop: 122 }}>
         <article className="wrap post">
           <nav aria-label="Breadcrumb" className="crumbs"><Link href="/">Home</Link> / <Link href="/blog">Blog</Link></nav>
           <h1>{p.title}</h1>
           <p className="by">By the {BRAND.name} team · <time dateTime={p.date}>{longDate(p.date)}</time></p>
           <p className="answer"><b>Short answer:</b> {p.answer}</p>
+          <nav aria-label="On this page" className="toc">
+            <b>On this page</b>
+            <ol>{p.sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.heading}</a></li>)}<li><a href="#faq">Questions and answers</a></li></ol>
+          </nav>
           {p.sections.map((s) => (
-            <section key={s.heading}>
+            <section key={s.id} id={s.id}>
               <h2>{s.heading}</h2>
               {s.text.map((t) => <p key={t}>{t}</p>)}
               {s.list && <ul>{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}
+              {s.shot && <figure className="postshot"><Screen id={s.shot} sizes="(max-width: 820px) 94vw, 760px" /></figure>}
             </section>
           ))}
-          <section>
+          <section id="faq">
             <h2>Questions and answers</h2>
             {p.faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
           </section>
-          {service && <p className="answer">Related: <Link href={`/services/${service.slug}`}>{service.agent}, {service.name.toLowerCase()}</Link>. See also <Link href="/pricing">plans and pricing</Link>.</p>}
           <section>
-            <h2>Read next</h2>
-            <ul>{more.map((o) => <li key={o.slug}><Link href={`/blog/${o.slug}`}>{o.title}</Link></li>)}</ul>
+            <h2>Explore each agent</h2>
+            <p className="chiprow">{SERVICES.map((x) => <Link key={x.slug} href={`/services/${x.slug}`}>{x.agent}</Link>)}<Link href="/pricing">Plans and pricing</Link><Link href="/about">About {BRAND.name}</Link></p>
           </section>
+          {more.length > 0 && (
+            <section>
+              <h2>Read next</h2>
+              <ul>{more.map((o) => <li key={o.slug}><Link href={`/blog/${o.slug}`}>{o.title}</Link></li>)}</ul>
+            </section>
+          )}
         </article>
         <section className="closing">
           <h2>Put an AI marketing team to work</h2>

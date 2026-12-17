@@ -88,8 +88,4 @@ Website health
 - [Full reference in one file](https://mencra.com/llms-full.txt)
 
 ## Guides
-- [What is an AI marketing team for a small business?](https://mencra.com/blog/what-is-an-ai-marketing-team)
-- [How to find business leads for a small company](https://mencra.com/blog/find-business-leads-small-business)
-- [WhatsApp follow-up: what to send and when](https://mencra.com/blog/whatsapp-follow-up-small-business)
-- [How to help AI assistants find your business](https://mencra.com/blog/get-your-business-recommended-by-ai)
-- [Website SEO audit checklist for small businesses](https://mencra.com/blog/website-seo-audit-checklist)
+- [What is MenCra? AI marketing software explained](https://mencra.com/blog/what-is-mencra)

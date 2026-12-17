@@ -100,12 +100,7 @@ export default async function ServicePage({ params }: Props) {
             <ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul>
           </section>
 
-          {POSTS.some((p) => p.service === s.slug) && (
-            <section className="pad narrow">
-              <h2 className="mid">Guides for this job</h2>
-              <ul className="ticks">{POSTS.filter((p) => p.service === s.slug).map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`} style={{ textDecoration: "underline" }}>{p.title}</Link></li>)}</ul>
-            </section>
-          )}
+          <p className="center" style={{ textDecoration: "underline" }}>{POSTS.map((p) => <Link key={p.slug} href={`/blog/${p.slug}`}>{p.title}</Link>)}</p>
 
           <nav aria-label="Other team members" className="pad center">
             <h2 className="mid">Meet the rest of the team</h2>
