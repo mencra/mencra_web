@@ -1,85 +1,82 @@
-import Link from "next/link";
+import { Check } from "lucide-react";
+import { Screenshot } from "./Screenshot";
 
-/** How it starts, what then runs by itself, what the owner receives and what can be connected. */
-const STEPS = [
-  ["Enter your website", "The team reads it and learns what you sell. No sign-up is needed to begin."],
-  ["Connect and set rules", "Link WhatsApp or Gmail, describe your ideal customer, pick the days and sending hours."],
-  ["Switch it on", "It works on your schedule. You step in only when you are needed."],
+/** How the team works together, the schedule, what stays in the owner's hands, and what it connects to. */
+const FLOW = [
+  ["Understand your business", "Mr. Brain learns your website, services, ideal customers and brand tone."],
+  ["Research and find opportunities", "Mr. Keyword researches search topics while Mr. Leads discovers potential business customers."],
+  ["Start customer conversations", "Mr. WhatsApp and Mr. Email contact suitable prospects using your settings."],
+  ["Handle replies and meetings", "They answer incoming messages, follow up and help arrange meetings."],
+  ["Prepare website content", "Mr. Writer, Mr. SEO and Mr. Image prepare and check content for review and publishing."],
+  ["Monitor and report", "Mr. Audit checks website health and the team sends activity summaries."],
 ];
-const RUNS = [
-  ["Leads", "Finds businesses that match your customer and adds them to your list.", "On your schedule"],
-  ["First messages", "Sends a short first message on WhatsApp, or an email to leads who are not on WhatsApp.", "Inside your sending hours"],
-  ["Conversations", "Answers customers who write on WhatsApp, in their language. Email replies can be answered too.", "Any time, day or night"],
-  ["Follow-ups", "Writes again after 2 days, then 5 days later, then 7 days after that, if there is no answer.", "Inside your sending hours"],
-  ["Meetings", "Offers free times from Google Calendar, books a Google Meet and sends reminders.", "During the conversation"],
-  ["Articles", "Picks topics, writes and checks them. Publishes only after your approval, unless you turn on auto-publish.", "On your schedule"],
-  ["Website audit", "Checks your website and lists the problems.", "Weekly, or on your schedule"],
-  ["Daily summary", "Sends what happened today and what needs you.", "Every evening there is activity"],
+const SCHEDULE = [
+  ["Lead finding", "Daily, weekdays or weekly"], ["Article writing", "Daily, weekdays or weekly"], ["Website audits", "Daily, weekdays or weekly"],
+  ["WhatsApp replies", "Any time, day or night, while connected and running"], ["First messages", "Within your sending hours"],
+  ["Follow-ups", "After 2 days, then 5 days later, then 7 days after that, if there is no reply"], ["Daily summary", "Evenings with WhatsApp activity, 8 pm by default"],
 ];
-const SUMMARY = ["How many people wrote and how many were answered", "Which leads look ready", "Which calls are booked, and which are tomorrow", "Who was passed to a person", "Who asked to stop"];
-const CONNECT = [
-  ["Your website", "The team reads it and learns your business"], ["WhatsApp", "Messages, replies, alerts and the daily summary"],
-  ["Gmail", "Sends emails from your own address"], ["Google Calendar", "Finds free times and books Google Meet calls"],
-  ["Search Console and Analytics", "Your real search and visitor numbers, for better topics"], ["WordPress or a webhook", "Publishes approved articles"],
+const CONTROL = [
+  "Set daily, weekday or weekly schedules; pause or change them at any time", "Review, edit, approve or reject article drafts", "Take over a customer conversation and the assistant steps back",
+  "Remove leads that should not be contacted", "Choose whether articles need approval or publish automatically", "Get a team alert when a person is needed, and read daily reports",
 ];
-const ALSO = [
-  ["Chat manager", "Ask for work or ask questions in English, Hinglish or Roman Urdu."],
-  ["Schedules and Autopilot", "Daily, weekdays or weekly. Or say it: “write 2 articles every day at 9”."],
-  ["Approvals", "Read, edit, approve or reject articles before they go out."],
-  ["Team memory and reports", "Edit what the team knows about you, and read what was done each day."],
-];
+const TOOLS = ["Your website", "WhatsApp", "Gmail", "Google Calendar", "Google Search Console", "Google Analytics", "WordPress", "Website webhook"];
 
 const wrap = "mx-auto w-full max-w-[1200px] px-6 max-[601px]:px-4";
+const h2 = "ls-serif text-[46px] leading-[1.1] max-md:text-[31px]";
 
 export function About() {
   return (
     <>
-      <section id="how" className="scroll-mt-[84px] border-y border-[#e5e5ea] bg-[#f7f7f9] py-20 max-md:py-12">
+      <section className="bg-[#0f1b2d] py-24 max-md:py-14">
         <div className={wrap}>
-          <h2 className="lv-h2">How it works</h2>
-          <ol className="mt-8 grid gap-6 md:grid-cols-3">
-            {STEPS.map(([title, body], i) => (
-              <li key={title} className="border-t-2 border-[#4a3ac4] pt-4">
-                <h3 className="text-[18px] font-semibold text-[#111114]">{i + 1}. {title}</h3>
-                <p className="mt-2 text-[15px] leading-[1.6] text-[#3f3f47]">{body}</p>
+          <h2 className={`${h2} max-w-[720px] text-white`}>From finding customers to managing your marketing. One connected team.</h2>
+          <ol className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 max-md:mt-8">
+            {FLOW.map(([t, b], i) => (
+              <li key={t} className="border-t border-white/20 pt-5">
+                <span className="ls-serif text-[30px] text-[#b3a5ff]">{i + 1}</span>
+                <h3 className="mt-2 text-[19px] font-semibold text-white">{t}</h3>
+                <p className="mt-2 text-[15px] leading-[1.6] text-[#c3cad8]">{b}</p>
               </li>
             ))}
           </ol>
+          <p className="mt-10 text-[14px] text-[#98a2b8]">Some work runs on a schedule; other jobs run when you order them in the chat.</p>
+        </div>
+      </section>
 
-          <h3 className="mt-14 text-[26px] font-semibold text-[#0b0b10] max-md:mt-10 max-md:text-[21px]">What runs by itself</h3>
-          <dl className="mt-5 overflow-hidden rounded-xl border border-[#dcdce2] bg-white">
-            {RUNS.map(([work, what, when]) => (
-              <div key={work} className="grid gap-x-6 gap-y-1 border-b border-[#ececf0] px-5 py-4 last:border-b-0 md:grid-cols-[170px_minmax(0,1fr)_220px]">
-                <dt className="text-[15px] font-semibold text-[#111114]">{work}</dt>
-                <dd className="text-[15px] leading-[1.55] text-[#3f3f47]">{what}</dd>
-                <dd className="text-[14px] font-medium text-[#4a3ac4] md:text-right">{when}</dd>
-              </div>
-            ))}
-          </dl>
+      <section id="schedule" className={`${wrap} grid scroll-mt-[84px] gap-12 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] max-md:py-14`}>
+        <div>
+          <h2 className={`${h2} text-[#0f1b2d]`}>Set your schedule. Your team handles the routine.</h2>
+          <p className="mt-4 text-[17px] leading-[1.6] text-[#4a5568]">Choose what your team should do, when it should work and how often. You can also just say it in the chat: &ldquo;write 2 articles every day at 9&rdquo;.</p>
+        </div>
+        <dl className="self-start overflow-hidden rounded-2xl border border-[#e7e3d8] bg-white">
+          {SCHEDULE.map(([what, when]) => (
+            <div key={what} className="grid gap-x-5 border-b border-[#f0ede4] px-5 py-4 last:border-b-0 sm:grid-cols-[150px_minmax(0,1fr)]">
+              <dt className="text-[15px] font-semibold text-[#0f1b2d]">{what}</dt><dd className="text-[15px] leading-[1.5] text-[#4a5568]">{when}</dd>
+            </div>
+          ))}
+        </dl>
+      </section>
 
-          <div className="mt-14 grid gap-12 max-md:mt-10 lg:grid-cols-2">
+      <section className="border-t border-[#e7e3d8] bg-white py-24 max-md:py-14">
+        <div className={wrap}>
+          <div className="grid gap-12 lg:grid-cols-2">
             <div>
-              <h3 className="text-[22px] font-semibold text-[#0b0b10]">Your evening summary</h3>
-              <p className="mt-2 text-[15px] leading-[1.6] text-[#3f3f47]">At 8 pm by default, your team numbers get a WhatsApp summary:</p>
-              <ul className="mt-3 list-disc space-y-1.5 pl-5 text-[15px] text-[#27272e]">{SUMMARY.map((x) => <li key={x}>{x}</li>)}</ul>
+              <h2 className={`${h2} text-[#0f1b2d]`}>Automation without losing control.</h2>
+              <p className="mt-4 text-[17px] leading-[1.6] text-[#4a5568]">MenCra handles the repetitive work. You stay in charge of the decisions that matter.</p>
             </div>
-            <div>
-              <h3 className="text-[22px] font-semibold text-[#0b0b10]">What you can connect</h3>
-              <dl className="mt-2">
-                {CONNECT.map(([what, use]) => (
-                  <div key={what} className="border-b border-[#e0e0e6] py-2.5 last:border-b-0">
-                    <dt className="text-[15px] font-semibold text-[#111114]">{what}</dt><dd className="text-[14.5px] text-[#4b4b53]">{use}</dd>
-                  </div>
-                ))}
-              </dl>
-              <p className="mt-2 text-[14px] text-[#5d646d]">Every connection is optional and can be disconnected. See our <Link href="/privacy" className="font-semibold text-[#4a3ac4] hover:underline">Privacy Policy</Link>.</p>
-            </div>
+            <ul className="grid content-start gap-3">
+              {CONTROL.map((c) => <li key={c} className="flex items-start gap-3 text-[16px] leading-[1.55] text-[#1f2937]"><Check size={19} className="mt-[3px] shrink-0 text-[#5b46d8]" aria-hidden />{c}</li>)}
+            </ul>
           </div>
-
-          <h3 className="mt-14 text-[22px] font-semibold text-[#0b0b10] max-md:mt-10">Also included</h3>
-          <dl className="mt-4 grid gap-x-10 gap-y-5 sm:grid-cols-2">
-            {ALSO.map(([t, b]) => <div key={t}><dt className="text-[15px] font-semibold text-[#111114]">{t}</dt><dd className="mt-1 text-[15px] leading-[1.55] text-[#4b4b53]">{b}</dd></div>)}
-          </dl>
+          <div className="mt-20 max-md:mt-12">
+            <h2 className={`${h2} text-[#0f1b2d]`}>Your entire marketing workflow. One dashboard.</h2>
+            <div className="mt-8"><Screenshot id="dashboard" /></div>
+            <h3 className="mt-6 text-[18px] font-semibold text-[#0f1b2d]">Connect the tools your business already uses</h3>
+            <ul className="mt-3 flex flex-wrap gap-2.5">
+              {TOOLS.map((t) => <li key={t} className="rounded-full border border-[#e0dccf] bg-[#fbfaf7] px-4 py-2 text-[14.5px] font-medium text-[#0f1b2d]">{t}</li>)}
+            </ul>
+            <p className="mt-3 text-[14px] text-[#6b7280]">Every connection is optional and can be disconnected.</p>
+          </div>
         </div>
       </section>
     </>

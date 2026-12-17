@@ -75,3 +75,8 @@ body:has(.lv2)::before{ display:none; }
 /* 2026-12-16: the home page sections changed, so the pull-ups measured for the old ones no longer fit (the FAQ
    sat on top of the pricing box). These three now simply follow one another. */
 .lv2 .sec-faq,.lv2 .sec-plans,.lv2 .sec-models{ margin-top:var(--section-gap) !important; }
+
+/* Warm page and a serif for headings (Georgia until Newsreader arrives). */
+.lv2{ background:#fbfaf7; }
+body:has(.lv2){ background:#fbfaf7; }
+.lv2 .ls-serif{ font-family:"Newsreader",Georgia,"Times New Roman",serif; font-weight:500; letter-spacing:-.015em; }

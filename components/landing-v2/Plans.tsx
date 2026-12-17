@@ -15,8 +15,8 @@ export function Plans() {
   return (
     <section id="pricing" aria-labelledby="plans-h" className="sec-plans mx-auto w-full max-w-[1200px] scroll-mt-[84px] px-6 max-[601px]:px-4">
       <div className="mx-auto flex max-w-[760px] flex-col items-center gap-4 text-center">
-        <h2 id="plans-h" className="lv-h2">Simple pricing</h2>
-        <p className="lv-sub">Try everything free for {TRIAL_DAYS} days. No card needed. The numbers below are per day.</p>
+        <h2 id="plans-h" className="ls-serif text-[46px] leading-[1.1] text-[#0f1b2d] max-md:text-[31px]">One AI marketing team. Simple monthly pricing.</h2>
+        <p className="lv-sub">Start with a {TRIAL_DAYS}-day free trial and choose the daily capacity that fits your business. The numbers below are per day.</p>
       </div>
 
       <div className="mt-12 grid gap-5 max-lg:mx-auto max-lg:max-w-[460px] lg:grid-cols-3 max-md:mt-8">
@@ -25,7 +25,7 @@ export function Plans() {
           const hot = id === "growth";
           const isCurrent = current === id;
           const href = id === "free" || !signedIn ? "/signup" : "/dashboard/account#plans";
-          const label = id === "free" ? "Start free trial" : signedIn ? `Upgrade to ${p.name}` : "Start with a free trial";
+          const label = id !== "free" && signedIn ? `Upgrade to ${p.name}` : `Start Your ${TRIAL_DAYS}-Day Free Trial`;
           return (
             <div key={id} className={`relative flex flex-col rounded-[28px] border bg-white p-7 max-md:p-5 ${hot ? "border-[#6a5af0] shadow-[0_18px_44px_-12px_rgba(106,90,240,0.3)]" : "border-[#e5e5e5]"}`}>
               {(isCurrent || (!current && hot)) && (

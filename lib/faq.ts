@@ -20,6 +20,7 @@ const Q = {
   summary: { q: "How will I know what it did?", a: "You get a daily summary, and every day has a report in your dashboard." },
   takeover: { q: "Can I take over a conversation?", a: "Yes. When you handle a chat, the assistant steps back." },
   social: { q: "Do you post on my social media?", a: `No. ${BRAND.name} writes the drafts and you publish them.` },
+  guarantee: { q: "Do you guarantee rankings or sales?", a: `No. ${BRAND.name} provides marketing automation, content workflows and website checks; it cannot guarantee sales or search rankings.` },
   language: { q: "Which languages does the chat understand?", a: "English, Hinglish and Roman Urdu." },
   price: { q: "How much does it cost?", a: `${PLANS.starter.name} is ${price("starter")} and ${PLANS.growth.name} is ${price("growth")}. You first get a free ${TRIAL_DAYS}-day trial with everything in ${PLANS.starter.name}.` },
   trial: { q: "What is in the free trial?", a: `Everything in ${PLANS.starter.name}, with its daily limits, for ${TRIAL_DAYS} days and with no card. When the trial ends your work stays readable, and new work starts again once you choose a plan.` },
@@ -65,7 +66,7 @@ export const HOME_FAQ: Record<string, Faq[]> = {
   "Working by itself": pick("dayNight", "askEach", "scheduleIt", "summary", "takeover"),
   "Plans & price": pick("price", "trial", "pro", "max", "replies", "upgrade", "cancel"),
   "Leads & messages": pick("leads", "waHow", "waSafe", "emailHow", "emailStop"),
-  "Website & articles": pick("topics", "approve", "publish", "rank", "audit", "social", "connect"),
+  "Website & articles": pick("topics", "approve", "publish", "rank", "guarantee", "audit", "social", "connect"),
 };
 
 /** The other public pages. */

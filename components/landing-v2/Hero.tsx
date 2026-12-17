@@ -1,10 +1,7 @@
 "use client";
 import { AuthLink, useSignedIn } from "./AuthLink";
 import { useState } from "react";
-import { ArrowRight } from "lucide-react";
-import { Screenshot } from "./Screenshot";
-import { SCREENS } from "@/lib/screens";
-import { TRIAL_DAYS } from "@/lib/plan-limits";
+import { ArrowRight, ArrowDown, Check } from "lucide-react";
 
 /** The first screen answers, in this order: what this is, what it does for you, and what to do next. One picture of the product
  *  (clearly marked as an example), no carousel. */
@@ -47,31 +44,36 @@ function ConnectSiteForm() {
         <input type="text" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourbusiness.com" aria-label="Your website address"
           style={{ background: "transparent", color: "#0a0a0a", border: "none" }} className="h-11 min-w-0 flex-1 !bg-transparent !shadow-none text-[16px] outline-none placeholder:text-[#8d8d95] max-sm:w-full" />
         <button type="submit" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#111114] px-5 text-[15px] font-semibold text-white hover:bg-[#2b2b33] max-sm:w-full max-sm:justify-center">
-          {busy ? "Opening…" : "Start free trial"}{!busy && <ArrowRight size={17} />}
+          {busy ? "Opening…" : "Start Your 7-Day Free Trial"}{!busy && <ArrowRight size={17} />}
         </button>
       </form>
       {problem && <p role="alert" className="mt-2 text-[13px] font-medium text-[#c81e1e]">{problem}</p>}
-      <p className="mt-3 text-center text-[14px] text-[#5d646d]">{TRIAL_DAYS} days free. No card needed. Enter your website and we start by reading it.</p>
+      <p className="mt-3 text-center text-[14px] text-[#4a5568]">Enter your website. The team starts by reading it.</p>
     </div>
   );
 }
 
-const PATHS = [["lead-finding", "Find leads"], ["whatsapp", "Message them"], ["articles", "Get found on Google"]];
+const CHIPS = [["lead-finding", "Find leads"], ["whatsapp", "WhatsApp replies"], ["email", "Email outreach"], ["articles", "SEO articles"], ["website-audit", "Website audit"], ["keyword-research", "Keyword research"]];
+const TRUST = ["7-day free trial", "No credit card required", "Your schedule, your rules", "Human control when needed"];
 
 export function Hero() {
   return (
-    <section className="w-full bg-white px-6 pb-16 pt-14 max-[601px]:px-4 max-md:pb-10 max-md:pt-8">
-      <div className={`mx-auto grid max-w-[1200px] items-center gap-12 ${SCREENS.dashboard ? "lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)]" : ""}`}>
-        <div className={`flex flex-col gap-6 ${SCREENS.dashboard ? "items-start" : "items-center text-center"}`}>
-          <h1 className="max-w-[820px] text-[52px] font-semibold leading-[1.1] tracking-[-0.025em] text-[#0b0b10] max-lg:text-[40px] max-[480px]:text-[32px]">Your AI marketing team that keeps working, day and night</h1>
-          <p className="max-w-[640px] text-[18px] leading-[1.6] text-[#3f3f47] max-md:text-[16px]">MenCra is an AI marketing team for small businesses. It finds businesses that could become customers, messages them on WhatsApp and email, answers their replies, books meetings, writes articles for your website and audits it.</p>
-          <ConnectSiteForm />
-          <ol className="flex flex-wrap gap-x-6 gap-y-2 text-[15px] font-semibold text-[#111114]">
-            {PATHS.map(([id, label], i) => <li key={id}><a href={`/#${id}`} className="inline-flex min-h-11 items-center gap-2 hover:text-[#4a3ac4]"><span className="grid h-7 w-7 place-items-center rounded-full bg-[#111114] text-[13px] text-white">{i + 1}</span>{label}</a></li>)}
-          </ol>
-        </div>
-        <Screenshot id="dashboard" eager />
+    <section className="w-full px-6 pb-16 pt-12 text-center max-[601px]:px-4 max-md:pb-12 max-md:pt-9">
+      <p className="text-[14px] font-semibold text-[#4a37c2]">Your AI marketing team, working 24/7</p>
+      <h1 className="ls-serif mx-auto mt-4 max-w-[1000px] text-[58px] leading-[1.08] text-[#0f1b2d] max-lg:text-[50px] max-[480px]:text-[32px]">Your entire marketing team. <span className="block text-[#5b46d8]">Working every day. Automatically.</span></h1>
+      <p className="mx-auto mt-6 max-w-[720px] text-[19px] leading-[1.6] text-[#4a5568] max-md:text-[16px]">MenCra finds new customers, starts WhatsApp and email conversations, handles replies, writes SEO articles and audits your website. Set your schedule and rules, and let your AI team handle the recurring marketing work.</p>
+
+      <div className="mx-auto mt-10 max-w-[860px] rounded-[28px] bg-[#e9e5fb] p-8 max-md:mt-7 max-md:p-4">
+        <div className="flex justify-center"><ConnectSiteForm /></div>
+        <ul className="mt-5 flex flex-wrap justify-center gap-2.5">
+          {CHIPS.map(([id, label]) => <li key={id}><a href={`/#${id}`} className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-[14.5px] font-medium text-[#0f1b2d] hover:bg-[#f7f5ff]">{label}</a></li>)}
+        </ul>
       </div>
+
+      <ul className="mx-auto mt-6 flex max-w-[860px] flex-wrap justify-center gap-x-7 gap-y-2 text-[14.5px] font-medium text-[#1f2937]">
+        {TRUST.map((t) => <li key={t} className="flex items-center gap-2"><Check size={16} className="text-[#5b46d8]" aria-hidden />{t}</li>)}
+      </ul>
+      <a href="/#how" className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-[#4a37c2] hover:underline">See how MenCra works<ArrowDown size={16} aria-hidden /></a>
     </section>
   );
 }
