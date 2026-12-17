@@ -1,10 +1,12 @@
-/** One whole dashboard screen from public/shots (made by scripts/art/shots.mjs). Pressing it opens the full size. */
-export const shotProps = (id: string) => ({ src: `/shots/${id}-1100.webp`, srcSet: `/shots/${id}-640.webp 640w, /shots/${id}-1100.webp 1100w, /shots/${id}-2048.webp 2048w`, width: 2048, height: 1560 });
+import { SHOTS, shotUrl, type ShotId } from "@/lib/shots";
 
-export function Screen({ id, alt, className = "", sizes }: { id: string; alt: string; className?: string; sizes: string }) {
+/** One whole dashboard screen. Pressing it opens the full size. */
+export const shotProps = (id: ShotId) => ({ src: shotUrl(id), srcSet: `${shotUrl(id, 640)} 640w, ${shotUrl(id)} 1100w, ${shotUrl(id, 2048)} 2048w`, alt: SHOTS[id].alt, width: 2048, height: 1560 });
+
+export function Screen({ id, className = "", sizes }: { id: ShotId; className?: string; sizes: string }) {
   return (
-    <a className={`open ${className}`} href={`/shots/${id}-2048.webp`} target="_blank" rel="noopener" title="Open full size">
-      <img {...shotProps(id)} sizes={sizes} alt={alt} loading="lazy" decoding="async" />
+    <a className={`open ${className}`} href={shotUrl(id, 2048)} target="_blank" rel="noopener" title="Open full size">
+      <img {...shotProps(id)} sizes={sizes} loading="lazy" decoding="async" />
     </a>
   );
 }

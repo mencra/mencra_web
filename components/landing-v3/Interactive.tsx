@@ -5,6 +5,7 @@ import { PLANS, planLines } from "@/lib/plans";
 import { TRIAL_DAYS, type PlanId } from "@/lib/plan-limits";
 import { SERVICES } from "@/lib/services";
 import { shotProps } from "./Screen";
+import { shotUrl } from "@/lib/shots";
 
 /** Fades each `.reveal` block in the first time it is scrolled to. */
 export function Reveal() {
@@ -17,7 +18,7 @@ export function Reveal() {
 }
 
 /** Screens of the dashboard, made by scripts/art/shots.mjs from the owner's screenshots (demo account). */
-const SHOTS = [
+const TABS = [
   { id: "dashboard", tab: "Dashboard", tint: "#c4adff", note: "Your AI team in one place, with a chat to give it work." },
   { id: "leads", tab: "Leads", tint: "#eef773", note: "New businesses found for you, each with a score and where it came from." },
   { id: "whatsapp", tab: "WhatsApp", tint: "#a7e8b5", note: "It talks to your leads and answers their replies. You can step in at any time." },
@@ -27,7 +28,7 @@ const SHOTS = [
   { id: "audit", tab: "Site audit", tint: "#ffb27d", note: "Mr. Audit shows what is wrong with a website and how to fix it." },
   { id: "schedule", tab: "Schedule", tint: "#c4adff", note: "Set the job once and it repeats by itself." },
   { id: "connect", tab: "Connect", tint: "#a7e8b5", note: "Link your WhatsApp, website and Google once." },
-];
+] as const;
 
 export function Showcase() {
   const [on, setOn] = useState(0);
@@ -42,28 +43,28 @@ export function Showcase() {
   }, []);
   useEffect(() => {
     if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => seen.current && !document.querySelector("dialog[open]") && setOn((n) => (n + 1) % SHOTS.length), 4000);
+    const t = setInterval(() => seen.current && !document.querySelector("dialog[open]") && setOn((n) => (n + 1) % TABS.length), 4000);
     return () => clearInterval(t);
   }, [held, on]);
   return (
     <div className="showcase" ref={box} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} onTouchStart={() => setHeld(true)}>
       <div className="tabs" role="tablist">
-        {SHOTS.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => setOn(i)}>{x.tab}</button>)}
+        {TABS.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => setOn(i)}>{x.tab}</button>)}
       </div>
-      <p className="shotnote" aria-live="polite">{SHOTS[on].note}</p>
+      <p className="shotnote" aria-live="polite">{TABS[on].note}</p>
       <div className="stage">
-        <div className="back" style={{ background: SHOTS[on].tint }} />
+        <div className="back" style={{ background: TABS[on].tint }} />
         {/* All screens sit on top of each other, so they are already loaded when a tab is pressed. */}
         <div className="screens" role="tabpanel">
-          {SHOTS.map((x, i) => (
+          {TABS.map((x, i) => (
             <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
-              <a className="open" href={`/shots/${x.id}-2048.webp`} target="_blank" rel="noopener" title="Open full size" tabIndex={i === on ? 0 : -1}>
-                <img {...shotProps(x.id)} sizes="(max-width: 1100px) 94vw, 1040px" alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
+              <a className="open" href={shotUrl(x.id, 2048)} target="_blank" rel="noopener" title="Open full size" tabIndex={i === on ? 0 : -1}>
+                <img {...shotProps(x.id)} sizes="(max-width: 1100px) 94vw, 1040px" loading="lazy" decoding="async" />
               </a>
             </picture>
           ))}
         </div>
-        <a className="zoom open" data-alt={`MenCra ${SHOTS[on].tab} screen`} href={`/shots/${SHOTS[on].id}-2048.webp`} target="_blank" rel="noopener">Open full size ↗</a>
+        <a className="zoom open" data-alt={`MenCra ${TABS[on].tab} screen`} href={shotUrl(TABS[on].id, 2048)} target="_blank" rel="noopener">Open full size ↗</a>
       </div>
     </div>
   );

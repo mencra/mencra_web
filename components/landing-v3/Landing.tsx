@@ -49,9 +49,9 @@ export default function Landing() {
           <div className="scene"><img src="/art/hero.webp" alt="" width={2048} height={1000} fetchPriority="high" /></div>
           <div className="fade" />
           <div className="wrap herogrid">
-            <h1>Your AI team,<br />day and night</h1>
+            <h1>Your AI marketing team, day and night</h1>
             <div className="herocopy">
-              <p>Find customers, message them, publish articles and audit your website.</p>
+              <p>Finds leads, messages them on WhatsApp and email, writes articles and audits your site.</p>
               <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn white"><i>→</i></AuthLink><br />
               <a href="#team" className="btn lime">Meet the team <i>→</i></a>
               <small>{TRIAL_DAYS} days free. No credit card.</small>
@@ -69,7 +69,7 @@ export default function Landing() {
         <TeamMap />
 
         <section className="wrap pad" id="product">
-          <h2 className="big reveal">One team does your marketing</h2>
+          <h2 className="big reveal">One dashboard for all your marketing</h2>
           <p className="lead reveal">From finding a lead to booking the meeting, see it all in one place.</p>
           <Showcase />
         </section>
@@ -83,6 +83,8 @@ export default function Landing() {
         </section>
 
         <div className="wrap pad">
+          <h2 className="mid center">What each AI agent does for your business</h2>
+          <p className="lead" style={{ maxWidth: 620, marginBottom: 32 }}>Lead generation, WhatsApp and email outreach, keyword research, article writing, SEO checks and website audits, each handled by its own agent.</p>
           {FEATURES.map((f) => (
             <section key={f.id} id={f.id} className="feature" style={{ "--bg": f.colors[0], "--fg": f.colors[1], "--accent": f.colors[2] } as CSSProperties}>
               <div className="txt">
@@ -95,7 +97,7 @@ export default function Landing() {
                   <a href="#pricing" className="btn white">See plans</a>
                 </div>
               </div>
-              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} agent={f.agent} sizes="(max-width: 900px) 90vw, 500px" className="shot" /></div>
+              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} sizes="(max-width: 900px) 90vw, 500px" className="shot" /></div>
             </section>
           ))}
         </div>
@@ -103,13 +105,13 @@ export default function Landing() {
         <section className="wrap" id="audit">
           <div className="split reveal">
             <div className="top">
-              <h3 className="mid">A website audit that <span>shows what to fix</span></h3>
+              <h2 className="mid">A website audit that <span>shows what to fix</span></h2>
               <div>
                 <p>Up to 200 pages are checked for broken links, titles, descriptions and security. Up to 10 are opened in a real Chrome browser for phone speed, errors and Lighthouse results.</p>
                 <AuthLink guestHref="/signup" guestLabel="Audit my website" authedLabel="Go to dashboard" className="btn sm"><i>→</i></AuthLink>
               </div>
             </div>
-            <div className="picture framed"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /><Screen id="audit" sizes="(max-width: 900px) 90vw, 560px" className="shot" alt="Mr. Audit report in the MenCra dashboard" /></div>
+            <div className="picture framed"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /><Screen id="audit" sizes="(max-width: 900px) 90vw, 560px" className="shot" /></div>
           </div>
         </section>
 
@@ -119,7 +121,7 @@ export default function Landing() {
         </section>
 
         <section className="wrap pad" id="how">
-          <h2 className="mid reveal center">Set it up once</h2>
+          <h2 className="mid reveal center">Set it up once, then it runs on your schedule</h2>
           <div className="bento">
             <div className="box span2 reveal"><h3>A normal day</h3><ul>{DAY.map(([a, b]) => <li key={a}><b>{a}</b><span>{b}</span></li>)}</ul></div>
             <div className="box yellow reveal"><h3>Your rules</h3><p>Choose sending hours and schedules, approve articles, take over any chat, and pause or change anything whenever you like.</p></div>
@@ -135,7 +137,7 @@ export default function Landing() {
         </section>
 
         <section className="wrap pad" id="faq">
-          <h2 className="mid reveal center">Questions</h2>
+          <h2 className="mid reveal center">Frequently asked questions</h2>
           <div className="faq">{Object.values(HOME_FAQ).flat().map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
         </section>
 

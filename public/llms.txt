@@ -27,6 +27,8 @@
 - MenCra does not post to social media; it prepares drafts.
 - MenCra does not guarantee sales or search rankings.
 - Online checkout is not open yet; change plan by writing to support@mencra.com.
+- About: https://mencra.com/about
+- All services: https://mencra.com/services
 - Pricing: https://mencra.com/pricing
 - Refund Policy: https://mencra.com/refund
 - Terms: https://mencra.com/terms
@@ -50,3 +52,22 @@ Content and search visibility
 
 Website health
 - Mr. Audit: finds technical, performance, accessibility and SEO issues.
+
+## How a day works
+1. You give your website address. Mr. Brain reads it and learns your services and customers.
+2. Mr. Leads finds matching businesses on the days and times you set.
+3. Mr. WhatsApp messages them from your number; Mr. Email writes to the ones without WhatsApp, and can send one group email.
+4. Mr. Writer prepares articles with pictures; nothing is published without your approval unless you turn on auto-publish.
+5. Mr. Audit checks your website and lists what to fix.
+6. On days with activity you get a summary on WhatsApp. When someone is ready to talk, a meeting link is sent (with Google Calendar connected).
+
+## Screenshots of the product
+- [MenCra AI marketing dashboard with the team of AI agents and a chat to give them work](https://mencra.com/shots/mencra-ai-marketing-dashboard-2048.webp)
+- [MenCra lead finding screen: a list of potential customers with a score and source for each lead](https://mencra.com/shots/mencra-ai-lead-finding-2048.webp)
+- [MenCra WhatsApp inbox where the AI agent replies to leads and follows up](https://mencra.com/shots/mencra-whatsapp-ai-replies-2048.webp)
+- [MenCra keyword research: keyword opportunities for a new article](https://mencra.com/shots/mencra-ai-keyword-research-2048.webp)
+- [MenCra AI article writer showing a finished SEO article with its headings](https://mencra.com/shots/mencra-ai-seo-article-writer-2048.webp)
+- [Article images made by MenCra: one main picture and smaller pictures for sections](https://mencra.com/shots/mencra-ai-article-images-2048.webp)
+- [MenCra website audit report with site health, crawled pages, errors and warnings](https://mencra.com/shots/mencra-website-seo-audit-2048.webp)
+- [MenCra schedule screen where lead finding, articles and audits repeat automatically](https://mencra.com/shots/mencra-marketing-automation-schedule-2048.webp)
+- [MenCra connect screen for WhatsApp, WordPress, Google and other accounts](https://mencra.com/shots/mencra-integrations-whatsapp-wordpress-google-2048.webp)

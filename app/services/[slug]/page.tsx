@@ -10,6 +10,7 @@ import { Lightbox } from "@/components/landing-v3/Lightbox";
 import { Screen } from "@/components/landing-v3/Screen";
 import { AgentPicture } from "@/components/landing-v3/AgentPicture";
 import { SERVICES } from "@/lib/services";
+import type { ShotId } from "@/lib/shots";
 import { GUIDES } from "@/lib/agent-guides";
 import { pageMeta } from "@/lib/page-meta";
 import { BRAND, SITE_URL } from "@/lib/brand";
@@ -25,7 +26,7 @@ const find = (slug: string) => SERVICES.find((s) => s.slug === slug);
 const ART: Record<string, string> = { "business-learning": "audit", "keyword-research": "leads", "lead-finding": "leads", whatsapp: "talk", email: "talk", articles: "write", "seo-check": "write", "images-and-social": "story", "website-audit": "audit" };
 
 /** The dashboard screen for each member; those without one yet show none. */
-const SHOT: Record<string, string> = { "business-learning": "dashboard", "keyword-research": "keywords", "lead-finding": "leads", whatsapp: "whatsapp", articles: "article", "images-and-social": "images", "website-audit": "audit" };
+const SHOT: Record<string, ShotId> = { "business-learning": "dashboard", "keyword-research": "keywords", "lead-finding": "leads", whatsapp: "whatsapp", articles: "article", "images-and-social": "images", "website-audit": "audit" };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = find((await params).slug);
@@ -38,7 +39,7 @@ export default async function ServicePage({ params }: Props) {
   const guide = GUIDES[s.slug];
   const url = `${SITE_URL}/services/${s.slug}`;
   const data = [
-    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", SITE_URL], [s.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
+    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", SITE_URL], ["Services", `${SITE_URL}/services`], [s.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
     { "@context": "https://schema.org", "@type": "Service", name: s.name, description: s.summary, url, provider: { "@type": "Organization", name: BRAND.name, url: SITE_URL } },
   ];
   return (
@@ -65,12 +66,12 @@ export default async function ServicePage({ params }: Props) {
           {SHOT[s.slug] ? (
             <section className="pad">
               <h2 className="mid center">What you see in MenCra</h2>
-              <div className="screens single"><Screen id={SHOT[s.slug]} sizes="(max-width: 900px) 94vw, 900px" alt={`${s.agent} in the MenCra dashboard`} /></div>
+              <div className="screens single"><Screen id={SHOT[s.slug]} sizes="(max-width: 900px) 94vw, 900px" /></div>
             </section>
           ) : (
             <section className="pad">
               <h2 className="mid center">What {s.agent} works on</h2>
-              <AgentPicture slug={s.slug} agent={s.agent} sizes="560px" className="solo" />
+              <AgentPicture slug={s.slug} sizes="560px" className="solo" />
             </section>
           )}
 

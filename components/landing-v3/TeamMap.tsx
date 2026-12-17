@@ -5,7 +5,7 @@ import { AgentPicture } from "./AgentPicture";
 export function TeamMap() {
   return (
     <section id="agents" className="wrap pad" aria-labelledby="agents-h">
-      <h2 id="agents-h" className="big reveal">What your AI team does all day</h2>
+      <h2 id="agents-h" className="big reveal">What your AI marketing team does all day</h2>
       <p className="lead reveal" style={{ maxWidth: 620 }}>MenCra is an AI marketing team for your company. It learns your services, finds who is likely to buy, talks to them, writes your articles and checks your website.</p>
 
       <ol className="flow">
@@ -15,7 +15,7 @@ export function TeamMap() {
             <ul className="people">
               {d.members.map((m) => (
                 <li key={m.slug} className="person">
-                  <AgentPicture slug={m.slug} agent={m.agent} sizes="(max-width: 820px) 90vw, 480px" className="peek" />
+                  <AgentPicture slug={m.slug} sizes="(max-width: 820px) 90vw, 480px" className="peek" />
                   <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4></div>
                   <p>{m.does}</p>
                   {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}

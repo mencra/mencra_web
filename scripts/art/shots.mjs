@@ -22,6 +22,19 @@ const SHOTS = [
   ["connect", "mencra.com_dashboard_connect.png", [[548, 812, 290, 32], [1630, 460, 272, 32]]],
 ];
 
+// Search engines read file names: keep these the same as lib/shots.ts.
+const FILES = {
+  dashboard: "mencra-ai-marketing-dashboard",
+  leads: "mencra-ai-lead-finding",
+  whatsapp: "mencra-whatsapp-ai-replies",
+  keywords: "mencra-ai-keyword-research",
+  article: "mencra-ai-seo-article-writer",
+  images: "mencra-ai-article-images",
+  audit: "mencra-website-seo-audit",
+  schedule: "mencra-marketing-automation-schedule",
+  connect: "mencra-integrations-whatsapp-wordpress-google",
+};
+
 mkdirSync("public/shots", { recursive: true });
 for (const [name, file, own = []] of SHOTS) {
   const source = `${from}/${file}`;
@@ -34,7 +47,7 @@ for (const [name, file, own = []] of SHOTS) {
   for (const width of [640, 1100, 2048]) {
     let image = sharp(clean);
     if (width < 2048) image = image.resize(width).sharpen({ sigma: 0.6 });
-    const path = `public/shots/${name}-${width}.webp`;
+    const path = `public/shots/${FILES[name]}-${width}.webp`;
     await image.webp({ quality: 90, effort: 6, smartSubsample: true }).toFile(path);
     console.log(path, Math.round(statSync(path).size / 1024) + " KB");
   }

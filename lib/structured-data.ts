@@ -3,6 +3,7 @@ import { PLANS } from "@/lib/plans";
 import { HOME_FAQ } from "@/lib/faq";
 import { SERVICES } from "@/lib/services";
 import { DEPARTMENTS } from "@/lib/agent-map";
+import { SHOTS, shotUrl, type ShotId } from "@/lib/shots";
 
 /** schema.org JSON-LD for the home page: who we are (Organization), what the product is and what it costs (SoftwareApplication, with the REAL
  *  plan prices from lib/plans.ts), and the FAQ the page shows (FAQPage). Search engines use it for rich results. */
@@ -14,6 +15,7 @@ export function homeStructuredData() {
     {
       "@context": "https://schema.org",
       "@type": "Organization",
+      "@id": `${SITE_URL}/#organization`,
       name: BRAND.name,
       url: SITE_URL,
       logo: `${SITE_URL}/brand/mencra-mark-512.png`,
@@ -26,6 +28,7 @@ export function homeStructuredData() {
       url: SITE_URL,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
+      screenshot: (Object.keys(SHOTS) as ShotId[]).map((id) => ({ "@type": "ImageObject", contentUrl: SITE_URL + shotUrl(id, 2048), caption: SHOTS[id].alt, width: 2048, height: 1560 })),
       featureList: SERVICES.map((s) => `${s.name} (${s.agent}): ${s.summary}`),
       description: "An AI marketing team for small business: lead finding, WhatsApp and email messaging, keyword research, articles, publishing and website audits.",
       offers: Object.values(PLANS).map((p) => ({ "@type": "Offer", name: p.name, price: String(p.price), priceCurrency: "USD" })),
