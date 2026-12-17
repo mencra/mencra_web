@@ -1,14 +1,13 @@
-/** One dashboard screen from public/shots (made by scripts/art/shots.mjs). Small places and phones use the crop
- *  without the sidebar, so the words stay readable. */
-const TALL = ["dashboard", "keywords", "article", "images"];
+/** One dashboard screen from public/shots (made by scripts/art/shots.mjs). Each view is a zoomed part of the
+ *  window, so the words can be read at the size it is shown. */
+const SIZE = { wide: [1664, 1040], close: [1000, 833], card: [720, 450] } as const;
 
-export function Screen({ id, alt, className, crop = false }: { id: string; alt: string; className?: string; crop?: boolean }) {
-  const height = TALL.includes(id) ? 1042 : 731;
-  if (crop) return <img className={className} src={`/shots/${id}-phone.webp`} width={780} height={height} alt={alt} loading="lazy" decoding="async" />;
+export function Screen({ id, alt, className, view }: { id: string; alt: string; className?: string; view?: "close" | "card" }) {
+  if (view) return <img className={className} src={`/shots/${id}-${view}.webp`} width={SIZE[view][0]} height={SIZE[view][1]} alt={alt} loading="lazy" decoding="async" />;
   return (
     <picture>
-      <source media="(max-width: 700px)" srcSet={`/shots/${id}-phone.webp`} width={780} height={height} />
-      <img className={className} src={`/shots/${id}-1100.webp`} srcSet={`/shots/${id}-1100.webp 1100w, /shots/${id}-2048.webp 2048w`} sizes="(max-width: 900px) 94vw, 860px" width={2048} height={1560} alt={alt} loading="lazy" decoding="async" />
+      <source media="(max-width: 700px)" srcSet={`/shots/${id}-close.webp`} width={SIZE.close[0]} height={SIZE.close[1]} />
+      <img className={className} src={`/shots/${id}-wide.webp`} width={SIZE.wide[0]} height={SIZE.wide[1]} alt={alt} loading="lazy" decoding="async" />
     </picture>
   );
 }

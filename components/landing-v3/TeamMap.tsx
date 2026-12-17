@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { DEPARTMENTS } from "@/lib/agent-map";
-import { Screen } from "./Screen";
+import { AgentPicture } from "./AgentPicture";
 
 export function TeamMap() {
   return (
@@ -12,16 +12,13 @@ export function TeamMap() {
         {DEPARTMENTS.map((d, i) => (
           <li key={d.id} className="dept reveal" style={{ "--c": d.color, "--t": d.tint } as React.CSSProperties}>
             <header><b>{i + 1}</b><div><h3>{d.name}</h3><p>{d.goal}</p></div></header>
-            <Screen id={d.shot} crop className="peek" alt={`MenCra screen: ${d.name}`} />
             <ul className="people">
               {d.members.map((m) => (
                 <li key={m.slug} className="person">
-                  <img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" />
-                  <div>
-                    <h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4>
-                    <p>{m.does}</p>
-                    {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}
-                  </div>
+                  <AgentPicture slug={m.slug} agent={m.agent} view="card" className="peek" />
+                  <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4></div>
+                  <p>{m.does}</p>
+                  {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}
                 </li>
               ))}
             </ul>

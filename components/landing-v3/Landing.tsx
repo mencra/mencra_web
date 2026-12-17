@@ -10,6 +10,7 @@ import { TRIAL_DAYS } from "@/lib/plan-limits";
 import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { TeamMap } from "./TeamMap";
+import { AgentPicture } from "./AgentPicture";
 import { Screen } from "./Screen";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
@@ -22,11 +23,15 @@ const LANES = [
   <><Dummy n={7} /><Dummy n={8} /><Fact big="8 pm" text="Your daily summary arrives on WhatsApp." /><Dummy n={9} /></>,
 ];
 
-const FEATURES: { id: string; anchor?: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; shot: string; colors: [string, string, string] }[] = [
-  { id: "leads", tag: "Leads", title: ["Find the businesses", "most likely to buy"], text: "MenCra reads your website, learns what you sell and who buys it, then searches public business information for matching customers.", points: ["Every lead shows why it was chosen", "Remove anyone you do not want contacted", "Runs daily, on weekdays or weekly"], scene: "leads", shot: "leads", colors: ["#eef7ff", "#001433", "#3859f9"] },
-  { id: "whatsapp", anchor: "email", tag: "Conversations", title: ["Talk on WhatsApp,", "or by email"], text: "Leads with WhatsApp get a short first message from your own number. The others get an email from your Gmail. You can also send one group email to many people.", points: ["Replies in the customer's language", "Sends a meeting link when someone is ready (with Google Calendar)", "Stops as soon as a person asks"], scene: "talk", shot: "whatsapp", colors: ["#fff3ed", "#381005", "#b33d0a"] },
-  { id: "content", tag: "Articles", title: ["Keywords and articles", "on your schedule"], text: "It finds what people search for, writes the article in your tone and checks its quality. Nothing is published until you approve it, unless you turn on auto-publish.", points: ["Shows where each keyword came from", "Publishes to WordPress or a webhook", "“Write 2 articles every day at 9” is enough"], scene: "write", shot: "keywords", colors: ["#fbffe0", "#102b03", "#6f7500"] },
-  { id: "stories", tag: "Images & stories", title: ["Pictures and a", "Web Story too"], text: "Order an article in the chat and MenCra makes its pictures, turns it into a Web Story for you to review and drafts social posts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", shot: "images", colors: ["#fff0f9", "#46022f", "#c9089c"] },
+const FEATURES: { id: string; slug: string; agent: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; colors: [string, string, string] }[] = [
+  { id: "brain", slug: "business-learning", agent: "Mr. Brain", tag: "Your business", title: ["It learns", "what you sell"], text: "Mr. Brain reads up to 300 pages of your website and writes down your services, your customers and the way you speak. The whole team works from it.", points: ["Each fact is kept with the page it came from", "Correct anything it got wrong", "Uses Search Console if you connect it"], scene: "hero", colors: ["#eef7ff", "#001433", "#3859f9"] },
+  { id: "keywords", slug: "keyword-research", agent: "Mr. Keyword", tag: "Keywords", title: ["Find what people", "search for"], text: "Mr. Keyword looks for searches that fit your business before an article is started.", points: ["Shows where each keyword came from", "Never invents search numbers", "Fills the pages you are missing"], scene: "write", colors: ["#fff8e6", "#3a2600", "#9a6b00"] },
+  { id: "leads", slug: "lead-finding", agent: "Mr. Leads", tag: "Leads", title: ["Find the businesses", "most likely to buy"], text: "Mr. Leads searches public business information, such as maps and listings, for businesses that match your ideal customer.", points: ["Every lead shows why it was chosen", "Remove anyone you do not want contacted", "Runs daily, on weekdays or weekly"], scene: "leads", colors: ["#f4f3f0", "#141311", "#4a46c9"] },
+  { id: "whatsapp", slug: "whatsapp", agent: "Mr. WhatsApp", tag: "WhatsApp", title: ["Talk to them", "on WhatsApp"], text: "Leads with WhatsApp get a short first message from your own number, and their replies are answered at any hour.", points: ["Replies in the customer's language", "Sends a meeting link when someone is ready (with Google Calendar)", "Stops as soon as a person asks"], scene: "talk", colors: ["#ecfbf0", "#05260f", "#12704a"] },
+  { id: "email", slug: "email", agent: "Mr. Email", tag: "Email", title: ["No WhatsApp?", "It emails them"], text: "Mr. Email writes to them from your own Gmail. You can also send one group email to many people.", points: ["Follow-ups and one inbox for replies", "Every email has an unsubscribe link", "A new address starts with a few emails a day"], scene: "talk", colors: ["#fff3ed", "#381005", "#b33d0a"] },
+  { id: "content", slug: "articles", agent: "Mr. Writer", tag: "Articles", title: ["Articles on", "your schedule"], text: "Mr. Writer researches the topic, writes the article in your tone and checks its quality. Nothing is published until you approve it, unless you turn on auto-publish.", points: ["Links to your own pages", "Publishes to WordPress or a webhook", "“Write 2 articles every day at 9” is enough"], scene: "write", colors: ["#fbffe0", "#102b03", "#6f7500"] },
+  { id: "seo", slug: "seo-check", agent: "Mr. SEO", tag: "SEO check", title: ["Checked before", "you see it"], text: "When you order an article in the chat or ask for a check, Mr. SEO runs more than 20 on-page checks and gives a score.", points: ["Title, description, headings and links", "Keyword use", "A weak draft can be sent back to be rewritten"], scene: "audit", colors: ["#eafaff", "#00232e", "#00718c"] },
+  { id: "stories", slug: "images-and-social", agent: "Mr. Image", tag: "Images & stories", title: ["Pictures and a", "Web Story too"], text: "Order an article in the chat and Mr. Image makes its pictures. It can become a Web Story for you to review, with social drafts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", colors: ["#fff0f9", "#46022f", "#c9089c"] },
 ];
 
 const DAY = [["At your chosen time", "Leads are found and articles prepared"], ["In your sending hours", "First messages and follow-ups go out"], ["Any time", "Customers get an answer and calls are booked"], ["When a person is needed", "Your team gets a WhatsApp alert"], ["Evening", "You get the daily summary, if there was activity"]];
@@ -79,8 +84,7 @@ export default function Landing() {
           {FEATURES.map((f) => (
             <section key={f.id} id={f.id} className="feature" style={{ "--bg": f.colors[0], "--fg": f.colors[1], "--accent": f.colors[2] } as CSSProperties}>
               <div className="txt">
-                {f.anchor && <span id={f.anchor} />}
-                <span className="tag">{f.tag}</span>
+                <span className="tag">{f.agent} · {f.tag}</span>
                 <h3 className="mid">{f.title[0]} <span>{f.title[1]}</span></h3>
                 <p>{f.text}</p>
                 <ul className="checks">{f.points.map((x) => <li key={x}>{x}</li>)}</ul>
@@ -89,7 +93,7 @@ export default function Landing() {
                   <a href="#pricing" className="btn white">See plans</a>
                 </div>
               </div>
-              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><Screen id={f.shot} crop className="shot" alt={`MenCra screen: ${f.tag}`} /></div>
+              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} agent={f.agent} view="close" className="shot" /></div>
             </section>
           ))}
         </div>
@@ -103,7 +107,7 @@ export default function Landing() {
                 <AuthLink guestHref="/signup" guestLabel="Audit my website" authedLabel="Go to dashboard" className="btn sm"><i>→</i></AuthLink>
               </div>
             </div>
-            <div className="picture"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /></div>
+            <div className="picture framed"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /><Screen id="audit" view="close" className="shot" alt="Mr. Audit report in the MenCra dashboard" /></div>
           </div>
         </section>
 

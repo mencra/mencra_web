@@ -237,22 +237,32 @@
 @media (max-width:760px){.v3 .member{grid-template-columns:1fr;justify-items:center;text-align:center;padding:24px 24px 28px;min-height:0;align-content:start}.v3 .member img{grid-row:auto;width:100%;height:220px}.v3 .member h3{margin-top:12px;font-size:30px}.v3 .member p{font-size:15px;line-height:22px}}
 
 /* the team map: four department boxes, then how it runs by itself */
-.v3 .flow{list-style:none;margin:40px 0 0;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:16px}
+.v3 .flow{list-style:none;margin:40px 0 0;padding:0;display:grid;gap:16px}
 .v3 .dept{display:flex;flex-direction:column;gap:14px;background:var(--t);border-radius:28px;padding:20px}
 .v3 .dept.reveal{transition:opacity .6s var(--glide),translate .6s var(--glide)}
 .v3 .dept>header{display:flex;gap:14px;align-items:center}
 .v3 .dept>header>b{flex:none;width:40px;height:40px;border-radius:12px;background:var(--c);color:#fff;display:flex;align-items:center;justify-content:center;font-size:18px}
 .v3 .dept>header h3{font-size:21px;line-height:1.2;font-weight:600;letter-spacing:-.4px}
 .v3 .dept>header p{color:var(--muted);font-size:14px}
-.v3 .peek{display:block;width:100%;height:190px;object-fit:cover;object-position:50% 0;border-radius:16px;border:1px solid rgba(0,0,0,.1);box-shadow:0 10px 24px rgba(27,26,24,.12)}
-.v3 .people{list-style:none;display:grid;gap:8px}
-.v3 .person{display:flex;gap:12px;align-items:flex-start;background:#fff;border-radius:16px;padding:12px}
-.v3 .person>img{flex:none;width:44px;height:44px;border-radius:12px;background:var(--t);object-fit:contain}
-.v3 .person h4{font-size:16px;font-weight:600}
+.v3 .people{list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:12px}
+.v3 .person{display:flex;flex-direction:column;gap:10px;background:#fff;border-radius:18px;padding:12px 12px 16px;transition:transform .4s var(--glide),box-shadow .3s ease}
+.v3 .person:hover{transform:translateY(-4px);box-shadow:0 16px 34px rgba(27,26,24,.1)}
+.v3 .peek{display:block;width:100%;height:180px;box-sizing:border-box;object-fit:cover;object-position:50% 0;border-radius:12px;border:1px solid rgba(0,0,0,.1)}
+.v3 .who{display:flex;gap:10px;align-items:center}
+.v3 .who img{width:44px;height:44px;border-radius:12px;background:var(--t);object-fit:contain}
+.v3 .person h4{font-size:17px;font-weight:600}
 .v3 .person h4 a:hover{color:var(--c)}
-.v3 .person p{font-size:13.5px;line-height:19px}
-.v3 .person small{display:block;font-size:12px;color:var(--muted);margin-top:4px}
+.v3 .person p{font-size:14px;line-height:20px}
+.v3 .person small{display:block;font-size:12px;color:var(--muted);border-top:1px dashed var(--line);padding-top:8px;margin-top:auto}
 .v3 .person small b{color:#000}
+/* a drawn sample, for members that have no screen yet */
+.v3 .sample{display:flex;flex-direction:column;gap:6px;background:#f4f3f0;color:#141311;border-radius:12px;padding:12px;font-size:13px;overflow:hidden}
+.v3 .sample header{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.v3 .sample header i{font-style:normal;font-size:11px;color:var(--muted);background:#fff;border-radius:99px;padding:2px 9px}
+.v3 .sample .line{display:flex;justify-content:space-between;gap:10px;background:#fff;border-radius:9px;padding:6px 10px;white-space:nowrap}
+.v3 .sample em{font-style:normal;color:var(--muted);overflow:hidden;text-overflow:ellipsis}
+.v3 .sample em.ok{color:#12704a}.v3 .sample em.warn{color:#b33d0a}
+.v3 .sample.solo{max-width:560px;margin:32px auto 0;padding:24px;gap:10px;font-size:15px;border-radius:24px}
 .v3 .bubble{display:block;width:fit-content;max-width:88%;background:#fff;border-radius:14px 14px 14px 4px;padding:7px 11px;box-shadow:0 1px 2px rgba(0,0,0,.08)}
 .v3 .bubble.me{margin-left:auto;background:#d9fdd3;border-radius:14px 14px 4px 14px}
 .v3 .bubble.link{color:#0b62c4;font-weight:600;text-decoration:underline}
@@ -263,7 +273,7 @@
 .v3 .report li b{display:inline-block;min-width:62px;font-size:16px}
 .v3 .phone{display:grid;gap:8px;background:#efe7dc;border:7px solid #111;border-radius:28px;padding:14px 12px;font-size:13px;max-width:330px;width:100%;margin-inline:auto;box-sizing:border-box}
 .v3 .phone small{text-align:center;color:var(--muted)}
-@media (max-width:820px){.v3 .flow{grid-template-columns:1fr}.v3 .report{grid-template-columns:1fr}.v3 .peek{height:170px}}
+@media (max-width:820px){.v3 .report{grid-template-columns:1fr}.v3 .dept{padding:14px}.v3 .people{grid-template-columns:1fr}}
 
 /* dashboard screenshots in place of the old demo table */
 .v3 #product .tabs{margin-bottom:16px;flex-wrap:wrap}
@@ -283,3 +293,23 @@
 .v3 .picture.framed{position:relative;min-height:440px}
 .v3 .picture.framed>.shot{position:absolute;left:24px;top:50%;translate:0 -50%;width:calc(100% - 48px);height:auto;max-height:calc(100% - 48px);object-fit:cover;object-position:50% 0;border-radius:18px;border:1px solid rgba(0,0,0,.12);box-shadow:0 22px 50px rgba(27,26,24,.28)}
 @media (max-width:700px){.v3 #product .screens{max-width:430px}.v3 .picture.framed{min-height:420px}.v3 .picture.framed>.shot{left:14px;width:calc(100% - 28px)}}
+
+/* the showcase: large, framed in the tab's colour, every screen the same shape so nothing jumps while it moves */
+.v3 #product .screens{max-width:min(1040px,max(860px,calc((100vh - 110px) * 1.6)));aspect-ratio:16/10}
+.v3 #product .screens picture,.v3 #product .screens picture.on{position:absolute;inset:0}
+.v3 #product .screens img{width:100%;height:100%;object-fit:cover;object-position:50% 0}
+.v3 #product .stage{padding:20px}
+.v3 #product .stage .back{inset:0}
+.v3 #product .shotnote{margin-bottom:20px}
+.v3 .picture.framed>.sample.shot{display:flex;height:auto;padding:22px;gap:10px;font-size:15px;background:#fff}
+.v3 .picture.framed>.sample.shot .line{background:#f4f3f0;white-space:normal}
+@media (max-width:700px){.v3 #product .screens{aspect-ratio:1/1;max-width:430px}.v3 #product .stage{padding:8px}.v3 .picture.framed>.sample.shot{padding:16px;font-size:13px}}
+/* the small sample in a team card shows all four rows */
+.v3 .sample.peek{padding:9px 10px;gap:4px;font-size:12.5px;line-height:17px}
+.v3 .sample.peek .line{padding:4px 9px}
+.v3 .sample.peek header{font-size:13px}
+
+/* zoomed views keep their own shape, so nothing is stretched or cut */
+.v3 .peek{height:auto;aspect-ratio:16/10}
+.v3 .sample.peek{justify-content:center;aspect-ratio:auto;min-height:180px}
+@media (max-width:700px){.v3 #product .screens{aspect-ratio:6/5}}

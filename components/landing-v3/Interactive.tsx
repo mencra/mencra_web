@@ -30,8 +30,22 @@ const SHOTS = [
 
 export function Showcase() {
   const [on, setOn] = useState(0);
+  const [held, setHeld] = useState(false);
+  const box = useRef<HTMLDivElement>(null);
+  const seen = useRef(false);
+  // Moves to the next screen by itself while it is on view; waits while the visitor points at it or uses it.
+  useEffect(() => {
+    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting), { threshold: 0.3 });
+    if (box.current) io.observe(box.current);
+    return () => io.disconnect();
+  }, []);
+  useEffect(() => {
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => seen.current && setOn((n) => (n + 1) % SHOTS.length), 4000);
+    return () => clearInterval(t);
+  }, [held, on]);
   return (
-    <>
+    <div className="showcase" ref={box} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} onTouchStart={() => setHeld(true)}>
       <div className="tabs" role="tablist">
         {SHOTS.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => setOn(i)}>{x.tab}</button>)}
       </div>
@@ -42,14 +56,14 @@ export function Showcase() {
         <div className="screens" role="tabpanel">
           {SHOTS.map((x, i) => (
             <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
-              <source media="(max-width: 700px)" srcSet={`/shots/${x.id}-phone.webp`} width={780} height={["dashboard", "keywords", "article", "images"].includes(x.id) ? 1042 : 731} />
-              <img src={`/shots/${x.id}-1100.webp`} srcSet={`/shots/${x.id}-1100.webp 1100w, /shots/${x.id}-2048.webp 2048w`} sizes="(max-width: 900px) 94vw, 860px" width={2048} height={1560} alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
+              <source media="(max-width: 700px)" srcSet={`/shots/${x.id}-close.webp`} width={1000} height={833} />
+              <img src={`/shots/${x.id}-wide.webp`} width={1664} height={1040} alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
             </picture>
           ))}
         </div>
         <a className="zoom" href={`/shots/${SHOTS[on].id}-2048.webp`} target="_blank" rel="noopener">Open full size ↗</a>
       </div>
-    </>
+    </div>
   );
 }
 

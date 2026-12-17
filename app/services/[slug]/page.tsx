@@ -7,6 +7,7 @@ import { AuthLink } from "@/components/landing-v2/AuthLink";
 import { Nav } from "@/components/landing-v3/Nav";
 import { Footer } from "@/components/landing-v3/Footer";
 import { Screen } from "@/components/landing-v3/Screen";
+import { AgentPicture } from "@/components/landing-v3/AgentPicture";
 import { SERVICES } from "@/lib/services";
 import { GUIDES } from "@/lib/agent-guides";
 import { pageMeta } from "@/lib/page-meta";
@@ -59,10 +60,15 @@ export default async function ServicePage({ params }: Props) {
             <div className="portrait"><img src={`/agents/${s.slug}-c.svg`} alt={`${s.agent}, ${s.name}`} width={360} height={360} /></div>
           </header>
 
-          {SHOT[s.slug] && (
+          {SHOT[s.slug] ? (
             <section className="pad">
               <h2 className="mid center">What you see in MenCra</h2>
               <div className="screens single"><Screen id={SHOT[s.slug]} alt={`${s.agent} in the MenCra dashboard`} /></div>
+            </section>
+          ) : (
+            <section className="pad">
+              <h2 className="mid center">What {s.agent} works on</h2>
+              <AgentPicture slug={s.slug} agent={s.agent} view="close" className="solo" />
             </section>
           )}
 
