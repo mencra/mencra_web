@@ -5,8 +5,8 @@ import { AgentPicture } from "./AgentPicture";
 export function TeamMap() {
   return (
     <section id="agents" className="wrap pad" aria-labelledby="agents-h">
-      <h2 id="agents-h" className="big reveal">What your AI marketing team does all day</h2>
-      <p className="lead reveal" style={{ maxWidth: 620 }}>MenCra is an AI marketing team for your company. It learns your services, finds who is likely to buy, talks to them, writes your articles and checks your website.</p>
+      <h2 id="agents-h" className="big reveal">AI Marketing Software for Small Business</h2>
+      <p className="lead reveal" style={{ maxWidth: 760 }}>MenCra is AI marketing software for small businesses. A team of AI agents finds customers, talks to them on WhatsApp and email, writes articles for your website and checks its health.</p>
 
       <ol className="flow">
         {DEPARTMENTS.map((d, i) => (
@@ -19,8 +19,10 @@ export function TeamMap() {
                   <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link></h4></div>
                   <p>{m.does}</p>
                   {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}
+                  <Link href={`/services/${m.slug}`} className="more">How {m.agent} works</Link>
                 </li>
               ))}
+              {d.extra?.map((x) => <li key={x.title} className="person note"><h4>{x.title}</h4><p>{x.text}</p></li>)}
             </ul>
           </li>
         ))}

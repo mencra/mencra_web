@@ -19,52 +19,79 @@ export function Reveal() {
 
 /** Screens of the dashboard, made by scripts/art/shots.mjs from the owner's screenshots (demo account). */
 const TABS = [
-  { id: "dashboard", tab: "Dashboard", tint: "#c4adff", note: "Your AI team in one place, with a chat to give it work." },
-  { id: "leads", tab: "Leads", tint: "#eef773", note: "New businesses found for you, each with a score and where it came from." },
-  { id: "whatsapp", tab: "WhatsApp", tint: "#a7e8b5", note: "It talks to your leads and answers their replies. You can step in at any time." },
-  { id: "keywords", tab: "Keywords", tint: "#ffd27d", note: "Mr. Keyword picks what to write about." },
-  { id: "article", tab: "Articles", tint: "#ffc1e3", note: "Mr. Writer writes the article and checks it before you see it." },
-  { id: "images", tab: "Images", tint: "#a9d8ff", note: "Mr. Image makes the pictures for the article." },
-  { id: "audit", tab: "Site audit", tint: "#ffb27d", note: "Mr. Audit shows what is wrong with a website and how to fix it." },
-  { id: "schedule", tab: "Schedule", tint: "#c4adff", note: "Set the job once and it repeats by itself." },
-  { id: "connect", tab: "Connect", tint: "#a7e8b5", note: "Link your WhatsApp, website and Google once." },
+  { id: "dashboard", tab: "Dashboard", tint: "#c4adff", h: "Your whole team on one screen", text: "Every AI agent appears as a card with its current status. Use the chat on the right to give the team work in your own words, and to see what is scheduled next." },
+  { id: "leads", tab: "Leads", tint: "#eef773", h: "Every lead in one list", text: "See how many leads you have, who replied and who is waiting for you. Each business has a score and shows where it was found, such as Google Maps, LinkedIn or web search." },
+  { id: "whatsapp", tab: "WhatsApp", tint: "#a7e8b5", h: "WhatsApp chats, answered", text: "Your conversations sit in one inbox. Messages marked AI were written by the assistant. Chats that need a person are listed separately, and you can type a reply at any time." },
+  { id: "keywords", tab: "Keywords", tint: "#ffd27d", h: "Choose what to write about", text: "Mr. Keyword lists search phrases for your topic and marks the one it selected. You can pick a different one, and a missing search volume is shown as a dash." },
+  { id: "article", tab: "Articles", tint: "#ffc1e3", h: "A full draft to review", text: "Mr. Writer produces the article with its title and headings. The activity log shows the quality checks, and the finished draft waits in Approvals for you to read." },
+  { id: "images", tab: "Images", tint: "#a9d8ff", h: "Pictures for the article", text: "Mr. Image prepares a main picture, a thumbnail and pictures for the sections, so the article is ready to publish with its images." },
+  { id: "audit", tab: "Site audit", tint: "#ffb27d", h: "What is wrong with your website", text: "The audit shows a site health score, the pages it checked and the number of errors, warnings and notices. You can save the report as a PDF or repeat it every week." },
+  { id: "schedule", tab: "Schedule", tint: "#c4adff", h: "Set it once", text: "Switch articles, lead finding and site audits on or off, and choose the day, time and amount. The screen shows when the next task will run." },
+  { id: "connect", tab: "Connect", tint: "#a7e8b5", h: "Link your accounts", text: "Connect your WhatsApp number, your WordPress site and your Google account once. You can also choose a phone number that receives alerts when a lead wants to talk." },
 ] as const;
 
 export function Showcase() {
   const [on, setOn] = useState(0);
-  const [held, setHeld] = useState(false);
-  const box = useRef<HTMLDivElement>(null);
-  const seen = useRef(false);
-  // Moves to the next screen by itself while it is on view; waits while the visitor points at it or uses it.
+  const track = useRef<HTMLDivElement>(null);
+  const pin = useRef<HTMLDivElement>(null);
+  const tabs = useRef<HTMLDivElement>(null);
+  /** How far the page scrolls while the panel stays put, and where that stretch begins. */
+  const stretch = () => {
+    const t = track.current!, p = pin.current!;
+    const top = parseFloat(getComputedStyle(p).top) || 0;
+    return { from: t.getBoundingClientRect().top + window.scrollY - top, length: t.offsetHeight - p.offsetHeight };
+  };
+  // The scroll position picks the screen: each one gets an equal share, then the page carries on downwards.
   useEffect(() => {
-    const io = new IntersectionObserver(([e]) => (seen.current = e.isIntersecting), { threshold: 0.3 });
-    if (box.current) io.observe(box.current);
-    return () => io.disconnect();
+    let frame = 0;
+    const read = () => {
+      frame = 0;
+      const { from, length } = stretch();
+      if (length <= 0) return; // too short a window: nothing is pinned, the tabs work by pressing
+      const done = Math.min(Math.max((window.scrollY - from) / length, 0), 0.999);
+      setOn(Math.floor(done * TABS.length));
+    };
+    const onScroll = () => (frame ||= requestAnimationFrame(read));
+    read();
+    window.addEventListener("scroll", onScroll, { passive: true });
+    window.addEventListener("resize", onScroll);
+    return () => { cancelAnimationFrame(frame); window.removeEventListener("scroll", onScroll); window.removeEventListener("resize", onScroll); };
   }, []);
+  // Keeps the current tab in view where the row is narrower than its tabs, without moving the page.
   useEffect(() => {
-    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => seen.current && !document.querySelector("dialog[open]") && setOn((n) => (n + 1) % TABS.length), 4000);
-    return () => clearInterval(t);
-  }, [held, on]);
+    const row = tabs.current, tab = row?.children[on] as HTMLElement | undefined;
+    if (row && tab) row.scrollTo({ left: tab.offsetLeft - (row.clientWidth - tab.offsetWidth) / 2, behavior: "smooth" });
+  }, [on]);
+  const show = (i: number) => {
+    const { from, length } = stretch();
+    if (length <= 0) return setOn(i);
+    window.scrollTo({ top: from + (length * (i + 0.5)) / TABS.length, behavior: "smooth" });
+  };
   return (
-    <div className="showcase" ref={box} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} onTouchStart={() => setHeld(true)}>
-      <div className="tabs" role="tablist">
-        {TABS.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => setOn(i)}>{x.tab}</button>)}
-      </div>
-      <p className="shotnote" aria-live="polite">{TABS[on].note}</p>
-      <div className="stage">
-        <div className="back" style={{ background: TABS[on].tint }} />
-        {/* All screens sit on top of each other, so they are already loaded when a tab is pressed. */}
-        <div className="screens" role="tabpanel">
-          {TABS.map((x, i) => (
-            <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
-              <a className="open" href={shotUrl(x.id, 2048)} target="_blank" rel="noopener" title="Open full size" tabIndex={i === on ? 0 : -1}>
-                <img {...shotProps(x.id)} sizes="(max-width: 1100px) 94vw, 1040px" loading="lazy" decoding="async" />
-              </a>
-            </picture>
-          ))}
+    <div className="track" ref={track} style={{ "--screens": TABS.length } as React.CSSProperties}>
+      <div className="pinned" ref={pin}>
+        <div className="tabs" role="tablist" ref={tabs}>
+          {TABS.map((x, i) => <button key={x.id} type="button" role="tab" aria-selected={i === on} className="tab" onClick={() => show(i)}>{x.tab}</button>)}
         </div>
-        <a className="zoom open" data-alt={`MenCra ${TABS[on].tab} screen`} href={shotUrl(TABS[on].id, 2048)} target="_blank" rel="noopener">Open full size ↗</a>
+        <div className="side">
+          {/* Every description stays in the page, so search engines and AI assistants can read all of them. */}
+          <div className="shottext">
+            {TABS.map((x, i) => <div key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}><h3>{x.h}</h3><p>{x.text}</p></div>)}
+          </div>
+          <div className="stage">
+            <div className="back" style={{ background: TABS[on].tint }} />
+            {/* All screens sit on top of each other, so they are already loaded when their turn comes. */}
+            <div className="screens" role="tabpanel">
+              {TABS.map((x, i) => (
+                <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
+                  <a className="open" href={shotUrl(x.id, 2048)} target="_blank" rel="noopener" title="Open full size" tabIndex={i === on ? 0 : -1}>
+                    <img {...shotProps(x.id)} sizes="(max-width: 1100px) 94vw, 1040px" loading="lazy" decoding="async" />
+                  </a>
+                </picture>
+              ))}
+            </div>
+          </div>
+        </div>
       </div>
     </div>
   );
