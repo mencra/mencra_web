@@ -9,6 +9,9 @@ export const BRAND = {
   domain: "mencra.com",
   /** Create this inbox (or forward it to yours) BEFORE launch: it is printed in the footer, the legal pages and the agency offer. */
   supportEmail: "support@mencra.com",
+  /** The person or company that runs the service, as on their ID or registration. Payment reviewers look for it in the Terms.
+   *  Empty until the owner gives it: nothing is printed rather than a guess. */
+  legalName: "" as string,
 } as const;
 
 export const SITE_URL = `https://${BRAND.domain}`;

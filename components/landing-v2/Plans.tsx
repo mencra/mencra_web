@@ -8,16 +8,19 @@ import { usePlan } from "./AuthLink";
 /** Free trial, Pro and Max. Every number comes from lib/plan-limits.ts, the file the server enforces. */
 const ORDER: PlanId[] = ["free", "starter", "growth"];
 
-export function Plans() {
+/** `heading={false}` on the pricing page, which has its own page heading. */
+export function Plans({ heading = true }: { heading?: boolean }) {
   const { signedIn, plan } = usePlan();
   const current = signedIn && plan ? plan : undefined;
 
   return (
-    <section id="pricing" aria-labelledby="plans-h" className="sec-plans mx-auto w-full max-w-[1200px] scroll-mt-[76px] px-6 max-[601px]:px-4">
+    <section id="pricing" aria-labelledby={heading ? "plans-h" : undefined} aria-label={heading ? undefined : "Plans"} className="sec-plans mx-auto w-full max-w-[1200px] scroll-mt-[76px] px-6 max-[601px]:px-4">
+      {heading && (
       <div className="mx-auto flex max-w-[760px] flex-col items-center gap-4 text-center">
         <h2 id="plans-h" className="mk-h2">One AI marketing team. Simple monthly pricing.</h2>
         <p className="text-[18px] leading-[1.55] text-[var(--mk-muted)]">Start with a {TRIAL_DAYS}-day free trial and choose the daily capacity that fits your business. The numbers below are per day.</p>
       </div>
+      )}
 
       <div className="mt-12 grid gap-5 max-lg:mx-auto max-lg:max-w-[460px] lg:grid-cols-3 max-md:mt-8">
         {ORDER.map((id) => {

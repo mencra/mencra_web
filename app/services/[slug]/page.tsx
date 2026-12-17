@@ -11,6 +11,8 @@ import { Screenshot } from "@/components/landing-v2/Screenshot";
 import { bricolage, jetbrainsMono } from "@/components/landing-v2/fonts";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import { SERVICES } from "@/lib/services";
+import { pageMeta } from "@/lib/page-meta";
+import { SITE_URL } from "@/lib/brand";
 
 /** One page per service, for people and search engines that arrive looking for that one thing. */
 type Props = { params: Promise<{ slug: string }> };
@@ -23,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { slug } = await params;
   const s = find(slug);
   if (!s) return {};
-  return { title: `${s.name}: ${s.title}`, description: s.summary, alternates: { canonical: `/services/${s.slug}` } };
+  return pageMeta(`${s.name}: ${s.title}`, s.summary, `/services/${s.slug}`);
 }
 
 export default async function ServicePage({ params }: Props) {
@@ -34,6 +36,7 @@ export default async function ServicePage({ params }: Props) {
     <div className={`lv2 mk ${bricolage.variable} ${jetbrainsMono.variable}`}>
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Archivo:wght@400..700&family=Bebas+Neue&display=swap" />
       <script dangerouslySetInnerHTML={{ __html: THEME_BOOT }} />
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify({ "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", "/"], [s.name, `/services/${s.slug}`]].map(([name, path], i) => ({ "@type": "ListItem", position: i + 1, name, item: SITE_URL + path })) }) }} />
       <Nav />
       <main className="mx-auto w-full max-w-[900px] px-6 py-14 max-[601px]:px-4 max-md:py-9">
         <p className="text-[15px] font-semibold text-[var(--mk-accent)]">{s.agent} · {s.name}</p>

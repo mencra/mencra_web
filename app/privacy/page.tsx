@@ -1,8 +1,9 @@
+import { pageMeta } from "@/lib/page-meta";
 import type { Metadata } from "next";
 import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "Privacy Policy", alternates: { canonical: "/privacy" }, description: `How ${BRAND.name} collects, uses and protects your information.` };
+export const metadata: Metadata = pageMeta("Privacy Policy", `What information ${BRAND.name} collects, why, who it is shared with and how to have it deleted.`, "/privacy");
 
 export default function PrivacyPage() {
   return (
@@ -50,7 +51,7 @@ export default function PrivacyPage() {
           "Google, when you choose to connect Google sign-in, Calendar, Search Console or Analytics.",
           "WordPress or another site you connect, when you approve something to be published there.",
           "WhatsApp, through the number you link, when the assistant sends a message you have allowed.",
-          "A payment provider, if you buy a paid plan, to process the payment.",
+          "Paddle.com, our reseller and Merchant of Record, if you buy a paid plan online: it receives your name, email, billing country and payment details, which we do not see in full.",
           "Authorities, if the law requires it.",
         ]} />
       </section>

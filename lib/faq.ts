@@ -26,7 +26,7 @@ const Q = {
   trial: { q: "What is in the free trial?", a: `Everything in ${PLANS.starter.name}, with its daily limits, for ${TRIAL_DAYS} days and with no card. When the trial ends your work stays readable, and new work starts again once you choose a plan.` },
   pro: { q: `What does ${PLANS.starter.name} include each day?`, a: `${pro.leads} new leads, first messages to ${pro.whatsappNew + pro.emailNew} of them (${pro.whatsappNew} on WhatsApp and ${pro.emailNew} by email), ${pro.articles} articles, ${pro.audits} website audit and ${pro.keywords} keyword research runs.` },
   max: { q: `What does ${PLANS.growth.name} include each day?`, a: `${max.leads} new leads, first messages to ${max.whatsappNew + max.emailNew} of them (${max.whatsappNew} on WhatsApp and ${max.emailNew} by email), ${max.articles} articles, ${max.audits} website audits and ${max.keywords} keyword research runs.` },
-  upgrade: { q: "How do I pay or upgrade?", a: `Card payment on the website is not available yet. Write to ${support} from the email on your account and we send you the payment details and switch your plan on.` },
+  upgrade: { q: "How do I pay or upgrade?", a: `Online checkout is not open yet. Write to ${support} from the email on your account and we will help you change your plan.` },
   cancel: { q: "Can I cancel?", a: "Yes, any time from your Account page. Everything the team already made for you stays yours." },
   replies: { q: "Do replies and follow-ups count in the daily number?", a: "No. The daily number is how many new people are contacted for the first time." },
   research: { q: "Does writing an article use a keyword research run?", a: "When the team picks or researches the topic for an article, that research counts as one keyword research run." },

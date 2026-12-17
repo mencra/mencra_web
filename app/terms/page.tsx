@@ -1,17 +1,19 @@
+import { pageMeta } from "@/lib/page-meta";
 import type { Metadata } from "next";
 import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { PLANS, planLines } from "@/lib/plans";
 import { TRIAL_DAYS } from "@/lib/plan-limits";
+import { RESELLER_NOTICE } from "@/lib/legal";
 
-export const metadata: Metadata = { title: "Terms & Conditions", alternates: { canonical: "/terms" }, description: `The terms for using ${BRAND.name}.` };
+export const metadata: Metadata = pageMeta("Terms & Conditions", `The terms for using ${BRAND.name}: your account, acceptable use, plans, payment through Paddle and cancellation.`, "/terms");
 
 export default function TermsPage() {
   return (
     <LegalPage
       faq="terms"
       title="Terms & Conditions"
-      intro={`These terms are the agreement between you and ${BRAND.name} for your use of ${BRAND.domain} and the ${BRAND.name} service. By creating an account or using the service you agree to them. If you use ${BRAND.name} for a company, you confirm you may accept these terms for it.`}
+      intro={`These terms are the agreement between you and ${BRAND.name} for your use of ${BRAND.domain} and the ${BRAND.name} service. ${BRAND.legalName ? `${BRAND.name} is operated by ${BRAND.legalName}. ` : ""}By creating an account or using the service you agree to them. If you use ${BRAND.name} for a company, you confirm you may accept these terms for it.`}
     >
       <section>
         <H2>1. The service</H2>
@@ -68,7 +70,9 @@ export default function TermsPage() {
           </div>
         ))}
         <p className="mt-3">
-          A daily limit is a maximum, not a promise of that many results. Card payment on the website is not available yet: you write to us, we send the payment details and switch the plan on. Plans run month by month and you can cancel at any time. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
+          A daily limit is a maximum, not a promise of that many results. Plans are monthly subscriptions that renew until you cancel. You can cancel at any time from your Account page. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
+        </p>
+        <p className="mt-3">{RESELLER_NOTICE} Paddle&apos;s <a className="text-[#5242d8] underline" href="https://www.paddle.com/legal/checkout-buyer-terms" rel="noopener noreferrer" target="_blank">buyer terms</a> apply to the purchase itself.
         </p>
       </section>
 

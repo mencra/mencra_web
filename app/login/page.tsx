@@ -1,8 +1,9 @@
+import { pageMeta } from "@/lib/page-meta";
 import { redirect } from "next/navigation";
 import { AuthCard } from "@/components/AuthCard";
 import { createClient } from "@/lib/supabase/server";
 
-export const metadata = { title: "Log in" };
+export const metadata = pageMeta("Log in", "Log in to your MenCra dashboard to see leads, conversations, articles and reports.", "/login");
 // Reads the session cookie, so it can never be statically cached.
 export const dynamic = "force-dynamic";
 

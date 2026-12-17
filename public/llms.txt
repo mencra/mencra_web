@@ -26,4 +26,9 @@
 - Articles wait for approval unless auto-publishing is enabled.
 - MenCra does not post to social media; it prepares drafts.
 - MenCra does not guarantee sales or search rankings.
-- Card payment on the website is not available yet; upgrade by writing to support@mencra.com.
+- Online checkout is not open yet; change plan by writing to support@mencra.com.
+- Pricing: https://mencra.com/pricing
+- Refund Policy: https://mencra.com/refund
+- Terms: https://mencra.com/terms
+- Privacy Policy: https://mencra.com/privacy
+- Contact: https://mencra.com/contact

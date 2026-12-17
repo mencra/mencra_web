@@ -64,7 +64,7 @@ export default function BillingSection() {
       </div>
 
       <p className="text-[13px] lx-mut">
-        New accounts get {TRIAL_DAYS} days free. Card payment on the website is not available yet: write to {BRAND.supportEmail} and we send the payment details. Also in every plan: {INCLUDED_IN_ALL.join(", ").toLowerCase()}.
+        New accounts get {TRIAL_DAYS} days free. Online checkout is not open yet: write to {BRAND.supportEmail} to change your plan. Also in every plan: {INCLUDED_IN_ALL.join(", ").toLowerCase()}.
       </p>
 
       {paid && (confirming ? (

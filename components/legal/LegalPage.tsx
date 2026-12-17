@@ -6,7 +6,7 @@ import { Footer } from "@/components/landing-v2/Footer";
 import { PageFaq } from "@/components/PageFaq";
 import { PUBLIC_FAQ } from "@/lib/faq";
 
-export const LEGAL_UPDATED = "16 December 2026";
+export const LEGAL_UPDATED = "17 December 2026";
 
 /** Shared frame for Privacy, Terms and Refund: light page, the logo, a readable column, links between the three. */
 export function LegalPage({ title, intro, children, faq, updated = true }: { title: string; intro: string; children: ReactNode; faq: keyof typeof PUBLIC_FAQ | null; updated?: boolean }) {
