@@ -27,8 +27,9 @@ const nextConfig = {
   async headers() {
     const csp = [
       "default-src 'self'",
+      // www.googletagmanager.com: the owner's Google Tag Manager (components/Analytics.tsx).
       // accounts.google.com/gsi/*: Google One Tap (components/GoogleOneTap.tsx) loads its script and styles from there; connect-src and frame-src already allow https:.
-      `script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+      `script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://www.googletagmanager.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https:",
@@ -58,6 +59,7 @@ const nextConfig = {
     return [
       // the first five blog posts were replaced by one article
       ...["what-is-an-ai-marketing-team", "find-business-leads-small-business", "whatsapp-follow-up-small-business", "get-your-business-recommended-by-ai", "website-seo-audit-checklist"].map((slug) => ({ source: `/blog/${slug}`, destination: "/blog/what-is-mencra", permanent: true })),
+      { source: "/help", destination: "/faq", permanent: true },
       { source: "/app", destination: "/dashboard", permanent: false },
       { source: "/app/billing", destination: "/dashboard/account", permanent: false },
       { source: "/app/:path*", destination: "/dashboard/:path*", permanent: false },
