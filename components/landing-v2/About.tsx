@@ -1,82 +1,138 @@
-import { Check } from "lucide-react";
-import { Screenshot } from "./Screenshot";
+import { Check, Plus, ShieldCheck, Hand, ClipboardCheck, Trash2, CalendarClock, BellRing } from "lucide-react";
+import { SCREENS } from "@/lib/screens";
+import { AGENT_ART } from "./agentIcons";
+import { AuthLink } from "./AuthLink";
+import { PLANS } from "@/lib/plans";
+import { LIMITS } from "@/lib/plan-limits";
 
-/** How the team works together, the schedule, what stays in the owner's hands, and what it connects to. */
-const FLOW = [
-  ["Understand your business", "Mr. Brain learns your website, services, ideal customers and brand tone."],
-  ["Research and find opportunities", "Mr. Keyword researches search topics while Mr. Leads discovers potential business customers."],
-  ["Start customer conversations", "Mr. WhatsApp and Mr. Email contact suitable prospects using your settings."],
-  ["Handle replies and meetings", "They answer incoming messages, follow up and help arrange meetings."],
-  ["Prepare website content", "Mr. Writer, Mr. SEO and Mr. Image prepare and check content for review and publishing."],
-  ["Monitor and report", "Mr. Audit checks website health and the team sends activity summaries."],
+/** The bento of daily jobs, the schedule, the product itself, the plain facts, the connections and what stays in the owner's hands. */
+const POINTS: [string, string][] = [
+  ["Researches the topic", "Picks topics from your site and search research, and avoids repeating one."],
+  ["Writes in your tone", "Links to your own pages."],
+  ["Checks the draft", "Quality checks, plus more than 20 SEO checks when you order it in chat."],
+  ["Makes the pictures", "Article images, a Web Story and social post drafts with chat orders."],
+  ["Waits for your approval", "Publishes to WordPress or a webhook when you say so."],
 ];
+
+function Who({ id, name }: { id: string; name: string }) {
+  const { icon: Icon, tint } = AGENT_ART[id];
+  return <p className="flex items-center gap-2 text-[13px] font-semibold text-[var(--mk-muted)]"><span className="grid h-7 w-7 place-items-center rounded-full" style={{ background: `${tint}33`, color: tint }}><Icon size={15} aria-hidden /></span>{name}</p>;
+}
+function Cell({ id, who, title, body, children }: { id: string; who: string; title: string; body: string; children: React.ReactNode }) {
+  return (
+    <article className="mk-card flex flex-col justify-between gap-6 overflow-hidden p-7 max-md:p-5">
+      <div className="min-h-0">{children}</div>
+      <div><Who id={id} name={who} /><h3 className="mt-3 text-[17px] font-bold">{title}</h3><p className="mt-2 text-[16px] leading-[1.55] text-[var(--mk-muted)]">{body}</p></div>
+    </article>
+  );
+}
+const Line = ({ a, b, tag }: { a: string; b: string; tag: string }) => (
+  <div className="mb-2 flex items-center justify-between gap-3 rounded-[10px] border border-white/10 bg-black/40 px-4 py-3">
+    <span className="min-w-0"><b className="block text-[13.5px]">{a}</b><span className="block text-[12.5px] text-[var(--mk-muted)]">{b}</span></span>
+    <span className="shrink-0 rounded-full bg-[#1d3a27] px-2.5 py-1 text-[11.5px] font-semibold text-[#6ee79b]">{tag}</span>
+  </div>
+);
+const Example = () => <p className="text-right text-[11.5px] text-[#77736b]">Example</p>;
+const Shot = ({ id, className = "" }: { id: string; className?: string }) => {
+  const s = SCREENS[id];
+  return <img src={s.src} width={s.width} height={s.height} alt={s.alt} loading="lazy" className={`block h-auto w-full rounded-[10px] ${className}`} />;
+};
+
 const SCHEDULE = [
-  ["Lead finding", "Daily, weekdays or weekly"], ["Article writing", "Daily, weekdays or weekly"], ["Website audits", "Daily, weekdays or weekly"],
-  ["WhatsApp replies", "Any time, day or night, while connected and running"], ["First messages", "Within your sending hours"],
-  ["Follow-ups", "After 2 days, then 5 days later, then 7 days after that, if there is no reply"], ["Daily summary", "Evenings with WhatsApp activity, 8 pm by default"],
+  ["Lead finding, articles, audits", "Daily, weekdays or weekly"], ["WhatsApp replies", "Any time, day or night, while connected and running"],
+  ["First messages", "Within your sending hours"], ["Follow-ups", "After 2 days, then 5 days later, then 7 days after that, if there is no reply"], ["Daily summary", "Evenings with WhatsApp activity, 8 pm by default"],
 ];
+const FACTS = [["Your team", "9", "AI agents, each with one job"], ["Always on", "24/7", "WhatsApp replies while connected"], [`On ${PLANS.starter.name}, up to`, `${LIMITS.starter.leads}`, "new leads a day"], ["Plans from", `$${PLANS.starter.price}`, "a month, after a 7-day free trial"]];
+const TOOLS = ["Your website", "WhatsApp", "Gmail", "Google Calendar", "Search Console", "Google Analytics", "WordPress", "Webhook"];
 const CONTROL = [
-  "Set daily, weekday or weekly schedules; pause or change them at any time", "Review, edit, approve or reject article drafts", "Take over a customer conversation and the assistant steps back",
-  "Remove leads that should not be contacted", "Choose whether articles need approval or publish automatically", "Get a team alert when a person is needed, and read daily reports",
+  { icon: CalendarClock, t: "Your schedule", b: "Set daily, weekday or weekly schedules; pause or change them any time." },
+  { icon: ClipboardCheck, t: "Your approval", b: "Review, edit, approve or reject article drafts before they go out." },
+  { icon: Hand, t: "Take over any chat", b: "Step into a customer conversation and the assistant steps back." },
+  { icon: Trash2, t: "Remove any lead", b: "Take out anyone who should not be contacted." },
+  { icon: ShieldCheck, t: "Stop means stop", b: "Anyone who asks to stop or unsubscribes is not messaged again." },
+  { icon: BellRing, t: "Know when you are needed", b: "Your team gets an alert when a person is needed, and a daily report." },
 ];
-const TOOLS = ["Your website", "WhatsApp", "Gmail", "Google Calendar", "Google Search Console", "Google Analytics", "WordPress", "Website webhook"];
-
-const wrap = "mx-auto w-full max-w-[1200px] px-6 max-[601px]:px-4";
-const h2 = "ls-serif text-[46px] leading-[1.1] max-md:text-[31px]";
 
 export function About() {
   return (
     <>
-      <section className="bg-[#0f1b2d] py-24 max-md:py-14">
-        <div className={wrap}>
-          <h2 className={`${h2} max-w-[720px] text-white`}>From finding customers to managing your marketing. One connected team.</h2>
-          <ol className="mt-12 grid gap-x-10 gap-y-8 sm:grid-cols-2 lg:grid-cols-3 max-md:mt-8">
-            {FLOW.map(([t, b], i) => (
-              <li key={t} className="border-t border-white/20 pt-5">
-                <span className="ls-serif text-[30px] text-[#b3a5ff]">{i + 1}</span>
-                <h3 className="mt-2 text-[19px] font-semibold text-white">{t}</h3>
-                <p className="mt-2 text-[15px] leading-[1.6] text-[#c3cad8]">{b}</p>
-              </li>
-            ))}
-          </ol>
-          <p className="mt-10 text-[14px] text-[#98a2b8]">Some work runs on a schedule; other jobs run when you order them in the chat.</p>
+      <section id="how" className="mk-sec scroll-mt-[76px] border-t border-white/10">
+        <div className="mk-wrap">
+          <h2 className="mk-h2">Set the schedule. <span className="text-[var(--mk-accent)]">They do the work.</span></h2>
+          <p className="mt-4 max-w-[730px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">More conversations, fresher content, a healthier website. Your agents work on your schedule and inside your rules.</p>
+
+          <article className="mk-card mt-10 grid gap-8 overflow-hidden p-7 lg:grid-cols-[minmax(0,1fr)_360px] max-md:p-5">
+            <div className="flex flex-col justify-between gap-6">
+              <Shot id="articles" className="max-w-[640px]" />
+              <div><Who id="articles" name="Mr. Writer" /><h3 className="mt-3 text-[17px] font-bold">SEO articles</h3><p className="mt-2 max-w-[420px] text-[16px] leading-[1.55] text-[var(--mk-muted)]">Researches, writes and checks articles, then sends each draft to you.</p></div>
+            </div>
+            <div className="flex flex-col gap-2">
+              {POINTS.map(([t, b], i) => (
+                <details key={t} open={i === 0} className="group rounded-[12px] bg-black/50 px-4 py-3">
+                  <summary className="flex min-h-8 cursor-pointer list-none items-center gap-3 text-[14px] font-semibold"><Plus size={16} aria-hidden className="shrink-0 transition-transform group-open:rotate-45" />{t}</summary>
+                  <p className="pl-7 pt-1 text-[14px] leading-[1.55] text-[var(--mk-muted)]">{b}</p>
+                </details>
+              ))}
+            </div>
+          </article>
+
+          <div className="mt-3 grid gap-3 lg:grid-cols-3">
+            <Cell id="keyword-research" who="Mr. Keyword" title="Keyword research" body="Shows where each keyword came from, and never invents search numbers."><Shot id="keyword-research" /></Cell>
+            <Cell id="website-audit" who="Mr. Audit" title="Website audit" body="Tests your pages in a real Chrome browser and says how to fix each problem.">
+              <Line a="Broken link" b="A page links nowhere" tag="Error" /><Line a="Slow on phones" b="The main picture loads late" tag="Fix listed" /><Line a="Repeated title" b="Several pages share one" tag="Fix listed" /><Example />
+            </Cell>
+            <Cell id="lead-finding" who="Mr. Leads" title="Leads" body="Finds businesses that match your ideal customer, with the reason each was chosen.">
+              <Line a="Example Dental Clinic" b="Clinics in your city" tag="WhatsApp" /><Line a="Example Accounting Firm" b="Has a website" tag="Email" /><Line a="Example Training Centre" b="Matches your profile" tag="WhatsApp" /><Example />
+            </Cell>
+            <Cell id="whatsapp" who="Mr. WhatsApp" title="Conversations and meetings" body="Replies in the customer's language, follows up and books a Google Meet.">
+              <Line a="Customer" b="Can we talk this week?" tag="Received" /><Line a="Mr. WhatsApp" b="Tuesday 11:00 or Wednesday 3:00?" tag="Replied" /><Line a="Customer" b="Tuesday works." tag="Booked" /><Example />
+            </Cell>
+            <article id="schedule" className="mk-card scroll-mt-[96px] p-7 lg:col-span-2 max-md:p-5">
+              <h3 className="mk-display text-[38px] leading-none">Your schedule</h3>
+              <dl className="mt-4">
+                {SCHEDULE.map(([a, b]) => <div key={a} className="grid gap-x-5 border-b border-white/10 py-3 last:border-b-0 sm:grid-cols-[220px_minmax(0,1fr)]"><dt className="text-[14.5px] font-bold">{a}</dt><dd className="text-[14.5px] text-[var(--mk-muted)]">{b}</dd></div>)}
+              </dl>
+            </article>
+          </div>
+          <div className="mt-10 flex justify-center"><AuthLink guestHref="/signup" guestLabel="Get started" authedLabel="Go to dashboard" className="mk-btn" /></div>
         </div>
       </section>
 
-      <section id="schedule" className={`${wrap} grid scroll-mt-[84px] gap-12 py-24 lg:grid-cols-[minmax(0,5fr)_minmax(0,6fr)] max-md:py-14`}>
-        <div>
-          <h2 className={`${h2} text-[#0f1b2d]`}>Set your schedule. Your team handles the routine.</h2>
-          <p className="mt-4 text-[17px] leading-[1.6] text-[#4a5568]">Choose what your team should do, when it should work and how often. You can also just say it in the chat: &ldquo;write 2 articles every day at 9&rdquo;.</p>
+      <section className="mk-sec">
+        <div className="mk-wrap text-center">
+          <h2 className="mk-h2">Watch your AI team work</h2>
+          <p className="mx-auto mt-4 max-w-[560px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">One dashboard shows every agent, what it is doing and what is waiting for you.</p>
+          <div className="mx-auto mt-9 max-w-[720px] rounded-[20px] border border-white/10 bg-[#0d0d10] p-3"><Shot id="dashboard" /></div>
         </div>
-        <dl className="self-start overflow-hidden rounded-2xl border border-[#e7e3d8] bg-white">
-          {SCHEDULE.map(([what, when]) => (
-            <div key={what} className="grid gap-x-5 border-b border-[#f0ede4] px-5 py-4 last:border-b-0 sm:grid-cols-[150px_minmax(0,1fr)]">
-              <dt className="text-[15px] font-semibold text-[#0f1b2d]">{what}</dt><dd className="text-[15px] leading-[1.5] text-[#4a5568]">{when}</dd>
-            </div>
-          ))}
-        </dl>
       </section>
 
-      <section className="border-t border-[#e7e3d8] bg-white py-24 max-md:py-14">
-        <div className={wrap}>
-          <div className="grid gap-12 lg:grid-cols-2">
-            <div>
-              <h2 className={`${h2} text-[#0f1b2d]`}>Automation without losing control.</h2>
-              <p className="mt-4 text-[17px] leading-[1.6] text-[#4a5568]">MenCra handles the repetitive work. You stay in charge of the decisions that matter.</p>
-            </div>
-            <ul className="grid content-start gap-3">
-              {CONTROL.map((c) => <li key={c} className="flex items-start gap-3 text-[16px] leading-[1.55] text-[#1f2937]"><Check size={19} className="mt-[3px] shrink-0 text-[#5b46d8]" aria-hidden />{c}</li>)}
-            </ul>
+      <section className="mk-wrap">
+        <div className="rounded-[20px] bg-[linear-gradient(135deg,#8b6cff,#5b3fd6)] p-12 text-white max-md:p-6">
+          <h2 className="mk-h2 !text-white">What you get from day one.</h2>
+          <ul className="mt-9 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+            {FACTS.map(([k, v, t]) => <li key={k} className="flex min-h-[200px] flex-col justify-between rounded-[14px] border border-white/30 bg-white/10 p-5"><span className="text-[13px] font-medium">{k}</span><span><b className="mk-display block text-[62px] font-normal leading-none">{v}</b><span className="mt-1 block text-[13.5px]">{t}</span></span></li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section className="mk-sec">
+        <div className="mk-wrap">
+          <div className="grid items-end gap-6 lg:grid-cols-2">
+            <h2 className="mk-h2">Works with the tools <span className="text-[var(--mk-accent)]">you already use</span></h2>
+            <p className="max-w-[500px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">Every connection is optional and can be disconnected. Connect only what you want the team to use.</p>
           </div>
-          <div className="mt-20 max-md:mt-12">
-            <h2 className={`${h2} text-[#0f1b2d]`}>Your entire marketing workflow. One dashboard.</h2>
-            <div className="mt-8"><Screenshot id="dashboard" /></div>
-            <h3 className="mt-6 text-[18px] font-semibold text-[#0f1b2d]">Connect the tools your business already uses</h3>
-            <ul className="mt-3 flex flex-wrap gap-2.5">
-              {TOOLS.map((t) => <li key={t} className="rounded-full border border-[#e0dccf] bg-[#fbfaf7] px-4 py-2 text-[14.5px] font-medium text-[#0f1b2d]">{t}</li>)}
-            </ul>
-            <p className="mt-3 text-[14px] text-[#6b7280]">Every connection is optional and can be disconnected.</p>
-          </div>
+          <ul className="mt-9 flex flex-wrap gap-3">
+            {TOOLS.map((t) => <li key={t} className="flex items-center gap-2.5 rounded-[12px] bg-[#151517] px-5 py-3.5 text-[15px] font-bold"><Check size={17} className="text-[var(--mk-accent)]" aria-hidden />{t}</li>)}
+          </ul>
+        </div>
+      </section>
+
+      <section className="mk-sec border-t border-white/10">
+        <div className="mk-wrap">
+          <h2 className="mk-h2">Automation on your terms. <span className="text-[var(--mk-accent)]">You stay in charge.</span></h2>
+          <ul className="mt-10 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            {CONTROL.map((c) => <li key={c.t} className="mk-card p-6"><c.icon size={24} className="text-[var(--mk-accent)]" aria-hidden /><h3 className="mt-4 text-[17px] font-bold">{c.t}</h3><p className="mt-2 text-[15px] leading-[1.55] text-[var(--mk-muted)]">{c.b}</p></li>)}
+          </ul>
         </div>
       </section>
     </>

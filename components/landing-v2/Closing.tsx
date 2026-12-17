@@ -1,14 +1,22 @@
-import { AuthLink } from "./AuthLink";
-import { ArrowRight } from "lucide-react";
-import { TRIAL_DAYS } from "@/lib/plan-limits";
+import { SERVICES } from "@/lib/services";
+import { AGENT_ART } from "./agentIcons";
+import { ConnectSiteForm } from "./Hero";
 
 export function Closing() {
   return (
-    <section className="mx-auto w-full max-w-[1200px] px-6 py-[calc(80px*var(--mk-scale))] max-[601px]:px-4">
-      <div className="flex flex-col items-center gap-5 rounded-[32px] bg-[#131619] px-6 py-14 text-center max-md:py-10">
-        <h2 className="max-w-[640px] text-[36px] font-semibold leading-[1.15] tracking-[-0.02em] text-white max-md:text-[26px]">Your AI marketing team is ready. Let it get to work.</h2>
-        <p className="max-w-[520px] text-[16px] leading-[1.55] text-[#c9c9d1]">Start your {TRIAL_DAYS}-day free trial with everything in Pro, no card needed, and stay in control of the work.</p>
-        <AuthLink guestHref="/signup" guestLabel={`Start Your ${TRIAL_DAYS}-Day Free Trial`} authedLabel="Go to dashboard" className="inline-flex h-12 items-center gap-2 rounded-full bg-white px-7 text-[15px] font-semibold text-[#0a0a0a] hover:bg-[#ececf0]"><ArrowRight size={17} /></AuthLink>
+    <section className="relative mt-20 overflow-hidden bg-[radial-gradient(60%_90%_at_50%_100%,rgba(139,108,255,0.35),transparent_70%)] pt-16 text-center max-md:mt-10 max-md:pt-10">
+      <div className="mk-wrap">
+        <h2 className="mk-h2 mx-auto max-w-[900px]">Set it up once. Let your AI team handle <span className="text-[var(--mk-accent)]">the daily routine.</span></h2>
+        <div className="mx-auto mt-8 max-w-[520px] text-left"><ConnectSiteForm label="Meet your AI team" /></div>
+        <p className="mt-3 text-[13px] text-[var(--mk-muted)]">7-day free trial with everything in Pro. No credit card.</p>
+        <ul className="mt-14 flex flex-wrap justify-center gap-3 pb-12">
+          {SERVICES.map((s) => {
+            const { icon: Icon, tint } = AGENT_ART[s.slug];
+            return (
+              <li key={s.slug} className="flex w-[104px] flex-col items-center gap-2 text-[12.5px] text-[var(--mk-muted)]"><span className="grid h-[72px] w-[72px] place-items-center rounded-full border border-white/10" style={{ background: `${tint}22`, color: tint }}><Icon size={30} strokeWidth={1.5} aria-hidden /></span>{s.agent}</li>
+            );
+          })}
+        </ul>
       </div>
     </section>
   );

@@ -16,7 +16,7 @@ const COLUMNS: { title: string; links: [string, string][] }[] = [
 
 export function Footer() {
   return (
-    <footer className="sec-footer w-full bg-[#0f1117] text-[#c9c9d1] max-lg:pb-24">
+    <footer className="sec-footer w-full bg-[#0a0a0b] text-[#c9c9d1] max-lg:pb-24">
       <div className="mx-auto max-w-[1200px] px-6 py-14 max-[601px]:px-4">
         <div className="grid gap-10 lg:grid-cols-[minmax(0,1.3fr)_repeat(4,minmax(0,1fr))] max-lg:grid-cols-2 max-[480px]:gap-8">
           <div className="max-lg:col-span-2">

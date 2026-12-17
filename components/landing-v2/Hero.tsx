@@ -1,30 +1,27 @@
 "use client";
+import Link from "next/link";
+import { useEffect, useRef, useState } from "react";
+import { ArrowRight, Check } from "lucide-react";
 import { AuthLink, useSignedIn } from "./AuthLink";
-import { useState } from "react";
-import { ArrowRight, ArrowDown, Check } from "lucide-react";
+import { SERVICES } from "@/lib/services";
+import { AGENT_ART } from "./agentIcons";
 
-/** The first screen answers, in this order: what this is, what it does for you, and what to do next. One picture of the product
- *  (clearly marked as an example), no carousel. */
-
-/** "Connect your site" first, account second. The visitor types their website here; it is kept in this browser (it survives the Google sign-in redirect) and the onboarding's first
- *  step opens with it already filled in (components/OnboardingWizard.tsx reads PENDING_SITE_KEY). Signed-in visitors just get the dashboard button. */
+/** "Connect your site" first, account second. The website typed here is kept in this browser (it survives the Google sign-in redirect) and the onboarding's first
+ *  step opens with it filled in (components/OnboardingWizard.tsx reads PENDING_SITE_KEY). Signed-in visitors just get the dashboard button. */
 export const PENDING_SITE_KEY = "mencra.pendingSite";
-function ConnectSiteForm() {
+export function ConnectSiteForm({ label = "Get started" }: { label?: string }) {
   const signedIn = useSignedIn();
-  // EVERY hook runs before the early return below. useSignedIn() starts false and flips to true once the session is read, so a hook placed after the
-  // `if (signedIn) return` ran on the first render and not on the next one: React error #300 ("rendered fewer hooks than expected").
+  // Every hook runs before the early return: useSignedIn() starts false and flips to true once the session is read (React error #300 otherwise).
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
-  if (signedIn) {
-    return <AuthLink guestHref="/signup" guestLabel="Connect your site" authedLabel="Go to dashboard" className="inline-flex h-12 items-center gap-2 rounded-full bg-[#111114] pl-6 pr-[22px] text-[16px] font-semibold text-white hover:bg-[#2b2b33]"><ArrowRight size={18} /></AuthLink>;
-  }
+  if (signedIn) return <AuthLink guestHref="/signup" guestLabel={label} authedLabel="Go to dashboard" className="mk-btn"><ArrowRight size={17} /></AuthLink>;
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
     if (busy) return;
     setBusy(true);
     try { if (url.trim()) localStorage.setItem(PENDING_SITE_KEY, url.trim()); } catch { /* private mode: the onboarding just asks again */ }
-    // No login or register screen, ever: a guest workspace is created and signed in right here, then the visitor lands on the onboarding's website step.
+    // No login screen: a guest workspace is created and signed in here, then the visitor lands on the onboarding's website step.
     try {
       const res = await fetch("/api/guest", { method: "POST" });
       const g = await res.json();
@@ -39,41 +36,74 @@ function ConnectSiteForm() {
     }
   };
   return (
-    <div className="w-full max-w-[520px]">
-      <form onSubmit={go} className="flex w-full items-center gap-2 rounded-full border border-[#d4d4d8] bg-white p-1.5 pl-5 shadow-[0_10px_30px_-14px_rgba(40,30,110,0.35)] max-sm:flex-col max-sm:rounded-3xl max-sm:p-3">
-        <input type="text" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="yourbusiness.com" aria-label="Your website address"
-          style={{ background: "transparent", color: "#0a0a0a", border: "none" }} className="h-11 min-w-0 flex-1 !bg-transparent !shadow-none text-[16px] outline-none placeholder:text-[#8d8d95] max-sm:w-full" />
-        <button type="submit" className="inline-flex h-11 shrink-0 items-center gap-2 rounded-full bg-[#111114] px-5 text-[15px] font-semibold text-white hover:bg-[#2b2b33] max-sm:w-full max-sm:justify-center">
-          {busy ? "Opening…" : "Start Your 7-Day Free Trial"}{!busy && <ArrowRight size={17} />}
-        </button>
+    <div className="w-full">
+      <form onSubmit={go} className="flex w-full gap-2 max-[480px]:flex-col">
+        <input type="text" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Your business website" aria-label="Your website address" className="mk-input min-w-0 flex-1" />
+        <button type="submit" className="mk-btn shrink-0">{busy ? "Opening…" : label}{!busy && <ArrowRight size={17} />}</button>
       </form>
-      {problem && <p role="alert" className="mt-2 text-[13px] font-medium text-[#c81e1e]">{problem}</p>}
-      <p className="mt-3 text-center text-[14px] text-[#4a5568]">Enter your website. The team starts by reading it.</p>
+      {problem && <p role="alert" className="mt-2 text-[13px] font-medium text-[#ff8a8a]">{problem}</p>}
     </div>
   );
 }
 
-const CHIPS = [["lead-finding", "Find leads"], ["whatsapp", "WhatsApp replies"], ["email", "Email outreach"], ["articles", "SEO articles"], ["website-audit", "Website audit"], ["keyword-research", "Keyword research"]];
-const TRUST = ["7-day free trial", "No credit card required", "Your schedule, your rules", "Human control when needed"];
+/** The team as a row of tall cards: one is open and tells what that member does, the rest wait their turn. */
+function Accordion() {
+  const [on, setOn] = useState(0);
+  const row = useRef<HTMLDivElement>(null);
+  // On a narrow screen the row scrolls sideways: bring the open card into view (the row only, never the page).
+  useEffect(() => {
+    const card = row.current?.children[on] as HTMLElement | undefined;
+    if (row.current && card && row.current.scrollWidth > row.current.clientWidth) row.current.scrollTo({ left: card.offsetLeft - row.current.offsetLeft, behavior: "smooth" });
+  }, [on]);
+  const [held, setHeld] = useState(false);
+  useEffect(() => {
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => setOn((i) => (i + 1) % SERVICES.length), 3500);
+    return () => clearInterval(t);
+  }, [held]);
+  return (
+    <div ref={row} onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} className="mk-scroll flex h-[400px] gap-2 overflow-x-auto max-md:h-[340px]">
+      {SERVICES.map((s, i) => {
+        const open = i === on;
+        const { icon: Icon, tint } = AGENT_ART[s.slug];
+        return (
+          <button key={s.slug} type="button" onClick={() => setOn(i)} onFocus={() => setOn(i)} onMouseEnter={() => setOn(i)} aria-expanded={open}
+            className={`relative shrink-0 overflow-hidden rounded-[10px] text-left transition-[flex-basis] duration-500 ${open ? "basis-[360px] grow max-md:basis-[270px]" : "basis-[92px]"}`}
+            style={{ background: open ? `linear-gradient(165deg, ${tint}55 0%, #151517 70%)` : "#151517" }}>
+            <Icon aria-hidden strokeWidth={0.9} className="absolute" style={open ? { right: -30, top: 30, width: 260, height: 260, color: tint, opacity: 0.55 } : { left: 14, top: 140, width: 60, height: 60, color: "#77736b" }} />
+            <span className={`mk-display absolute left-4 top-4 leading-none ${open ? "text-[30px]" : "text-[19px]"}`}>{s.agent.replace("Mr. ", "")}</span>
+            {open && (
+              <span className="lv-fade absolute inset-x-3 bottom-3 block rounded-[10px] bg-black/70 p-4">
+                <span className="block text-[13px] font-semibold" style={{ color: tint }}>{s.name}</span>
+                {s.how.slice(0, 3).map((h) => <span key={h} className="mt-1.5 flex gap-2 text-[13.5px] leading-[1.45] text-[#f2eee6]"><Check size={14} className="mt-[3px] shrink-0" style={{ color: tint }} aria-hidden />{h}</span>)}
+              </span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const TOOLS = ["WhatsApp", "Gmail", "Google Calendar", "Search Console", "Analytics", "WordPress", "Webhooks"];
 
 export function Hero() {
   return (
-    <section className="w-full px-6 pb-16 pt-12 text-center max-[601px]:px-4 max-md:pb-12 max-md:pt-9">
-      <p className="text-[14px] font-semibold text-[#4a37c2]">Your AI marketing team, working 24/7</p>
-      <h1 className="ls-serif mx-auto mt-4 max-w-[1000px] text-[58px] leading-[1.08] text-[#0f1b2d] max-lg:text-[50px] max-[480px]:text-[32px]">Your entire marketing team. <span className="block text-[#5b46d8]">Working every day. Automatically.</span></h1>
-      <p className="mx-auto mt-6 max-w-[720px] text-[19px] leading-[1.6] text-[#4a5568] max-md:text-[16px]">MenCra finds new customers, starts WhatsApp and email conversations, handles replies, writes SEO articles and audits your website. Set your schedule and rules, and let your AI team handle the recurring marketing work.</p>
-
-      <div className="mx-auto mt-10 max-w-[860px] rounded-[28px] bg-[#e9e5fb] p-8 max-md:mt-7 max-md:p-4">
-        <div className="flex justify-center"><ConnectSiteForm /></div>
-        <ul className="mt-5 flex flex-wrap justify-center gap-2.5">
-          {CHIPS.map(([id, label]) => <li key={id}><a href={`/#${id}`} className="inline-flex min-h-11 items-center rounded-full bg-white px-4 text-[14.5px] font-medium text-[#0f1b2d] hover:bg-[#f7f5ff]">{label}</a></li>)}
-        </ul>
+    <section className="mk-wrap pb-12 pt-12 max-md:pt-8">
+      <div className="grid items-end gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+        <h1 className="mk-display text-[94px] leading-[0.9] max-lg:text-[72px] max-[480px]:text-[50px]">Your AI marketing team, <span className="text-[var(--mk-accent)]">working</span> every day</h1>
+        <div>
+          <p className="text-[18px] leading-[1.55] text-[var(--mk-muted)]">MenCra is a team of AI agents that finds customers, handles WhatsApp and email, writes SEO articles and audits your website, so you can focus on your business.</p>
+          <div className="mt-6"><ConnectSiteForm /></div>
+          <p className="mt-3 text-[13px] text-[var(--mk-muted)]">7-day free trial · No credit card · Your schedule, your rules</p>
+        </div>
       </div>
-
-      <ul className="mx-auto mt-6 flex max-w-[860px] flex-wrap justify-center gap-x-7 gap-y-2 text-[14.5px] font-medium text-[#1f2937]">
-        {TRUST.map((t) => <li key={t} className="flex items-center gap-2"><Check size={16} className="text-[#5b46d8]" aria-hidden />{t}</li>)}
+      <div className="mt-12 max-md:mt-8"><Accordion /></div>
+      <ul className="mt-9 flex flex-wrap items-center justify-center gap-x-10 gap-y-3 text-[17px] font-semibold text-[#8b877f]">
+        <li className="text-[13px] font-medium">Works with</li>
+        {TOOLS.map((t) => <li key={t}>{t}</li>)}
+        <li><Link href="/#pricing" className="text-[13px] font-medium text-[var(--mk-accent)] hover:underline">See pricing</Link></li>
       </ul>
-      <a href="/#how" className="mt-5 inline-flex min-h-11 items-center gap-1.5 text-[15px] font-semibold text-[#4a37c2] hover:underline">See how MenCra works<ArrowDown size={16} aria-hidden /></a>
     </section>
   );
 }
