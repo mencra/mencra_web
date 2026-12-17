@@ -6,6 +6,7 @@ import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
 import { Nav } from "@/components/landing-v3/Nav";
 import { Footer } from "@/components/landing-v3/Footer";
+import { Lightbox } from "@/components/landing-v3/Lightbox";
 import { Screen } from "@/components/landing-v3/Screen";
 import { AgentPicture } from "@/components/landing-v3/AgentPicture";
 import { SERVICES } from "@/lib/services";
@@ -45,6 +46,7 @@ export default async function ServicePage({ params }: Props) {
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
+      <Lightbox />
       <main id="main">
         <div className="wrap">
           <header className="agenthead">
@@ -63,12 +65,12 @@ export default async function ServicePage({ params }: Props) {
           {SHOT[s.slug] ? (
             <section className="pad">
               <h2 className="mid center">What you see in MenCra</h2>
-              <div className="screens single"><Screen id={SHOT[s.slug]} alt={`${s.agent} in the MenCra dashboard`} /></div>
+              <div className="screens single"><Screen id={SHOT[s.slug]} sizes="(max-width: 900px) 94vw, 900px" alt={`${s.agent} in the MenCra dashboard`} /></div>
             </section>
           ) : (
             <section className="pad">
               <h2 className="mid center">What {s.agent} works on</h2>
-              <AgentPicture slug={s.slug} agent={s.agent} view="close" className="solo" />
+              <AgentPicture slug={s.slug} agent={s.agent} sizes="560px" className="solo" />
             </section>
           )}
 

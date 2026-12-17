@@ -4,6 +4,7 @@ import { AuthLink, usePlan } from "@/components/landing-v2/AuthLink";
 import { PLANS, planLines } from "@/lib/plans";
 import { TRIAL_DAYS, type PlanId } from "@/lib/plan-limits";
 import { SERVICES } from "@/lib/services";
+import { shotProps } from "./Screen";
 
 /** Fades each `.reveal` block in the first time it is scrolled to. */
 export function Reveal() {
@@ -41,7 +42,7 @@ export function Showcase() {
   }, []);
   useEffect(() => {
     if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => seen.current && setOn((n) => (n + 1) % SHOTS.length), 4000);
+    const t = setInterval(() => seen.current && !document.querySelector("dialog[open]") && setOn((n) => (n + 1) % SHOTS.length), 4000);
     return () => clearInterval(t);
   }, [held, on]);
   return (
@@ -56,12 +57,13 @@ export function Showcase() {
         <div className="screens" role="tabpanel">
           {SHOTS.map((x, i) => (
             <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
-              <source media="(max-width: 700px)" srcSet={`/shots/${x.id}-close.webp`} width={1000} height={833} />
-              <img src={`/shots/${x.id}-wide.webp`} width={1664} height={1040} alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
+              <a className="open" href={`/shots/${x.id}-2048.webp`} target="_blank" rel="noopener" title="Open full size" tabIndex={i === on ? 0 : -1}>
+                <img {...shotProps(x.id)} sizes="(max-width: 1100px) 94vw, 1040px" alt={`MenCra ${x.tab} screen. ${x.note}`} loading="lazy" decoding="async" />
+              </a>
             </picture>
           ))}
         </div>
-        <a className="zoom" href={`/shots/${SHOTS[on].id}-2048.webp`} target="_blank" rel="noopener">Open full size ↗</a>
+        <a className="zoom open" data-alt={`MenCra ${SHOTS[on].tab} screen`} href={`/shots/${SHOTS[on].id}-2048.webp`} target="_blank" rel="noopener">Open full size ↗</a>
       </div>
     </div>
   );

@@ -12,6 +12,7 @@ import { Nav } from "./Nav";
 import { TeamMap } from "./TeamMap";
 import { AgentPicture } from "./AgentPicture";
 import { Screen } from "./Screen";
+import { Lightbox } from "./Lightbox";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
 /** Dummy customer logos: the owner replaces these with real ones. */
@@ -41,6 +42,7 @@ export default function Landing() {
     <div className="v3">
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
       <Reveal />
+      <Lightbox />
       <Nav />
       <main id="main">
         <section className="hero">
@@ -93,7 +95,7 @@ export default function Landing() {
                   <a href="#pricing" className="btn white">See plans</a>
                 </div>
               </div>
-              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} agent={f.agent} view="close" className="shot" /></div>
+              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} agent={f.agent} sizes="(max-width: 900px) 90vw, 500px" className="shot" /></div>
             </section>
           ))}
         </div>
@@ -107,7 +109,7 @@ export default function Landing() {
                 <AuthLink guestHref="/signup" guestLabel="Audit my website" authedLabel="Go to dashboard" className="btn sm"><i>→</i></AuthLink>
               </div>
             </div>
-            <div className="picture framed"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /><Screen id="audit" view="close" className="shot" alt="Mr. Audit report in the MenCra dashboard" /></div>
+            <div className="picture framed"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /><Screen id="audit" sizes="(max-width: 900px) 90vw, 560px" className="shot" alt="Mr. Audit report in the MenCra dashboard" /></div>
           </div>
         </section>
 

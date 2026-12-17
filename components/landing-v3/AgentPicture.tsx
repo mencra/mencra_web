@@ -15,8 +15,8 @@ const SAMPLE: Record<string, { title: string; body: React.ReactNode }> = {
   "seo-check": { title: "SEO check", body: <><Row a="Title" b="good" tone="ok" /><Row a="Meta description" b="good" tone="ok" /><Row a="Headings" b="good" tone="ok" /><Row a="Internal links" b="add 1" tone="warn" /></> },
 };
 
-export function AgentPicture({ slug, agent, view, className = "" }: { slug: string; agent: string; view: "close" | "card"; className?: string }) {
-  if (SHOT[slug]) return <Screen id={SHOT[slug]} view={view} className={className} alt={`${agent} in the MenCra dashboard`} />;
+export function AgentPicture({ slug, agent, sizes, className = "" }: { slug: string; agent: string; sizes: string; className?: string }) {
+  if (SHOT[slug]) return <Screen id={SHOT[slug]} sizes={sizes} className={className} alt={`${agent} in the MenCra dashboard`} />;
   const s = SAMPLE[slug];
   if (!s) return null;
   return (
