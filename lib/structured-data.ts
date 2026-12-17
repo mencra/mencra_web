@@ -1,6 +1,7 @@
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { PLANS } from "@/lib/plans";
 import { HOME_FAQ } from "@/lib/faq";
+import { SERVICES } from "@/lib/services";
 
 /** schema.org JSON-LD for the home page: who we are (Organization), what the product is and what it costs (SoftwareApplication, with the REAL
  *  plan prices from lib/plans.ts), and the FAQ the page shows (FAQPage). Search engines use it for rich results. */
@@ -22,6 +23,7 @@ export function homeStructuredData() {
       url: SITE_URL,
       applicationCategory: "BusinessApplication",
       operatingSystem: "Web",
+      featureList: SERVICES.map((s) => `${s.name} (${s.agent}): ${s.summary}`),
       description: "An AI marketing team for small business: lead finding, WhatsApp and email messaging, keyword research, articles, publishing and website audits.",
       offers: Object.values(PLANS).map((p) => ({ "@type": "Offer", name: p.name, price: String(p.price), priceCurrency: "USD" })),
     },

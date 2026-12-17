@@ -82,11 +82,10 @@ body:has(.lv2){ background:#fbfaf7; }
 .lv2 .ls-serif{ font-family:"Newsreader",Georgia,"Times New Roman",serif; font-weight:500; letter-spacing:-.015em; }
 
 /* Dark marketing theme (home and service pages). Bebas Neue for headings, Archivo for text. */
-.lv2.mk{ --mk-accent:#8b6cff; --mk-muted:#a39e95; --mk-bg:#0b0b0c; --mk-card:#151517; --mk-ink:#f2eee6; --mk-line:rgba(255,255,255,.1); --mk-soft:rgba(255,255,255,.07); --mk-inset:rgba(0,0,0,.45); --mk-footer:#0a0a0b; background:var(--mk-bg); color:var(--mk-ink); font-family:"Archivo",system-ui,sans-serif; overflow-x:clip; }
-body:has(.lv2.mk){ background:#0b0b0c; }
-html[data-mk="light"] body:has(.lv2.mk){ background:#f7f4ee; }
-html[data-mk="light"] .lv2.mk{ --mk-accent:#6a4bea; --mk-muted:#5f5a52; --mk-bg:#f7f4ee; --mk-card:#ffffff; --mk-ink:#141416; --mk-line:rgba(20,20,22,.12); --mk-soft:rgba(20,20,22,.06); --mk-inset:rgba(20,20,22,.04); --mk-footer:#efebe2; }
-.lv2 .mk-day{ display:none; } html[data-mk="light"] .lv2 .mk-day{ display:inline-flex; } html[data-mk="light"] .lv2 .mk-night{ display:none; }
+.lv2.mk{ --mk-accent:#6a4bea; --mk-muted:#55555f; --mk-bg:#ffffff; --mk-card:#ffffff; --mk-ink:#111114; --mk-line:rgba(17,17,20,.12); --mk-soft:rgba(17,17,20,.05); --mk-inset:rgba(17,17,20,.035); --mk-footer:#f6f6f8; background:var(--mk-bg); color:var(--mk-ink); font-family:"Archivo",system-ui,sans-serif; overflow-x:clip; }
+body:has(.lv2.mk){ background:#fff; }
+html[data-mk="dark"] body:has(.lv2.mk){ background:#0b0b0c; }
+html[data-mk="dark"] .lv2.mk{ --mk-accent:#8b6cff; --mk-muted:#a39e95; --mk-bg:#0b0b0c; --mk-card:#151517; --mk-ink:#f2eee6; --mk-line:rgba(255,255,255,.1); --mk-soft:rgba(255,255,255,.07); --mk-inset:rgba(0,0,0,.45); --mk-footer:#0a0a0b; }
 .lv2 .mk-display{ font-family:"Bebas Neue","Oswald","Arial Narrow",Impact,sans-serif; font-weight:400; text-transform:uppercase; letter-spacing:0; }
 .lv2 .mk-h2{ font-family:"Bebas Neue","Arial Narrow",Impact,sans-serif; font-weight:400; text-transform:uppercase; font-size:83px; line-height:.88; letter-spacing:0; color:var(--mk-ink); }
 @media (max-width:1023px){ .lv2 .mk-h2{ font-size:60px; } }
@@ -102,3 +101,4 @@ html[data-mk="light"] .lv2.mk{ --mk-accent:#6a4bea; --mk-muted:#5f5a52; --mk-bg:
 .lv2 .mk-scroll{ scrollbar-width:none; } .lv2 .mk-scroll::-webkit-scrollbar{ display:none; }
 .lv2 .mk-rail{ display:flex; gap:10px; overflow-x:auto; scroll-snap-type:x mandatory; padding-inline:max(24px,calc((100% - 1178px)/2)); scroll-padding-inline:max(24px,calc((100% - 1178px)/2)); }
 .lv2 .mk-arrow{ display:grid; place-items:center; width:44px; height:44px; border-radius:999px; background:var(--mk-soft); color:var(--mk-ink); }
+.lv2 .mk-night{ display:none; } html[data-mk="dark"] .lv2 .mk-night{ display:inline-flex; } html[data-mk="dark"] .lv2 .mk-day{ display:none; }

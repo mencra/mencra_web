@@ -1,4 +1,4 @@
-/** The night / day choice for the marketing pages, kept in this browser. Night is the default. */
+/** The day / night choice for the marketing pages, kept in this browser. Day (white) is the default. */
 export const THEME_KEY = "mencra.theme";
-/** Runs before the page paints, so a visitor who chose day never sees a dark flash. */
-export const THEME_BOOT = `try{if(localStorage.getItem("${THEME_KEY}")==="light")document.documentElement.setAttribute("data-mk","light")}catch(e){}`;
+/** Runs before the page paints, so a visitor who chose night never sees a white flash. */
+export const THEME_BOOT = `try{if(localStorage.getItem("${THEME_KEY}")==="dark")document.documentElement.setAttribute("data-mk","dark")}catch(e){}`;

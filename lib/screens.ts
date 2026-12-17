@@ -2,8 +2,6 @@
  *  Cropped to the working panel so no account name or customer detail is shown. Keys are service slugs, plus "dashboard". */
 export type Screen = { src: string; width: number; height: number; alt: string };
 
-export const SCREENS: Record<string, Screen> = {
-  dashboard: { src: "/screens/dashboard.webp", width: 584, height: 626, alt: "MenCra dashboard showing the AI agents and their status" },
-  articles: { src: "/screens/articles.webp", width: 531, height: 430, alt: "Mr. Writer writing an article live in MenCra" },
-  "keyword-research": { src: "/screens/keyword-research.webp", width: 512, height: 374, alt: "Keyword opportunities found by Mr. Keyword" },
-};
+/** Empty for now: the owner will send sharp captures. Put the file in public/screens and list it here, for example
+ *  dashboard: { src: "/screens/dashboard.webp", width: 1920, height: 1080, alt: "MenCra dashboard" }. */
+export const SCREENS: Record<string, Screen> = {};

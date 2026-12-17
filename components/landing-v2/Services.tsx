@@ -1,62 +1,99 @@
 "use client";
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
-import { ArrowRight, ChevronLeft, ChevronRight, Users, PenLine, MessageCircle, Mail, Gauge, SearchCheck, CalendarCheck, ClipboardList } from "lucide-react";
+import { useEffect, useRef } from "react";
+import { ArrowRight, ChevronLeft, ChevronRight, Users, PenLine, MessageCircle, Mail, Gauge, SearchCheck, CalendarCheck, ClipboardList, Brain } from "lucide-react";
+import { PRICE_USD, TRIAL_DAYS } from "@/lib/plan-limits";
 import { SERVICES } from "@/lib/services";
 import { AGENT_ART } from "./agentIcons";
 import { AuthLink } from "./AuthLink";
 
-/** The wide "one team" banner, the team carousel and the "every day" comparison. */
-const JOBS = ["lead researcher.", "content writer.", "follow-up reminder.", "email sender.", "website checker."];
+/** What gets automated (a diagram), the team carousel and the "every day" comparison. */
+const FLOW: { icon: typeof Users; who: string; title: string; auto: string; when: string; tint: string }[] = [
+  { icon: Brain, who: "Mr. Brain", title: "Learns your business", auto: "Reads your website, services, customers and tone", when: "Once, then you correct it", tint: "#2563eb" },
+  { icon: Users, who: "Mr. Leads and Mr. Keyword", title: "Finds opportunities", auto: "New businesses to contact and search topics to write about", when: "On your schedule", tint: "#ea580c" },
+  { icon: MessageCircle, who: "Mr. WhatsApp and Mr. Email", title: "Starts conversations", auto: "First messages to new leads", when: "Inside your sending hours", tint: "#16a34a" },
+  { icon: CalendarCheck, who: "Mr. WhatsApp", title: "Replies and books calls", auto: "Answers, follows up and books a Google Meet", when: "Any time, day or night", tint: "#0891b2" },
+  { icon: PenLine, who: "Mr. Writer, Mr. SEO and Mr. Image", title: "Prepares content", auto: "Writes and checks articles for your approval", when: "On your schedule", tint: "#7c3aed" },
+  { icon: ClipboardList, who: "Mr. Audit and the team", title: "Checks and reports", auto: "Website problems and a summary of the day", when: "Scheduled, and every evening", tint: "#9333ea" },
+];
 
-function Banner() {
-  const [i, setI] = useState(0);
-  useEffect(() => {
-    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
-    const t = setInterval(() => setI((x) => (x + 1) % JOBS.length), 2200);
-    return () => clearInterval(t);
-  }, []);
+function Flow() {
   return (
-    <section className="relative flex min-h-[440px] flex-col justify-between overflow-hidden border-y border-[var(--mk-line)] py-12 max-md:min-h-[340px]">
-      <video src="/video/team.mp4" poster="/video/team.jpg" autoPlay muted loop playsInline aria-hidden className="absolute inset-0 h-full w-full object-cover opacity-40 motion-reduce:hidden" />
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(90deg,#0b0b0c_10%,rgba(11,11,12,0.55)_60%,#0b0b0c_100%)]" />
-      <div className="mk-wrap relative w-full">
-        <p className="text-[18px] text-[var(--mk-ink)]">You want to grow your business, but today you&apos;re also the</p>
-        <p className="mk-display lv-fade mt-1 text-[64px] leading-none text-[var(--mk-accent)] max-md:text-[42px]" key={i}>{JOBS[i]}</p>
+    <section id="what" aria-labelledby="what-h" className="mk-sec scroll-mt-[76px] border-t border-[var(--mk-line)]">
+      <div className="mk-wrap">
+        <div className="mx-auto max-w-[760px] text-center">
+          <h2 id="what-h" className="mk-h2">What is <span className="text-[var(--mk-accent)]">MenCra?</span></h2>
+          <p className="mt-4 text-[18px] leading-[1.55] text-[var(--mk-muted)]">MenCra is an AI marketing team for small businesses. It finds businesses that could become customers, messages them on WhatsApp and email, answers their replies, books meetings, writes search-focused articles for the business website and audits the website. The owner receives a daily summary and approves articles before they are published.</p>
+          <p className="mt-3 text-[15px] leading-[1.55] text-[var(--mk-muted)]">Made for consultants and agencies, clinics and training centres, local service businesses, suppliers and wholesalers. Pro costs ${PRICE_USD.starter} a month and Max ${PRICE_USD.growth} a month, with a {TRIAL_DAYS}-day free trial.</p>
+          <h3 className="mk-display mt-12 text-[38px] leading-none">What runs by itself</h3>
+        </div>
+        <ol className="mt-12 grid gap-x-10 gap-y-10 md:grid-cols-2 lg:grid-cols-3">
+          {FLOW.map((f, i) => (
+            <li key={f.title} className="mk-card relative p-6">
+              {i < FLOW.length - 1 && (
+                <svg aria-hidden viewBox="0 0 40 16" className={`absolute -right-10 top-1/2 h-4 w-10 -translate-y-1/2 text-[var(--mk-accent)] max-lg:hidden ${i % 3 === 2 ? "hidden" : ""}`}><path d="M4 8h28M26 3l7 5-7 5" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+              )}
+              <div className="flex items-center justify-between">
+                <span className="grid h-14 w-14 place-items-center rounded-2xl" style={{ background: `${f.tint}1a`, color: f.tint }}><f.icon size={28} strokeWidth={1.7} aria-hidden /></span>
+                <span className="mk-display text-[40px] leading-none text-[var(--mk-muted)] opacity-40">{i + 1}</span>
+              </div>
+              <h3 className="mt-5 text-[19px] font-bold">{f.title}</h3>
+              <p className="mt-1 text-[13px] font-semibold" style={{ color: f.tint }}>{f.who}</p>
+              <p className="mt-2 text-[15px] leading-[1.55] text-[var(--mk-muted)]">{f.auto}</p>
+              <p className="mt-4 inline-flex rounded-full bg-[var(--mk-soft)] px-3 py-1 text-[12.5px] font-semibold">{f.when}</p>
+            </li>
+          ))}
+        </ol>
       </div>
-      <p className="mk-wrap mk-display relative w-full text-right text-[102px] leading-[0.9] max-md:text-[56px]">Hand it <span className="text-[var(--mk-accent)]">over.</span></p>
     </section>
   );
 }
 
 function Team() {
   const rail = useRef<HTMLUListElement>(null);
-  const move = (d: number) => rail.current?.scrollBy({ left: d * 700, behavior: "smooth" });
+  const held = useRef(false);
+  const move = (d: number) => {
+    const el = rail.current;
+    if (!el) return;
+    const end = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    if (d > 0 && end) el.scrollTo({ left: 0, behavior: "smooth" });
+    else el.scrollBy({ left: d * 290, behavior: "smooth" });
+  };
+  // Slides one card every few seconds; stops while the pointer or keyboard is on it, and for people who asked for less motion.
+  useEffect(() => {
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => { if (!held.current) move(1); }, 2800);
+    return () => clearInterval(t);
+  }, []);
+  const hold = (v: boolean) => () => { held.current = v; };
   return (
-    <section id="features" aria-labelledby="team-h" className="mk-sec scroll-mt-[76px]">
+    <section id="features" aria-labelledby="team-h" className="mk-sec scroll-mt-[76px] border-t border-[var(--mk-line)]">
       <div className="mk-wrap flex flex-wrap items-end justify-between gap-4">
-        <h2 id="team-h" className="mk-h2">Meet your new AI team</h2>
-        <div className="flex flex-wrap items-center gap-3">
-          <p className="text-[18px] text-[var(--mk-muted)] max-md:text-[16px]">Leads, messages, articles and website checks</p>
+        <div>
+          <h2 id="team-h" className="mk-h2">Meet your new AI team</h2>
+          <p className="mt-3 text-[17px] text-[var(--mk-muted)]">Nine AI agents. Each one has a clear job.</p>
+        </div>
+        <div className="flex gap-3">
           <button type="button" onClick={() => move(-1)} aria-label="Previous agents" className="mk-arrow"><ChevronLeft size={20} /></button>
           <button type="button" onClick={() => move(1)} aria-label="Next agents" className="mk-arrow"><ChevronRight size={20} /></button>
         </div>
       </div>
-      <ul ref={rail} className="mk-rail mk-scroll mt-8">
+      <ul ref={rail} onMouseEnter={hold(true)} onMouseLeave={hold(false)} onFocus={hold(true)} onBlur={hold(false)} onTouchStart={hold(true)} className="mk-rail mk-scroll mt-8">
         {SERVICES.map((s) => {
-          const { tint } = AGENT_ART[s.slug];
+          const { tint, does } = AGENT_ART[s.slug];
           return (
-            <li key={s.slug} id={s.slug} className="w-[340px] shrink-0 snap-start scroll-mt-[96px] max-[480px]:w-[280px]">
-              <Link href={`/services/${s.slug}`} className="group relative flex h-[510px] flex-col justify-end overflow-hidden rounded-[10px] border border-[var(--mk-line)] bg-[#151517] p-6 !text-[#f2eee6] max-[480px]:h-[480px]">
-                <img src={`/agents/${s.slug}.svg`} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full origin-top scale-[1.12] object-cover object-top transition-opacity duration-300 group-hover:opacity-0 group-focus-visible:opacity-0" />
-                <img src={`/agents/${s.slug}-c.svg`} alt="" aria-hidden loading="lazy" className="absolute inset-0 h-full w-full origin-top scale-[1.12] object-cover object-top opacity-0 transition-opacity duration-300 group-hover:opacity-100 group-focus-visible:opacity-100" />
-                <span aria-hidden className="absolute inset-x-0 bottom-0 h-[60%] bg-[linear-gradient(180deg,transparent,#0b0b0c_75%)]" />
-                <span className="relative">
-                  <span className="mk-display block text-[44px] leading-none">{s.agent}</span>
-                  <span className="mt-1 block text-[14px] font-semibold" style={{ color: tint }}>{s.name}</span>
-                  <span className="grid grid-rows-[0fr] transition-[grid-template-rows] duration-300 group-hover:grid-rows-[1fr] group-focus-visible:grid-rows-[1fr] [@media(hover:none)]:grid-rows-[1fr]">
-                    <span className="overflow-hidden"><span className="block pt-3 text-[14.5px] leading-[1.5] text-[#c9c4bb]">{s.summary}</span><span className="inline-flex items-center gap-1.5 pt-3 text-[14px] font-semibold">Learn more<ArrowRight size={15} aria-hidden /></span></span>
+            <li key={s.slug} id={s.slug} className="w-[280px] shrink-0 snap-start scroll-mt-[96px]">
+              <Link href={`/services/${s.slug}`} className="mk-card flex h-full flex-col overflow-hidden !rounded-[14px] transition-transform hover:-translate-y-1">
+                <span className="block h-[190px] overflow-hidden" style={{ background: `${tint}14` }}>
+                  <img src={`/agents/${s.slug}-c.svg`} alt={`${s.agent}, ${s.name}`} loading="lazy" className="h-[250px] w-full object-contain object-top" />
+                </span>
+                <span className="flex grow flex-col p-5">
+                  <span className="mk-display block text-[30px] leading-none">{s.agent}</span>
+                  <span className="mt-1 block text-[13.5px] font-bold" style={{ color: tint }}>{s.name}</span>
+                  <span className="mt-3 block grow">
+                    {does.map(([Icon, text]) => <span key={text} className="mt-2.5 flex gap-2.5 text-[13.5px] leading-[1.45] text-[var(--mk-muted)]"><Icon size={16} className="mt-[2px] shrink-0" style={{ color: tint }} aria-hidden />{text}</span>)}
                   </span>
+                  <span className="mt-4 inline-flex items-center gap-1.5 text-[14px] font-semibold">Learn more<ArrowRight size={15} aria-hidden /></span>
                 </span>
               </Link>
             </li>
@@ -100,5 +137,5 @@ function EveryDay() {
 }
 
 export function Services() {
-  return (<><Banner /><Team /><EveryDay /></>);
+  return (<><Flow /><Team /><EveryDay /></>);
 }

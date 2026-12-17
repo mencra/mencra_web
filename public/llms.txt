@@ -1,18 +1,29 @@
 # MenCra
 
-> AI marketing team for small business: lead finding, WhatsApp and email messaging,
-> SEO articles, publishing and website audits.
+> MenCra is an AI marketing team for small businesses. It finds businesses that could become customers, messages them on WhatsApp and email,
+> answers their replies, books meetings, writes search-focused articles for the business website and audits the website.
+> The owner receives a daily summary and approves articles before they are published. Website: https://mencra.com
 
-## Services
-- Lead finding: https://mencra.com/services/lead-finding
-- WhatsApp messaging and meetings: https://mencra.com/services/whatsapp
-- Email messaging: https://mencra.com/services/email
-- Learns your business: https://mencra.com/services/business-learning
-- Keyword research: https://mencra.com/services/keyword-research
-- Articles and publishing: https://mencra.com/services/articles
-- SEO check: https://mencra.com/services/seo-check
-- Images, web stories and social drafts: https://mencra.com/services/images-and-social
-- Website audit: https://mencra.com/services/website-audit
+## The team
+- [Mr. Brain: Learns your business](https://mencra.com/services/business-learning): It reads up to 300 pages and learns what you sell, who you sell to and how you speak. This is your Site Brain, and the whole team works from it.
+- [Mr. Keyword: Keyword research](https://mencra.com/services/keyword-research): Keyword research and topic ideas for your business, based on your site and what you have already published.
+- [Mr. Leads: Lead finding](https://mencra.com/services/lead-finding): Describe your ideal customer. It searches public business information, such as maps and business listings, and adds matching businesses to your list on your schedule.
+- [Mr. WhatsApp: WhatsApp messaging and meetings](https://mencra.com/services/whatsapp): Link your number by scanning a QR code. It sends the first message, answers replies in the customer's language at any hour, follows up and books calls.
+- [Mr. Email: Email messaging](https://mencra.com/services/email): Connect Gmail and emails go from your own address, with templates, follow-ups, group emails and one inbox for replies.
+- [Mr. Writer: Articles and publishing](https://mencra.com/services/articles): It researches a topic, writes the article in your tone, runs a quality check and, after your approval, publishes it to your website.
+- [Mr. SEO: SEO check](https://mencra.com/services/seo-check): More than 20 on-page SEO checks on a draft, with a score. It runs when you order an article in the chat or ask for an SEO check.
+- [Mr. Image: Images, web stories and social drafts](https://mencra.com/services/images-and-social): Article pictures, a Google Web Story for you to review and draft posts for Facebook, Instagram, LinkedIn and X. It runs with articles you order in the chat.
+- [Mr. Audit: Website audit](https://mencra.com/services/website-audit): It reads up to 200 pages, then opens up to 10 of them with Google's Chrome DevTools and Lighthouse, and lists each problem with how to fix it.
 
 ## Plans
-7-day free trial. Pro $5 a month. Max $15 a month.
+- 7-day free trial with everything in Pro, no card.
+- Pro, $5 a month. Per day: 100 new leads, first WhatsApp messages 5, first emails 5, articles 5, website audits 1, keyword research runs 5.
+- Max, $15 a month. Per day: 500 new leads, first WhatsApp messages 20, first emails 30, articles 15, website audits 3, keyword research runs 20.
+- Replies and follow-ups do not count in the daily first-message limits.
+
+## Good to know
+- Automatic messaging stays off until the owner switches it on.
+- Articles wait for approval unless auto-publishing is enabled.
+- MenCra does not post to social media; it prepares drafts.
+- MenCra does not guarantee sales or search rankings.
+- Card payment on the website is not available yet; upgrade by writing to support@mencra.com.

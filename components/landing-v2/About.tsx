@@ -1,4 +1,4 @@
-import { Check, Plus, ShieldCheck, Hand, ClipboardCheck, Trash2, CalendarClock, BellRing } from "lucide-react";
+import { Image as ImageIcon, Check, Plus, ShieldCheck, Hand, ClipboardCheck, Trash2, CalendarClock, BellRing } from "lucide-react";
 import { SCREENS } from "@/lib/screens";
 import { AGENT_ART } from "./agentIcons";
 import { AuthLink } from "./AuthLink";
@@ -32,9 +32,15 @@ const Line = ({ a, b, tag }: { a: string; b: string; tag: string }) => (
   </div>
 );
 const Example = () => <p className="text-right text-[11.5px] text-[var(--mk-muted)]">Example</p>;
+/** A picture area. It shows the screenshot listed in lib/screens.ts, or stays an empty frame until there is a sharp one. */
 const Shot = ({ id, className = "" }: { id: string; className?: string }) => {
   const s = SCREENS[id];
-  return <img src={s.src} width={s.width} height={s.height} alt={s.alt} loading="lazy" className={`block h-auto w-full rounded-[10px] ${className}`} />;
+  if (s) return <img src={s.src} width={s.width} height={s.height} alt={s.alt} loading="lazy" className={`block h-auto w-full rounded-[10px] ${className}`} />;
+  return (
+    <div data-image-slot={id} className={`grid aspect-video w-full place-items-center rounded-[14px] border border-dashed border-[var(--mk-line)] bg-[var(--mk-soft)] text-[var(--mk-muted)] ${className}`}>
+      <ImageIcon size={34} strokeWidth={1.4} aria-hidden />
+    </div>
+  );
 };
 
 const SCHEDULE = [
@@ -101,9 +107,7 @@ export function About() {
         <div className="mk-wrap text-center">
           <h2 className="mk-h2">Watch your AI team work</h2>
           <p className="mx-auto mt-4 max-w-[560px] text-[18px] leading-[1.55] text-[var(--mk-muted)]">One dashboard shows every agent, what it is doing and what is waiting for you.</p>
-          <div className="mx-auto mt-9 max-w-[960px] overflow-hidden rounded-[20px] border border-[var(--mk-line)] bg-[var(--mk-card)]">
-            <video src="/video/team.mp4" poster="/video/team.jpg" controls muted loop playsInline preload="none" aria-label="A short look at the MenCra dashboard" className="block aspect-video w-full" />
-          </div>
+          <div className="mx-auto mt-9 max-w-[960px]"><Shot id="dashboard" /></div>
         </div>
       </section>
 

@@ -27,14 +27,14 @@ export function Nav() {
             </nav>
             <div className="ml-auto flex items-center gap-2 lg:ml-0">
               <ThemeToggle />
-              <AuthLink guestHref="/login" guestLabel="Log in" authedLabel={null} className="inline-flex h-11 items-center whitespace-nowrap px-3 text-[15px] font-semibold text-[var(--mk-ink)] hover:text-[var(--mk-ink)] max-[380px]:px-1 max-[380px]:text-[13px]" />
+              <AuthLink guestHref="/login" guestLabel="Log in" authedLabel={null} className="inline-flex max-[480px]:hidden h-11 items-center whitespace-nowrap px-3 text-[15px] font-semibold text-[var(--mk-ink)] hover:text-[var(--mk-ink)] max-[380px]:px-1 max-[380px]:text-[13px]" />
               <AuthLink guestHref="/signup" guestLabel="Get started" authedLabel="Dashboard" className="inline-flex h-11 items-center whitespace-nowrap rounded-[8px] bg-[var(--mk-soft)] px-5 text-[15px] font-semibold text-[var(--mk-ink)] hover:brightness-95 max-[420px]:px-3 max-[420px]:text-[13px]" />
               <button type="button" aria-label="Open menu" aria-expanded={open} onClick={() => setOpen(o => !o)}
                 className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-[var(--mk-line)] max-[420px]:h-10 max-[420px]:w-10 max-[340px]:h-9 max-[340px]:w-9 lg:hidden">
                 <span className="relative block h-[14px] w-[18px]">
-                  <span className="absolute left-0 block h-[2px] w-full rounded bg-[#f2eee6] transition-transform duration-200" style={{ top: open ? 6 : 0, transform: open ? "rotate(45deg)" : "none" }} />
-                  <span className="absolute left-0 top-[6px] block h-[2px] w-full rounded bg-[#f2eee6] transition-opacity duration-200" style={{ opacity: open ? 0 : 1 }} />
-                  <span className="absolute left-0 block h-[2px] w-full rounded bg-[#f2eee6] transition-transform duration-200" style={{ top: open ? 6 : 12, transform: open ? "rotate(-45deg)" : "none" }} />
+                  <span className="absolute left-0 block h-[2px] w-full rounded bg-[var(--mk-ink)] transition-transform duration-200" style={{ top: open ? 6 : 0, transform: open ? "rotate(45deg)" : "none" }} />
+                  <span className="absolute left-0 top-[6px] block h-[2px] w-full rounded bg-[var(--mk-ink)] transition-opacity duration-200" style={{ opacity: open ? 0 : 1 }} />
+                  <span className="absolute left-0 block h-[2px] w-full rounded bg-[var(--mk-ink)] transition-transform duration-200" style={{ top: open ? 6 : 12, transform: open ? "rotate(-45deg)" : "none" }} />
                 </span>
               </button>
             </div>
@@ -45,6 +45,7 @@ export function Nav() {
           {LINKS.map(l => (
             <a key={l.href} href={l.href} onClick={() => setOpen(false)} className="flex min-h-[48px] items-center border-b border-[var(--mk-line)] text-[16px] font-medium text-[var(--mk-ink)] last:border-b-0">{l.label}</a>
           ))}
+          <AuthLink guestHref="/login" guestLabel="Log in" authedLabel={null} className="flex min-h-[48px] items-center text-[16px] font-medium text-[var(--mk-ink)] min-[481px]:hidden" />
         </nav>
       </header>
       <div className="hidden h-[68px] lg:block" aria-hidden="true" />
