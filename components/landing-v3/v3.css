@@ -109,13 +109,6 @@
 .v3 .split .picture{margin:0;height:420px}
 
 /* team slider */
-.v3 .slider{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:40px max(25px,calc(50% - 330px)) 8px}
-.v3 .member{flex:none;width:min(660px,82vw);height:400px;scroll-snap-align:center;border-radius:32px;display:grid;grid-template-columns:1fr 1fr;align-items:center;overflow:hidden}
-.v3 .member img{width:100%;height:100%;min-height:0;object-fit:contain;padding:24px;box-sizing:border-box;transition:transform .4s var(--glide)}
-.v3 .member:hover img{transform:scale(1.05) rotate(-1deg)}
-.v3 .member div{padding:32px}
-.v3 .member h3{font-size:32px;font-weight:600;letter-spacing:-1px}
-.v3 .member p{font-size:16px;margin:8px 0 18px}
 .v3 .arrows{display:flex;gap:10px;justify-content:center;margin-top:20px}
 .v3 .arrows button{width:48px;height:48px;border-radius:14px;border:0;background:var(--cream);font-size:20px;color:#000;cursor:pointer;transition:scale .3s var(--hop)}
 .v3 .arrows button:hover{scale:1.08}
@@ -178,8 +171,6 @@
   .v3 .split{padding:28px 20px;border-radius:32px}
   .v3 .split .top,.v3 .bento,.v3 .plans{grid-template-columns:1fr}
   .v3 .box.span2{grid-column:auto}
-  .v3 .member{grid-template-columns:1fr;grid-template-rows:200px 1fr;height:470px}
-  .v3 .member div{padding:24px}
   .v3 .cols{grid-template-columns:1fr 1fr}
   .v3 footer{padding:32px 20px}
 }
@@ -216,3 +207,22 @@
 
 /* keeps a child margin from opening a strip of the dark page behind the top bar */
 .v3{display:flow-root;min-height:100vh}
+
+/* the footer on its own, inside an older page */
+.v3.v3-foot{min-height:0;width:100%}
+
+/* team: two whole cards in the middle, one on a phone */
+.v3 .team{max-width:980px;margin-top:32px}
+.v3 .slider{display:flex;gap:16px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;padding:0}
+.v3 .slider::-webkit-scrollbar{display:none}
+.v3 .member{flex:0 0 calc(50% - 8px);min-width:0;box-sizing:border-box;scroll-snap-align:start;border-radius:32px;display:flex;flex-direction:column;align-items:center;text-align:center;padding:24px 28px 28px}
+.v3 .member img{width:150px;height:150px;object-fit:contain;transition:transform .4s var(--glide)}
+.v3 .member:hover img{transform:scale(1.06) rotate(-2deg)}
+.v3 .member h3{font-size:28px;font-weight:600;letter-spacing:-.8px;margin-top:10px}
+.v3 .member p{font-size:15px;line-height:22px;margin:8px 0 18px}
+.v3 .member .btn{margin-top:auto}
+@media (max-width:760px){.v3 .member{flex-basis:100%}}
+
+/* heading, both cards and the buttons fit on one laptop screen */
+.v3 #team{scroll-margin-top:30px;padding-block:40px}
+@media (max-height:760px){.v3 .team{margin-top:20px}.v3 .member{padding:16px 24px 20px}.v3 .member img{width:120px;height:120px}.v3 .member p{margin:6px 0 12px}.v3 .arrows{margin-top:12px}}

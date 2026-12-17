@@ -51,19 +51,35 @@ export function Showcase() {
 const TINTS = ["#eef7ff", "#fff3ed", "#fbffe0", "#fff0f9", "#f4f3f0"];
 export function Team() {
   const row = useRef<HTMLDivElement>(null);
-  const move = (dir: number) => { const el = row.current; if (el?.firstElementChild) el.scrollBy({ left: dir * (el.firstElementChild.clientWidth + 16), behavior: "smooth" }); };
+  const [held, setHeld] = useState(false);
+  /** One card forward or back, going round at either end, so there are always whole cards on screen. */
+  const move = (dir: number) => {
+    const el = row.current, card = el?.firstElementChild as HTMLElement | null;
+    if (!el || !card) return;
+    const step = card.offsetWidth + 16, end = el.scrollWidth - el.clientWidth;
+    const next = dir > 0 && el.scrollLeft >= end - 4 ? 0 : dir < 0 && el.scrollLeft <= 4 ? end : (Math.round(el.scrollLeft / step) + dir) * step;
+    el.scrollTo({ left: next, behavior: "smooth" });
+  };
+  // Changes by itself; waits while the visitor points at it or uses it, and stays still for people who turn animations off.
+  useEffect(() => {
+    if (held || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const t = setInterval(() => move(1), 3500);
+    return () => clearInterval(t);
+  }, [held]);
   return (
-    <>
+    <div className="team wrap" onMouseEnter={() => setHeld(true)} onMouseLeave={() => setHeld(false)} onFocus={() => setHeld(true)} onBlur={() => setHeld(false)} onTouchStart={() => setHeld(true)}>
       <div className="slider" ref={row}>
         {SERVICES.map((s, i) => (
           <article key={s.slug} className="member" style={{ background: TINTS[i % TINTS.length] }}>
             <img src={`/agents/${s.slug}-c.svg`} alt="" loading="lazy" />
-            <div><h3>{s.agent}</h3><p><b>{s.name}.</b> {s.summary}</p><a className="btn sm" href={`/services/${s.slug}`}>See what it does <i>→</i></a></div>
+            <h3>{s.agent}</h3>
+            <p><b>{s.name}.</b> {s.summary}</p>
+            <a className="btn sm" href={`/services/${s.slug}`}>See what it does <i>→</i></a>
           </article>
         ))}
       </div>
       <div className="arrows"><button type="button" aria-label="Previous" onClick={() => move(-1)}>←</button><button type="button" aria-label="Next" onClick={() => move(1)}>→</button></div>
-    </>
+    </div>
   );
 }
 
