@@ -83,9 +83,9 @@ export function Showcase() {
             {/* All screens sit on top of each other, so they are already loaded when their turn comes. */}
             <div className="screens" role="tabpanel">
               {TABS.map((x, i) => (
-                <picture key={x.id} className={i === on ? "on" : undefined} aria-hidden={i !== on}>
+                <picture key={x.id} className={i === on ? "on" : Math.abs(i - on) > 1 ? "far" : undefined} aria-hidden={i !== on}>
                   <a className="open" href={shotUrl(x.id, 2048)} target="_blank" rel="noopener" title="Open full size" tabIndex={i === on ? 0 : -1}>
-                    <img {...shotProps(x.id)} sizes="(max-width: 1100px) 94vw, 1040px" loading="lazy" decoding="async" />
+                    <img {...shotProps(x.id)} sizes="(max-width: 900px) 94vw, 660px" loading="lazy" decoding="async" />
                   </a>
                 </picture>
               ))}

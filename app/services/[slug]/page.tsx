@@ -115,7 +115,7 @@ export default async function ServicePage({ params }: Props) {
             <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
             <Link href="/contact" className="btn line">Talk to us <i>→</i></Link>
           </div>
-          <img className="pit" src="/art/pit.webp" alt="" loading="lazy" />
+          <img className="pit" src="/art/pit.webp" srcSet="/art/pit-1100.webp 1100w, /art/pit.webp 2048w" sizes="100vw" alt="" loading="lazy" />
         </section>
       </main>
       <Footer />

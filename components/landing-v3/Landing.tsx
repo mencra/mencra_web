@@ -67,7 +67,7 @@ export default function Landing() {
       <Nav />
       <main id="main">
         <section className="hero">
-          <div className="scene"><img src="/art/hero.webp" alt="" width={2048} height={1000} fetchPriority="high" /></div>
+          <div className="scene"><img src="/art/hero.webp" srcSet="/art/hero-1100.webp 1100w, /art/hero.webp 2048w" sizes="100vw" alt="" width={2048} height={1000} fetchPriority="high" /></div>
           <div className="fade" />
           <div className="wrap herogrid">
             <h1>Your AI marketing team, day and night</h1>
@@ -174,7 +174,7 @@ export default function Landing() {
             <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
             <Link href="/contact" className="btn line">Talk to us <i>→</i></Link>
           </div>
-          <img className="pit" src="/art/pit.webp" alt="" width={2048} height={860} loading="lazy" />
+          <img className="pit" src="/art/pit.webp" srcSet="/art/pit-1100.webp 1100w, /art/pit.webp 2048w" sizes="100vw" alt="" width={2048} height={860} loading="lazy" />
         </section>
       </main>
       <Footer />

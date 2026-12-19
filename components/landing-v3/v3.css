@@ -447,3 +447,4 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .person .more{display:flex;justify-content:center;gap:8px;text-decoration:none;border:1.5px solid var(--c);border-radius:12px;padding:10px 14px;transition:background-color .25s ease,color .25s ease}
 .v3 .person .more i{font-style:normal}
 .v3 .person .more:hover,.v3 .person .more:focus-visible{background:var(--c);color:#fff}
+.v3 #product .screens picture.far{display:none}

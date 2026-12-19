@@ -42,6 +42,8 @@ const nextConfig = {
       "object-src 'none'",
     ].join("; ");
     return [
+      // Pictures: kept by the browser for a week, then refreshed in the background. Without this they are asked for again on every visit.
+      ...["shots", "art", "agents", "brand"].map((dir) => ({ source: `/${dir}/:file*`, headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] })),
       {
         source: "/:path*",
         headers: [

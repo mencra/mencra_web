@@ -93,7 +93,7 @@ export default function AboutPage() {
             <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
             <Link href="/pricing" className="btn line">See plans <i>→</i></Link>
           </div>
-          <img className="pit" src="/art/pit.webp" alt="" width={2048} height={860} loading="lazy" />
+          <img className="pit" src="/art/pit.webp" srcSet="/art/pit-1100.webp 1100w, /art/pit.webp 2048w" sizes="100vw" alt="" width={2048} height={860} loading="lazy" />
         </section>
       </main>
       <Footer />
