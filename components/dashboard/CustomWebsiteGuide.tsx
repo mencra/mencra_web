@@ -62,7 +62,7 @@ export default function CustomWebsiteGuide() {
 
       <section className="cw-box">
         <h2>Set it up</h2>
-        <SiteConnect platform="custom" onConnected={() => setConnected(true)} />
+        <SiteConnect platform="custom" connected={connected} onConnected={() => setConnected(true)} />
       </section>
 
       <section className="cw-box">
@@ -92,9 +92,6 @@ const CSS = `
 .cw a{color:#4f46e5}
 .cw .sc input{background:#fff;color:#111118;border-color:#d5d5df}
 .cw .sc input::placeholder{color:#9a9aa8}
-.cw .sc-tabs button{color:#111118;border-color:#d5d5df}
-.cw .sc-tabs button[aria-pressed="true"]{border-color:#6a5af0;background:#efedff}
-.cw .sc-code,.cw .sc-code pre,.cw .sc-code code{color:#e8e8f4}
 .cw h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:10px 0 6px;line-height:1.2}
 .cw h2{font-size:17px;font-weight:700;margin:0 0 12px}
 .cw p{font-size:13.5px;line-height:1.6;opacity:.75;margin:0}
@@ -108,8 +105,6 @@ const CSS = `
 .cw-three b{display:block;font-size:14.5px;margin-bottom:4px}
 .cw-list{list-style:disc;padding-left:18px;font-size:13.5px;line-height:1.8;opacity:.8}
 .cw code{font-size:12px;background:rgba(128,128,160,.16);border-radius:6px;padding:2px 6px;word-break:break-word}
-.cw .sc-code code,.cw .sc-code pre{background:transparent;padding-left:0;padding-right:0}
-.cw .sc-code pre{max-height:360px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
 .cw-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid rgba(128,128,160,.2);margin-top:12px;font-size:13px}
 .cw-row code{justify-self:start}
 .cw-row span{grid-column:2;opacity:.75}
