@@ -4,8 +4,8 @@ import { getCurrentTenantId } from "@/lib/supabase/tenant";
 import { enqueueAgentJob } from "@/lib/agent-jobs";
 
 /** What is set up in this workspace, for the notice on the dashboard.
- *  POST starts the first round of work once the team has understood the website: the site audit and the lead search,
- *  each only if it has never run. Nothing here sends a message to anybody or publishes anything. */
+ *  POST starts the first round of work once the team has understood the website: the lead search,
+ *  only if it has never run. Nothing here sends a message to anybody or publishes anything. */
 export const dynamic = "force-dynamic";
 
 async function state() {
@@ -34,7 +34,8 @@ export async function POST() {
   if (!s) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
   if (s.unknown || !s.website || !s.understood) return NextResponse.json({ ok: true, started: [] });
   const started: string[] = [];
-  for (const [type, label] of [["audit", "First website audit"], ["leads", "First lead search"]] as const) {
+  // The first audit is queued by Mr. Brain itself (agent-server/src/agents/analyst.ts).
+  for (const [type, label] of [["leads", "First lead search"]] as const) {
     const { count, error } = await s.supabase.from("jobs_log").select("id", { count: "exact", head: true }).eq("tenant_id", s.tenantId).eq("agent", type);
     if (error || count) continue;
     if ((await enqueueAgentJob(type, s.tenantId, { taskLabel: label })).ok) started.push(type);

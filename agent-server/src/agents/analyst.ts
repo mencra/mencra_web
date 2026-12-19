@@ -1,3 +1,4 @@
+import { enqueue } from "../queues.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { supabase } from "../supabase.js";
@@ -753,6 +754,14 @@ export class AnalystAgent extends Agent {
     // The freshness card of §25.9 ("3 new service pages found, 1 gone -- update the profile?")
     // is this list. Computed here, while both versions are in hand.
     const changes = previous ? diffProfiles(previous.profile, profile) : [];
+
+    // The first audit follows the first understanding of the site, without anybody having to ask.
+    try {
+      const { count, error } = await supabase.from("jobs_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("agent", "audit");
+      if (!error && !count) await enqueue("audit", { tenantId, taskLabel: "First website audit" });
+    } catch (e: any) {
+      console.error("[analyst] could not queue the first audit:", e?.message);
+    }
 
     return {
       built: true,

@@ -123,15 +123,13 @@ export class CrawlerAgent extends Agent {
       else if (gone?.length) console.log(`[crawler] pruned ${gone.length} page(s) this crawl no longer finds`);
     }
 
+    // Thrown, so the run shows as failed: a green tick over nothing read sends people looking in the wrong place.
     if (!pagesCrawled) {
-      return {
-        pagesCrawled: 0,
-        urlsFound: urls.length,
-        reason: failures.length
+      throw new Error(
+        failures.length
           ? `Found ${urls.length} page(s) but could not index any. First error: ${failures[0].error}`
           : `Found ${urls.length} page(s) but none could be read.`,
-        failures,
-      };
+      );
     }
 
     ctx.onProgress({ phase: "summarising", done: pagesCrawled, total: urls.length, label: "Working out what this business does…" });

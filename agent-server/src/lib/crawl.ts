@@ -1,3 +1,4 @@
+import { renderHtml } from "./renderPage.js";
 import * as cheerio from "cheerio";
 
 /** Reading the customer's website — the thing every other agent's quality depends on.
@@ -288,7 +289,20 @@ export async function extractPage(url: string): Promise<ExtractedPage | null> {
     const contentType = res.headers.get("content-type") || "";
     if (!contentType.includes("text/html")) return null;
 
-    const html = await res.text();
+    const plain = readHtml(await res.text(), url, statusCode);
+    if (plain && plain.wordCount >= THIN_WORDS) return plain;
+    // Little or no text in the HTML: the page is probably written by JavaScript, so read it as a browser shows it.
+    const html = await renderHtml(url);
+    const rendered = html ? readHtml(html, url, statusCode) : null;
+    return rendered && rendered.wordCount > (plain?.wordCount ?? 0) ? rendered : plain;
+  } catch {
+    return null;
+  }
+}
+
+const THIN_WORDS = 60;
+
+function readHtml(html: string, url: string, statusCode: number): ExtractedPage | null {
     const $ = cheerio.load(html);
 
     const title = $("title").first().text().trim() || $("h1").first().text().trim() || url;
@@ -320,7 +334,4 @@ export async function extractPage(url: string): Promise<ExtractedPage | null> {
     const wordCount = text.split(/\s+/).filter(Boolean).length;
 
     return { title, text, metaDescription, headings, canonical, wordCount, statusCode };
-  } catch {
-    return null;
-  }
 }

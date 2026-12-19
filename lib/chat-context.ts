@@ -1,3 +1,4 @@
+import { setupProgress } from "@/lib/setup-progress";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { resolveWebsiteUrl } from "./website-url";
 import { DAYS, agoPhrase, humanTime, localParts, nextRunAt, untilPhrase } from "./schedule-time";
@@ -71,6 +72,8 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
     // a minute earlier. The field is unchanged; only the label is now honest about what it is,
     // because the model can only be as accurate as the name it is given for a value.
     if (tenant.name) facts.push(`account/login name (NOT necessarily the business or site name)=${tenant.name}`);
+    const processing = await setupProgress(supabase, tenantId);
+    if (processing) facts.push(`setup=${processing}`);
     const website = resolvedUrl ?? (tenant.website_url as string | null);
     if (website) facts.push(`website=${website}`);
     else facts.push("website=NOT CONNECTED. Say this plainly whenever the question touches their website, leads, WhatsApp, email, audit or publishing: leads, WhatsApp and email stay closed until a website is added (the Leads page has the field), and publishing is connected on the Connect page (/dashboard/connect). Never describe, guess or invent anything about their website.");

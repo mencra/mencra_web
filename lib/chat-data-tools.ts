@@ -32,6 +32,7 @@
  *  the right answer is a refusal, not a sentence. Answering a question we CAN answer is a
  *  phrasing problem, and phrasing belongs to the model.
  */
+import { setupProgress } from "@/lib/setup-progress";
 import { AUDIT_TOPICS, runProblem, shapeAudit, type AuditJobRow, type AuditPast, type AuditRow } from "./chat-audit";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ChatTool } from "@/lib/chat-tools";
@@ -566,6 +567,7 @@ async function lookupBusiness(supabase: SupabaseClient, tenantId: string): Promi
       // Without this the model cannot tell "we studied the whole site" from "we read a dozen
       // pages once", and it has been claiming the former.
       site_brain_missing: !profile,
+      processing: await setupProgress(supabase, tenantId),
     },
   };
 }
