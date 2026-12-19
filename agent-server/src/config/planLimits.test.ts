@@ -31,7 +31,9 @@ test("the server enforces exactly what is advertised", () => {
     assert.equal(leadsPerDayCap(plan), LIMITS[plan].leads);
   }
   assert.equal(planFor("free", new Date().toISOString()), "starter");
-  assert.deepEqual(LIMITS.trial, LIMITS.starter);
+  assert.deepEqual(LIMITS.trial, { ...LIMITS.starter, leads: 10 });
+  assert.equal(leadsPerDayCap("trial"), 10);
+  assert.equal(leadsPerDayCap("trial", null, 500), 10, "a setting cannot raise the trial number");
   assert.equal(planFor("free", "2020-01-01T00:00:00Z", Date.parse("2027-06-01T00:00:00Z")), "free");
   for (const agent of ["writer", "keyword", "audit", "leads"]) assert.equal(capFor(agent, "free"), 0, agent);
   assert.equal(leadsPerDayCap("starter", null, 5000), LIMITS.starter.leads, "a setting may lower the plan's number, never raise it");

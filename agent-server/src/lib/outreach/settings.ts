@@ -18,6 +18,7 @@
 
 import { supabase } from "../../supabase.js";
 import { leadsPerDayCap, planFor } from "../../config/caps.js";
+import { entitlement } from "../../config/planLimits.js";
 
 export type LeadSettings = {
   segment_cursor: number;
@@ -94,7 +95,8 @@ export async function leadsDailyStatus(tenantId: string): Promise<{ cap: number 
   let overrides: Record<string, unknown> = {};
   try {
     const { data } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
-    plan = planFor((data as any)?.plan, (data as any)?.created_at);
+    const trial = entitlement((data as any)?.plan, (data as any)?.created_at).tier === "trial";
+    plan = trial ? "trial" : planFor((data as any)?.plan, (data as any)?.created_at);
     overrides = ((data as any)?.daily_cap_overrides as Record<string, unknown>) ?? {};
   } catch {
     // no plan row (pre-009) → fall through to the plan default via leadsPerDayCap

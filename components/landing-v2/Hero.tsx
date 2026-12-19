@@ -38,7 +38,7 @@ export function ConnectSiteForm({ label = "Get started" }: { label?: string }) {
   return (
     <div className="w-full">
       <form onSubmit={go} className="flex w-full gap-2 max-[480px]:flex-col">
-        <input type="text" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Your business website" aria-label="Your website address" className="mk-input min-w-0 flex-1" />
+        <input type="text" inputMode="url" autoComplete="url" value={url} onChange={(e) => setUrl(e.target.value)} placeholder="Your business website" aria-label="Your website address" className="mk-input min-w-0 flex-1 max-[480px]:flex-none max-[480px]:w-full" />
         <button type="submit" className="mk-btn shrink-0">{busy ? "Opening…" : label}{!busy && <ArrowRight size={17} />}</button>
       </form>
       {problem && <p role="alert" className="mt-2 text-[13px] font-medium text-[#dc2626]">{problem}</p>}

@@ -93,7 +93,9 @@ function envOverride(agentType: string): number | null | undefined {
 /** Daily cap on the NUMBER OF LEADS (not runs) a tenant may generate (high-quality-leads plan,
  *  Phase 7). The RUN cap above limits how often Mr. Lead starts; this limits how many leads land,
  *  which is what actually spends the Serper free quota. null = no lead cap. */
-export const LEADS_PER_DAY: Record<Plan, number> = {
+export const LEADS_PER_DAY: Record<Plan | "trial", number> = {
+  // A running trial has Pro's run caps but its own, smaller number of leads.
+  trial: LIMITS.trial.leads,
   free: LIMITS.expired.leads,
   starter: LIMITS.starter.leads,
   growth: LIMITS.growth.leads,
