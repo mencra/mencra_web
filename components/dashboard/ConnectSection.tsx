@@ -5,6 +5,7 @@ import { useStore } from "@/lib/store";
 import WhatsAppConnectModal from "./WhatsAppConnectModal";
 import { LxInput, LxSelect } from "./ui";
 import DoNotEmailList from "./EmailCompliance";
+import SiteConnect from "@/components/SiteConnect";
 import { Bell, Globe, LayoutGrid, Link2, Mail, Megaphone, MessageCircle, MoreHorizontal, Monitor } from "lucide-react";
 import TeamAlerts, { TEAM_ALERTS_CAPTION, useAdmins } from "./whatsapp/TeamAlerts";
 import type { IconType } from "react-icons";
@@ -464,7 +465,9 @@ export default function ConnectSection() {
             </div>
           </div>
 
-          {editing ? (
+          {editing && modalCard.type === "webhook" ? (
+            <SiteConnect platform="custom" onConnected={() => { setModalCard(null); setEditing(false); toast("Website connected."); void load(); }} />
+          ) : editing ? (
             <div className="space-y-2.5">
               {modalCard.fields.map((f) => (
                 <div key={f.key}>

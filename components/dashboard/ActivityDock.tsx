@@ -12,7 +12,8 @@ const DOT: Record<ActivityItem["status"], string> = { queued: "#a1a1b5", running
 
 export default function ActivityDock() {
   const [entries, setEntries] = useState<ActivityItem[]>([]);
-  const [open, setOpen] = useState(true);
+  const [open, setOpen] = useState(false);
+  const known = useRef(new Set<string>());
   const [now, setNow] = useState(() => Date.now());
   const seen = useRef(new Map<string, { item: ActivityItem; finishedAt: number | null }>());
 
@@ -43,6 +44,13 @@ export default function ActivityDock() {
   }, []);
 
   const working = entries.filter((e) => e.status === "running" || e.status === "queued");
+  // Opens by itself when a job we have not seen starts; closing it keeps it closed until the next new one.
+  useEffect(() => {
+    const fresh = working.filter((e) => !known.current.has(e.id));
+    fresh.forEach((e) => known.current.add(e.id));
+    if (fresh.length) setOpen(true);
+  }, [working]);
+  const finished = entries.filter((e) => e.status === "done").length;
   useEffect(() => {
     if (!working.length) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
@@ -50,14 +58,14 @@ export default function ActivityDock() {
   }, [working.length]);
 
   if (!entries.length) return null;
-  const heading = working.length ? `${working.length} task${working.length === 1 ? "" : "s"} running` : "Background work";
+  const heading = working.length ? `${working.length} agent task${working.length === 1 ? "" : "s"} running` : "Agent work";
 
   return (
-    <div className="adock" role="status" aria-live="polite">
+    <div className={`adock ${open ? "open" : ""}`} role="status" aria-live="polite">
       <button className="adock-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
         {working.length > 0 && <span className="adock-spin" aria-hidden />}
-        <b>{heading}</b>
-        <span className="adock-chev" aria-hidden>{open ? "▾" : "▴"}</span>
+        <b>{heading}{open && <small>{finished} of {entries.length} finished</small>}</b>
+        <span className="adock-chev" aria-hidden>{open ? "✕" : "▴"}</span>
       </button>
       {open && (
         <ul>
@@ -99,7 +107,13 @@ export default function ActivityDock() {
         .adock-bar i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
         .adock-bar.moving i{animation:adock-slide 1.3s ease-in-out infinite}
         @keyframes adock-slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
-        @media (prefers-reduced-motion:reduce){.adock-spin,.adock-bar.moving i{animation:none}}
+        .adock.open{top:12px;bottom:12px;right:12px;display:flex;flex-direction:column;border-radius:20px;font-size:13px;animation:adock-in .35s cubic-bezier(.2,.8,.3,1)}
+        .adock.open .adock-head{padding:16px 18px}
+        .adock.open ul{flex:1;max-height:none}
+        .adock-head small{display:block;font-weight:500;opacity:.6;margin-top:2px}
+        @keyframes adock-in{from{transform:translateX(110%)}to{transform:none}}
+        @media (max-width:640px){.adock.open{top:auto;left:8px;right:8px;width:auto;max-height:60vh}}
+        @media (prefers-reduced-motion:reduce){.adock.open,.adock-spin,.adock-bar.moving i{animation:none}}
       `}</style>
     </div>
   );

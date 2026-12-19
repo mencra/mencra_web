@@ -16,6 +16,7 @@ import { placeOrder, findPublishable, findLatestPublished, listPending, cancelOr
 import { approveAndPublish, unpublishContent } from "@/lib/publish";
 import { classifyIntent, mightBeAnOrder } from "@/lib/chat-classify";
 import { enqueueAgentJob } from "@/lib/agent-jobs";
+import { asksWhatToDo, setupGuide, teamDown } from "@/lib/chat-help";
 import { loadBusiness, loadCounts, loadGreetingFacts, type Counts, type GreetingFacts, type Turn } from "@/lib/chat-context";
 import type { SystemEventPayload } from "@/lib/chat-events";
 import * as brain from "@/lib/brain";
@@ -439,7 +440,7 @@ function fallback(q: string, ctx: any): string {
   if (q === "__hello__") {
     return `Hi! 👋 Ask me about your **tokens**, **today's work**, your **schedule**, or say **"write an article"** and the team starts.`;
   }
-  return `I'm having trouble reaching my brain right now — try again in a moment. Meanwhile: **${ctx.awaiting ?? 0}** item(s) await your approval.`;
+  return "Sorry, I couldn't answer that just now. Please try again in a moment. To set up, open **Connect** to add your website, and the **WhatsApp** page to link your number.";
 }
 
 /** The very first bubble in a new chat. Signed out, or no tenant yet, or the lookup failed —
@@ -447,6 +448,10 @@ function fallback(q: string, ctx: any): string {
  *  and, only when one is actually booked, the next thing the team will do — one short line
  *  either way, not a stacked "no schedule, but here's a paragraph about it instead". */
 function helloMessage(facts: GreetingFacts | null): string {
+  // A workspace without a website is told so, with what to do, instead of a general hello.
+  if (facts && !facts.website) {
+    return "Hi! 👋 You have **not connected a website** yet, so I can't read it, audit it or publish to it.\n\nWhat to do next:\n1. Open **Connect** in the left menu and add your WordPress or custom website.\n2. Link WhatsApp on the WhatsApp page if you want me to message leads.\n\nYou can already ask me questions, or tell me what your business does.";
+  }
   if (!facts?.name) return fallback("__hello__", {});
 
   const head = `Hi **${facts.name}**! 👋`;
@@ -1035,6 +1040,13 @@ export async function POST(req: NextRequest) {
     });
   };
 
+  // "What do I do now?" from somebody still setting up is answered here, from their own setup, so it works even when
+  // the models or the agent server do not.
+  if (tenantId && asksWhatToDo(q)) {
+    const { data: t } = await supabase.from("tenants").select("website_url").eq("id", tenantId).maybeSingle();
+    return reply(setupGuide(q, (t?.website_url as string | null) ?? null));
+  }
+
   // ---- ORDERS BEFORE CONVERSATION ----
   if (orderP) {
     const order = await orderP;
@@ -1058,6 +1070,11 @@ export async function POST(req: NextRequest) {
       // The product's own fixed sentences (Hinglish) reach the customer in THEIR language. Only the parts marked canned are rewritten; a sentence the
       // model wrote for this customer is left alone. A failed rewrite sends the original: a Hinglish sentence is better than none.
       const o = turn.order;
+      // Our service being down is not the customer's problem to decode: no status codes, no internal sentences.
+      if (turn.action === "brain_unreachable" || /\(\d{3}\)|reachable nahi/.test(o.text)) {
+        console.error(`[chat] agent server problem, check AGENT_SERVER_URL: ${o.text}`);
+        return reply(teamDown(q));
+      }
       const said = o.cannedText || o.cannedEvent ? await localizeOrder(o, q, { text: !!o.cannedText, event: !!o.cannedEvent }) : o;
       lap("localize");
       return reply(said.text, said);

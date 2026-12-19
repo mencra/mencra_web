@@ -32,7 +32,10 @@ export async function callWhatsapp(
       signal: AbortSignal.timeout(25000),
     });
     const data = (await res.json().catch(() => ({}))) as WaResult;
-    if (!res.ok) return { ok: false, error: data?.error ?? "Agent server rejected the request.", status: res.status };
+    if (!res.ok) {
+      if (!data?.error) console.error(`[whatsapp] ${path}: the agent server answered ${res.status} with no message. Check AGENT_SERVER_URL.`);
+      return { ok: false, error: data?.error ?? `WhatsApp linking is not available right now (code ${res.status}). You can skip this and link it later.`, status: res.status };
+    }
     return { ...data, ok: true };
   };
 

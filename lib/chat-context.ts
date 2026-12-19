@@ -62,7 +62,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
     // because this return happened before the profile was ever looked at. A real profile is
     // real regardless of how the site got connected; the flag only still matters for the
     // OLDER, thinner tenants.niche fallback below, which has nothing to say without it.
-    if (!tenant.onboarded && !profile) return null;
+    if (!tenant.onboarded && !profile && tenant.website_url) return null;
 
     const facts: string[] = [];
     // `tenants.name` is whatever the account was signed up as — often a username ("heysamiul09"),
@@ -73,6 +73,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
     if (tenant.name) facts.push(`account/login name (NOT necessarily the business or site name)=${tenant.name}`);
     const website = resolvedUrl ?? (tenant.website_url as string | null);
     if (website) facts.push(`website=${website}`);
+    else facts.push("website=NOT CONNECTED. Say this plainly whenever the question touches their website, audit or publishing, and tell them to add it on the Connect page (/dashboard/connect). Never describe, guess or invent anything about their website.");
 
     if (profile) {
       if (profile.what_they_do) facts.push(`what they do=${profile.what_they_do}`);

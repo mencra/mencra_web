@@ -36,6 +36,8 @@
  * ============================================================================
  */
 
+import SetupNotice from "@/components/dashboard/SetupNotice";
+import AgentWork from "@/components/dashboard/AgentWork";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/MenCraLogo";
 import { renderMarkdown } from "@/lib/md";
@@ -3300,7 +3302,7 @@ export default function MrLxwaDashboard({
         const partial = full.trim();
         next[next.length - 1] = partial
           ? { ...next[next.length - 1], text: partial, live: false, failed: true }
-          : { who: "ai", text: "Couldn't reach MenCra — check you're signed in and try again.", time: nowTime(), failed: true };
+          : { who: "ai", text: "Sorry, that message didn't go through. Please send it again in a moment. Nothing was used from your daily limit.", time: nowTime(), failed: true };
         return next;
       });
     } finally {
@@ -4682,6 +4684,7 @@ export default function MrLxwaDashboard({
           </span>
         </div>
       </div>
+      <SetupNotice compact />
 
       {aTab === "assistant" ? (
         <div ref={chatRef} className="lx-scroll flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3 py-3">
@@ -5139,6 +5142,7 @@ export default function MrLxwaDashboard({
         <div className="lx-navbar" data-on={navPending ? "1" : "0"} aria-hidden><i /></div>
         <style dangerouslySetInnerHTML={{ __html: NAVBAR_CSS }} />
         <main className="lx-scroll lx-main flex-1 overflow-y-auto p-3 sm:p-4" data-pending={navPending ? "1" : "0"} aria-busy={navPending ? true : undefined}>
+          <SetupNotice />
           {pathname === "/dashboard" || children == null ? (
             <>
               {Workflow}
@@ -5153,6 +5157,7 @@ export default function MrLxwaDashboard({
               {!focusedRun && Network}
               <ScheduledRunCard className="mt-3" />
               {BottomBar}
+              <AgentWork />
             </>
           ) : children}
         </main>

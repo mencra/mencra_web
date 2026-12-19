@@ -7,16 +7,19 @@ import { useStore } from "@/lib/store";
 import { LogoMark } from "@/components/brand/MenCraLogo";
 import { useOnboardingProfile } from "@/components/onboarding-profile";
 import { liveStage, pctFor, type BrainJobs } from "@/lib/brainPhases";
+import SiteConnect, { type Platform } from "@/components/SiteConnect";
+import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 
-/** The signup flow, cut to what a founder will actually do (owner, 2026-11-20): TWO things from the customer — their website and one WhatsApp scan — and the rest is read off the site.
+/** The signup flow. The team reads the website itself; the customer is only asked what it cannot know.
  *
- *    1  Website      the only thing we truly need; the crawl and the analyst start in the background the moment it is typed
- *    2  "Is this you?"  what we understood (what you do, who for, where, what you sell). One tap to confirm, or fix a line. No questionnaire.
- *    3  WhatsApp     scan the QR (optional: "Skip for now"; it can be linked any time from the WhatsApp page)
- *    ✓  Done
+ *    1  Website      the crawl and the analyst start in the background the moment it is typed
+ *    2  "Is this you?"  what we understood, one press to confirm. Without a website: two lines about the business.
+ *    3  Publishing   WordPress or a custom website, so approved articles can go live (optional; only with a website)
+ *    4  WhatsApp     scan the QR (optional)
+ *    ✓  Done         then on to the dashboard by itself
  *
- *  Gone: business type, goal, "where should we publish" (WordPress / webhook live on the Connect page), the dual-column marketing panel.
- *  Look: the home page's — white, near-black text, lavender wash, #6a5af0 accent, black pill buttons. */
+ *  Anything optional can be skipped, and the whole setup can be skipped to look around first; the dashboard then
+ *  says plainly what is not connected. Look: the home page's (Figtree, near-black text, warm grey, black pill buttons). */
 
 const GOAL = { primary: "leads" as const, kpis: [], focus: [] };
 const SLOW_AFTER_MS = 45_000;
@@ -51,7 +54,12 @@ export default function OnboardingWizard() {
   const [slow, setSlow] = useState(false);
   const enteredAt = useRef<number | null>(null);
 
-  // 3 · WhatsApp
+  // 3 · publishing
+  const [platform, setPlatform] = useState<Platform | null>(null);
+  const [published, setPublished] = useState(false);
+  const [skipping, setSkipping] = useState(false);
+
+  // 4 · WhatsApp
   const [wa, setWa] = useState<Wa | null>(null);
   const [qrUrl, setQrUrl] = useState("");
   const [waError, setWaError] = useState<string | null>(null);
@@ -132,7 +140,7 @@ export default function OnboardingWizard() {
         { k: "Goals", v: "More enquiries and inbound leads" },
       ]);
       act(noSite ? "saved your business." : `finished studying <b>${site}</b> and built the team memory.`, "MenCra");
-      setStep(2);
+      setStep(noSite ? 3 : 2);
     } catch {
       setSaveError("Couldn't reach the server — try again in a moment.");
     } finally {
@@ -149,7 +157,7 @@ export default function OnboardingWizard() {
   }, []);
 
   useEffect(() => {
-    if (step !== 2 || waStarted) return;
+    if (step !== 3 || waStarted) return;
     setWaStarted(true);
     fetch("/api/whatsapp/connect", { method: "POST" })
       .then((x) => x.json())
@@ -158,7 +166,7 @@ export default function OnboardingWizard() {
   }, [step, waStarted]);
 
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 3) return;
     const id = setInterval(pollWa, wa?.status === "pairing" ? 2500 : 5000);
     return () => clearInterval(id);
   }, [step, pollWa, wa?.status]);
@@ -169,33 +177,59 @@ export default function OnboardingWizard() {
   }, [wa?.qr]);
 
   useEffect(() => {
-    if (step !== 2 || wa?.status !== "connected") return;
+    if (step !== 3 || wa?.status !== "connected") return;
     setWaLinked(true);
-    const t = setTimeout(() => setStep(3), 1400);
+    const t = setTimeout(() => setStep(4), 1400);
     return () => clearTimeout(t);
   }, [step, wa?.status]);
 
   const skipWhatsapp = () => {
     // A pairing session was started for the QR; stop it if nobody scanned, so nothing is left half-open.
     if (wa?.status !== "connected") fetch("/api/whatsapp/disconnect", { method: "POST" }).catch(() => {});
-    setStep(3);
+    setStep(4);
   };
 
-  const shown = Math.min(step, 2);
+  /** "Look around first": no questions answered, nothing connected. The dashboard says so until it changes. */
+  const lookAround = async () => {
+    setSkipping(true);
+    const res = await fetch("/api/onboarding/complete", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ websiteUrl: null }) }).then((r) => r.json()).catch(() => null);
+    if (!res?.ok) { setSkipping(false); setSiteError(res?.error || "Couldn't reach the server. Try again."); return; }
+    patch({ onboarded: true });
+    router.push("/dashboard");
+  };
+
+  // Done: on to the dashboard by itself.
+  useEffect(() => {
+    if (step !== 4) return;
+    router.prefetch("/dashboard");
+    const t = setTimeout(() => router.push("/dashboard"), 4500);
+    return () => clearTimeout(t);
+  }, [step, router]);
+
+  const total = noSite ? 3 : 4;
+  const shown = noSite && step >= 3 ? 2 : Math.min(step, total - 1);
   const waState = wa?.status ?? "starting";
 
   return (
     <div className="ob">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
+      {step === 4 && (
+        <div className="ob-petals" aria-hidden>
+          {Array.from({ length: 44 }, (_, i) => (
+            <i key={i} style={{ left: `${(i * 37) % 100}%`, width: 10 + (i % 4) * 4, animationDelay: `${(i % 11) * 0.22}s`, animationDuration: `${3.2 + (i % 5) * 0.45}s`, background: ["#f9a8d4", "#c4adff", "#fbcfe8", "#ffd27d", "#a7e8b5"][i % 5] }} />
+          ))}
+        </div>
+      )}
       <header className="ob-head">
         <div className="ob-brand"><LogoMark size={30} /><b>MenCra</b></div>
-        {step < 3 && <span className="ob-count">Step {shown + 1} of 3</span>}
+        {step < 4 && <span className="ob-count">Step {shown + 1} of {total}</span>}
       </header>
 
       <main className="ob-main">
         <div className="ob-card">
-          {step < 3 && (
-            <div className="ob-bar" aria-hidden><i style={{ width: `${((shown + 1) / 3) * 100}%` }} /></div>
+          {step < 4 && (
+            <div className="ob-bar" aria-hidden><i style={{ width: `${((shown + 1) / total) * 100}%` }} /></div>
           )}
 
           {step === 0 && (
@@ -210,6 +244,7 @@ export default function OnboardingWizard() {
               <button className="ob-primary" disabled={!site.trim() || siteSaving} onClick={startReading}>{siteSaving ? "Opening…" : "Continue"} <ArrowRight size={16} /></button>
               <p className="ob-fine">Read-only. We never change your site.</p>
               <button className="ob-link" onClick={() => { setSite(""); setNoSite(true); setStep(1); }}>I don&apos;t have a website yet</button>
+              <button className="ob-link soft" disabled={skipping} onClick={lookAround}>{skipping ? "Opening…" : "Skip for now and look around"}</button>
             </>
           )}
 
@@ -276,6 +311,26 @@ export default function OnboardingWizard() {
 
           {step === 2 && (
             <>
+              <h1 className="ob-h1">Where should articles be published?</h1>
+              <p className="ob-sub">Choose how your website is made. Articles you approve will then appear on it. <b>Optional:</b> you can do this later from Connect.</p>
+              <div className="ob-choices">
+                <button aria-pressed={platform === "wordpress"} onClick={() => setPlatform("wordpress")}><b>WordPress</b><span>Connect with an application password</span></button>
+                <button aria-pressed={platform === "custom"} onClick={() => setPlatform("custom")}><b>Custom website</b><span>Next.js, PHP or anything else</span></button>
+              </div>
+              {published ? (
+                <div className="ob-ok"><span><Check size={26} strokeWidth={3} /></span><b>Website connected</b></div>
+              ) : (
+                platform && <SiteConnect key={platform} platform={platform} website={site} onConnected={() => { setPublished(true); setTimeout(() => setStep(3), 1200); }} />
+              )}
+              <div className="ob-actions" style={{ justifyContent: "space-between" }}>
+                <button className="ob-link" style={{ margin: 0 }} onClick={() => setStep(3)}>Skip for now</button>
+                {published && <button className="ob-primary" onClick={() => setStep(3)}>Continue <ArrowRight size={16} /></button>}
+              </div>
+            </>
+          )}
+
+          {step === 3 && (
+            <>
               <h1 className="ob-h1">Link your WhatsApp</h1>
               <p className="ob-sub">MenCra uses it to message your leads and answer their replies. Scan once, like WhatsApp Web. <b>Optional:</b> you can skip it and do it later.</p>
               {waLinked ? (
@@ -306,22 +361,27 @@ export default function OnboardingWizard() {
               )}
               <div className="ob-actions" style={{ justifyContent: "space-between" }}>
                 <button className="ob-link" style={{ margin: 0 }} onClick={skipWhatsapp}>Skip for now</button>
-                {waLinked && <button className="ob-primary" onClick={() => setStep(3)}>Continue <ArrowRight size={16} /></button>}
+                {waLinked && <button className="ob-primary" onClick={() => setStep(4)}>Continue <ArrowRight size={16} /></button>}
               </div>
             </>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <div className="ob-done">
               <span className="ob-donecheck"><Check size={28} strokeWidth={3} /></span>
               <h1 className="ob-h1">You&apos;re all set</h1>
-              <p className="ob-sub">MenCra is already working. Your first leads will show up on the dashboard.</p>
+              <p className="ob-sub">{noSite ? "Add your website any time from Connect. Until then the team knows only what you told us." : "Your team is getting to work, and the dashboard shows each step. No message is sent until you switch messaging on."}</p>
               <ul className="ob-list">
-                <li><span><Check size={12} strokeWidth={3} /></span>{noSite ? "Business saved" : "Website read"}</li>
-                <li><span><Check size={12} strokeWidth={3} /></span>Your business understood</li>
-                <li className={waLinked ? "" : "off"}><span>{waLinked ? <Check size={12} strokeWidth={3} /> : "–"}</span>{waLinked ? "WhatsApp connected" : "WhatsApp: skipped, link it any time from the WhatsApp page"}</li>
+                {[
+                  [!noSite, noSite ? "Website: not added yet" : "Website added"],
+                  [published, published ? "Publishing connected" : "Publishing: not connected, add it from Connect"],
+                  [waLinked, waLinked ? "WhatsApp connected" : "WhatsApp: not linked, add it from the WhatsApp page"],
+                ].map(([ok, label]) => (
+                  <li key={label as string} className={ok ? "" : "off"}><span>{ok ? <Check size={12} strokeWidth={3} /> : "–"}</span>{label}</li>
+                ))}
               </ul>
-              <button className="ob-primary" style={{ width: "100%" }} onClick={() => router.push("/dashboard")}>Go to dashboard <ArrowRight size={16} /></button>
+              <button className="ob-primary ob-go" style={{ width: "100%" }} onClick={() => router.push("/dashboard")}>Go to dashboard <ArrowRight size={16} /></button>
+              <p className="ob-fine">Taking you there…</p>
             </div>
           )}
         </div>
@@ -333,18 +393,17 @@ export default function OnboardingWizard() {
 /* The home page's look: white, #0a0a0a text, #737373 secondary, lavender wash (#efecff), #6a5af0 accent, black pill buttons, big radii.
    Injected as a string: React escapes ">" inside a <style> text child and breaks child selectors. */
 const CSS = `
-.ob{min-height:100vh;display:flex;flex-direction:column;color:#0a0a0a;font-family:var(--font-jakarta),"Plus Jakarta Sans",system-ui,sans-serif;
-  background:linear-gradient(180deg,#efecff -20%,#fff 46%);-webkit-font-smoothing:antialiased}
+.ob{min-height:100vh;display:flex;flex-direction:column;color:#0a0a0a;font-family:"Figtree",system-ui,sans-serif;
+  background:#fff;-webkit-font-smoothing:antialiased}
 .ob *{box-sizing:border-box}
 .ob-head{display:flex;align-items:center;justify-content:space-between;padding:22px 32px}
 .ob-brand{display:flex;align-items:center;gap:10px;font-size:19px;letter-spacing:-.01em}
 .ob-count{font-size:13px;color:#737373;font-weight:500}
 .ob-main{flex:1;display:flex;align-items:flex-start;justify-content:center;padding:28px 16px 56px}
-.ob-card{width:100%;max-width:520px;background:#fff;border-radius:32px;padding:34px 34px 30px;border:1px solid #ece9fb;
-  box-shadow:0 30px 60px -28px rgba(106,90,240,.28),0 8px 24px -12px rgba(10,10,10,.08)}
+.ob-card{width:100%;max-width:560px;background:#f4f3f0;border-radius:32px;padding:34px 34px 30px}
 .ob-bar{height:4px;border-radius:999px;background:#efecff;overflow:hidden;margin-bottom:26px}
 .ob-bar i{display:block;height:100%;border-radius:999px;background:linear-gradient(90deg,#a78bfa,#6a5af0 55%,#3b82f6);transition:width .5s ease}
-.ob-h1{margin:0;font-size:28px;line-height:1.15;font-weight:600;letter-spacing:-.02em}
+.ob-h1{margin:0;font-size:34px;line-height:1.1;font-weight:600;letter-spacing:-.03em}
 .ob-sub{margin:10px 0 22px;font-size:15px;line-height:1.55;color:#737373}
 .ob-sub b{color:#0a0a0a;font-weight:600}
 .ob-inputwrap{position:relative}
@@ -399,7 +458,21 @@ const CSS = `
 .ob-list li span{display:grid;place-items:center;width:20px;height:20px;border-radius:999px;background:#22c55e;color:#fff;flex-shrink:0;font-size:12px}
 .ob-list li.off{color:#737373;font-weight:500}
 .ob-list li.off span{background:#e5e5e5;color:#737373}
+.ob-input,.ob-sum,.ob-qr,.ob-prog,.ob-list{background:#fff}
+.ob .sc-field input,.ob .sc-tabs button{background:#fff}
+.ob-link.soft{margin-top:2px;color:#737373;font-weight:500}
+.ob-choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:14px}
+.ob-choices button{display:flex;flex-direction:column;gap:4px;text-align:left;padding:16px;border-radius:20px;border:2px solid transparent;background:#fff;color:inherit;font:inherit;cursor:pointer;transition:.15s}
+.ob-choices button:hover{transform:translateY(-2px)}
+.ob-choices button[aria-pressed="true"]{border-color:#6a5af0;background:#efecff}
+.ob-choices b{font-size:16px}
+.ob-choices span{font-size:12.5px;color:#737373;line-height:1.4}
+.ob-petals{position:fixed;inset:0;pointer-events:none;overflow:hidden;z-index:5}
+.ob-petals i{position:absolute;top:-24px;aspect-ratio:1;border-radius:100% 0 100% 0;animation-name:obfall;animation-timing-function:cubic-bezier(.35,.1,.55,.9);animation-fill-mode:both}
+@keyframes obfall{0%{transform:translate3d(0,0,0) rotate(0);opacity:0}8%{opacity:1}50%{transform:translate3d(28px,50vh,0) rotate(200deg)}100%{transform:translate3d(-18px,108vh,0) rotate(420deg);opacity:.85}}
+@media (prefers-reduced-motion:reduce){.ob-petals{display:none}}
 @media (max-width:520px){
+  .ob-choices{grid-template-columns:1fr}
   .ob-head{padding:16px 18px}
   .ob-card{padding:26px 20px 22px;border-radius:26px}
   .ob-h1{font-size:24px}

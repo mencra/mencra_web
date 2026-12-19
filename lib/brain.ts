@@ -121,7 +121,7 @@ export type BrainResult<T> = {
 
 /** The sentence for "the brain did not answer". Exported so the chat and the tests use the
  *  same words, and so it can be found by grep the day it needs translating. */
-export const BRAIN_UNREACHABLE = "Team abhi reachable nahi hai — dobara bhejta hun.";
+export const BRAIN_UNREACHABLE = "Team abhi reachable nahi hai. Kuch shuru nahi hua, thodi der baad dobara likhein.";
 
 /* ── The HTTP plumbing ───────────────────────────────────────────────────────────────── */
 
@@ -205,7 +205,7 @@ async function call<T>(
     const sentence =
       typeof data?.error === "string" && data.error.trim()
         ? data.error.trim()
-        : `Team ne ye order lene se mana kar diya (${res.status}). Kuch shuru nahi hua.`;
+        : BRAIN_UNREACHABLE;
     return { ok: false, error: sentence, status: res.status, reachable: true };
   }
   return { ok: true, data: data as T, status: res.status, reachable: true };

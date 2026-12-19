@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
-import { encrypt } from "@/lib/crypto";
+import { decrypt, encrypt } from "@/lib/crypto";
 import { generateWebhookSecret, signPayload } from "@/lib/webhook";
 import { enqueueAgentJob } from "@/lib/agent-jobs";
 import { resolveWebsiteUrl } from "@/lib/website-url";
@@ -41,6 +41,7 @@ export async function GET() {
   // Newest wins here, exactly like the publisher's `.find()` would land on it.
   const seen = new Set<string>();
   const items = (data ?? [])
+    .filter((row) => row.status !== "disconnected")
     .filter((row) => (seen.has(row.type) ? false : (seen.add(row.type), true)))
     .map((row) => {
       const creds = (row.encrypted_credentials ?? {}) as Record<string, string>;
@@ -107,8 +108,9 @@ export async function POST(request: NextRequest) {
     const url = normalizeUrl(body?.url);
     if (!url) return NextResponse.json({ ok: false, error: "Ek valid https:// URL do." }, { status: 400 });
 
-    // Reuse an already-issued secret when the customer is only re-pointing the URL —
-    // regenerating it silently would break the signature check on their live site.
+    // The test ping must be signed with the secret the customer ALREADY has on their site (from
+    // /api/integrations/secret, or the earlier connection). A secret made here would be one their
+    // site has never seen, so the signature check there could only fail.
     const { data: existing } = await supabase
       .from("integrations")
       .select("encrypted_credentials")
@@ -118,14 +120,13 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .maybeSingle();
 
-    const keepSecret = body?.rotateSecret !== true && (existing?.encrypted_credentials as any)?.secret;
-    const secret = keepSecret ? null : generateWebhookSecret();
-    if (secret) revealSecret = secret;
+    const stored = (existing?.encrypted_credentials as { secret?: string } | null)?.secret;
+    if (!stored) return NextResponse.json({ ok: false, error: "Pehle step 1 mein apna secret banao aur site par lagao." }, { status: 400 });
 
-    const ping = await pingEndpoint(url, secret ?? "rotation-not-requested");
+    const ping = await pingEndpoint(url, decrypt(stored));
     if (!ping.ok) return NextResponse.json({ ok: false, error: ping.error });
 
-    credentials = { url, secret: keepSecret ? keepSecret : encrypt(secret!) };
+    credentials = { url, secret: stored };
   } else {
     // Social. There is no OAuth app for X/LinkedIn/Meta yet, so the connection a customer
     // can actually make today is a relay endpoint of their own (Zapier / Make / n8n / their
@@ -212,7 +213,9 @@ async function pingEndpoint(url: string, secret: string): Promise<{ ok: boolean;
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });
-    if (!res.ok) return { ok: false, error: `Endpoint ne ${res.status} diya — 2xx expected hai.` };
+    if (res.status === 401) return { ok: false, error: "Your website rejected the signature (401). Check that MENCRA_WEBHOOK_SECRET has the value from step 1 and that the site was redeployed." };
+    if (res.status === 404) return { ok: false, error: "Nothing was found at that address (404). Check the URL and that the new file is deployed." };
+    if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.` };
     return { ok: true };
   } catch (e: any) {
     return { ok: false, error: `Endpoint tak pahunch nahi paye (${e?.message ?? "network error"}). Public URL hona chahiye — localhost nahi chalega.` };
