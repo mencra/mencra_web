@@ -776,7 +776,7 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
   const [newChat, setNewChat] = useState(false);
   const [onWa, setOnWa] = useState<Record<string, boolean | null>>({}); // leadId → on WhatsApp?
   const q = search;
-  const [tab, setTab] = useState<"all" | "needs" | "unread" | "nowa">("all");
+  const [tab, setTab] = useState<"all" | "needs" | "unread" | "waiting" | "nowa">("all");
 
   // Which chats are on WhatsApp. Asked by lead id, so the server can use the lead's country to turn a local
   // number into a dialable one and reuse an answer it already stored. Each lead is asked about once, and an
@@ -865,13 +865,19 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
   const noWhatsApp = (l: Lead) => (onWa[l.id] === false || l.dial === null) && !inbox[l.id]?.replied;
   const chatLeads = leads.filter((l) => !noWhatsApp(l));
   const noWaLeads = leads.filter(noWhatsApp);
+  // Approved but nothing sent or received yet: in line for a first message, so not a chat. Counting them under "All" read as that many people messaged.
+  const notStarted = (l: Lead) => l.stage === "approved" && !inbox[l.id];
+  const waiting = chatLeads.filter(notStarted);
+  const started = chatLeads.filter((l) => !notStarted(l));
   const unreadCount = chatLeads.filter((l) => (inbox[l.id]?.unanswered ?? 0) > 0).length;
   // Leads the assistant handed to a person (a call wanted, a question it could not settle, someone upset): the ones the owner / a manager must look at.
   const needsYou = chatLeads.filter((l) => !!l.needs_attention);
-  const tabs: [typeof tab, string, number][] = [["all", "All", chatLeads.length], ["needs", "Needs you", needsYou.length], ["unread", "Unread", unreadCount]];
+  const tabs: [typeof tab, string, number][] = [["all", "Chats", started.length], ["needs", "Needs you", needsYou.length], ["unread", "Unread", unreadCount]];
+  if (waiting.length) tabs.push(["waiting", "Waiting", waiting.length]);
   if (noWaLeads.length) tabs.push(["nowa", "No WhatsApp", noWaLeads.length]);
   const needle = q.trim().toLowerCase();
-  const pool = tab === "nowa" ? noWaLeads : tab === "needs" ? needsYou : chatLeads;
+  // A search on the first tab looks through the waiting leads too, so nobody seems to be missing.
+  const pool = tab === "nowa" ? noWaLeads : tab === "needs" ? needsYou : tab === "waiting" ? waiting : tab === "all" && !needle ? started : chatLeads;
   const visible = pool
     .filter((l) => (tab === "unread" ? (inbox[l.id]?.unanswered ?? 0) > 0 : true))
     .filter((l) => !needle || [l.company, l.name, l.whatsapp, l.phone, inbox[l.id]?.body].some((v) => String(v ?? "").toLowerCase().includes(needle)))
@@ -920,8 +926,13 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
                 These leads cannot be messaged on WhatsApp: the number is a landline or toll-free line, is not on WhatsApp, or is not a usable number. Contact them by phone or email instead.
               </p>
             )}
+            {tab === "waiting" && (
+              <p className="px-4 py-3 text-[12px] leading-snug" style={{ color: WA.sub, background: WA.listHover, borderBottom: `1px solid ${WA.divider}` }}>
+                Approved leads that have not had a first message yet. They move to Chats once it is sent.
+              </p>
+            )}
             {visible.length === 0 ? (
-              <div className="p-5"><p className="text-[13px]" style={{ color: WA.sub }}>{tab === "unread" ? "No unread chats." : tab === "nowa" ? "Every lead here is reachable on WhatsApp." : q ? "No chats match your search." : "No chats yet. Approve a lead and send the first message, or start a New chat."}</p></div>
+              <div className="p-5"><p className="text-[13px]" style={{ color: WA.sub }}>{tab === "unread" ? "No unread chats." : tab === "waiting" ? "No lead is waiting for a first message." : tab === "nowa" ? "Every lead here is reachable on WhatsApp." : q ? "No chats match your search." : "No chats yet. Approve a lead and send the first message, or start a New chat."}</p></div>
             ) : visible.map((l) => {
               const last = inbox[l.id];
               const on = active?.id === l.id;
