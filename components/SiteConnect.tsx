@@ -1,7 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, CircleDashed, Copy as CopyIcon, Minus, Plus, Sparkles } from "lucide-react";
-import { aiPrompt, expressRoute, nextRoute, phpRoute, type SiteKeys } from "@/lib/site-connect";
+import { aiPrompt, ENDPOINT_PATH, expressRoute, nextRoute, phpRoute, type SiteKeys } from "@/lib/site-connect";
 
 /** Connecting a website, in one place for onboarding and the Connect page. Colours are inherited, so it sits on the
  *  light onboarding card and on the dark dashboard alike. */
@@ -68,6 +68,10 @@ export default function SiteConnect({ platform, website, connected, onConnected 
     if (platform !== "custom") return;
     fetch("/api/integrations/publish-key").then((r) => r.json()).then((r) => r.ok ? setKeys(r) : setError(r.error)).catch(() => setError("Could not load your setup. Reload the page."));
   }, [platform]);
+
+  // The full address MenCra will call, built from just the website name.
+  const host = form.url.trim().replace(/^https?:\/\//i, "").split("/")[0];
+  const endpoint = `https://${host || "yourbusiness.com"}${ENDPOINT_PATH}`;
 
   const connect = async () => {
     setBusy(true);
@@ -149,6 +153,10 @@ export default function SiteConnect({ platform, website, connected, onConnected 
           </Step>
           <Step n={2} title="Connect" about="Type your website address. MenCra checks it and you are done." status={state(false)} open={open === 2} onToggle={toggle(2)}>
             {input("url", "Website address", "yourbusiness.com")}
+            <div className="sc-box">
+              <div className="sc-boxhead"><span>Endpoint address (made for you)</span>{host && <Copy text={endpoint} />}</div>
+              <code className="sc-ep">{endpoint}</code>
+            </div>
             {connectButton}
           </Step>
         </>
@@ -183,6 +191,7 @@ const CSS = `
 .sc-badge{display:inline-flex;align-items:center;gap:6px;font-style:normal;background:#2c2160;color:#fff;border-radius:99px;padding:5px 12px}
 .sc-box pre{margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.7;scrollbar-width:thin;scrollbar-color:rgba(128,128,160,.5) transparent}
 .sc-box small{display:block;margin-top:8px;opacity:.6;font-size:12px}
+.sc-ep{display:block;font-size:12.5px;word-break:break-all}
 .sc-copy{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:inherit;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;opacity:.75}
 .sc-copy:hover{opacity:1}
 .sc-btn{border:0;border-radius:99px;background:#6a5af0;color:#fff;font:inherit;font-size:13px;font-weight:700;padding:8px 18px;cursor:pointer;align-self:flex-start}
