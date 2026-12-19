@@ -7,10 +7,12 @@ import { SiGoogleanalytics } from "react-icons/si";
 import { useStore } from "@/lib/store";
 import { LogoMark } from "@/components/brand/MenCraLogo";
 import SitePicker from "@/components/SitePicker";
+import AboutYou from "@/components/AboutYou";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 
 /** The signup flow. Nothing to describe: the customer connects their website and MenCra reads it.
  *
+ *    0  About you  country, business type, goal, how they found us; contact number optional
  *    1  Website    choose the platform, follow its steps; each one proves the website is theirs
  *    2  Apps       Google Search Console + Analytics, Gmail (optional)
  *    3  WhatsApp   scan the QR (optional)
@@ -50,13 +52,13 @@ export default function OnboardingWizard() {
     const q = new URLSearchParams(window.location.search);
     if (q.get("step") !== "apps") return;
     setConnected(true);
-    setStep(1);
+    setStep(2);
     const result = q.get("google") ?? q.get("email");
     if (result && result !== "connected") setAppNote("Google was not connected. Try again, or skip it for now.");
   }, []);
 
   useEffect(() => {
-    if (step !== 1) return;
+    if (step !== 2) return;
     const read = (url: string) => fetch(url).then((r) => r.json()).catch(() => null);
     void Promise.all([read("/api/integrations/google"), read("/api/email")]).then(([google, email]) => setApps({ google, email }));
   }, [step]);
@@ -72,7 +74,7 @@ export default function OnboardingWizard() {
   const onConnected = async () => {
     try { localStorage.removeItem("mencra.pendingSite"); } catch { /* nothing to clear */ }
     setConnected(true);
-    if (await finish()) setTimeout(() => setStep(1), 1400);
+    if (await finish()) setTimeout(() => setStep(2), 1400);
   };
 
   // ── WhatsApp: start pairing as soon as the step opens, poll until linked ──────────────────────────────────────────────────────────────
@@ -84,7 +86,7 @@ export default function OnboardingWizard() {
   }, []);
 
   useEffect(() => {
-    if (step !== 2 || waStarted) return;
+    if (step !== 3 || waStarted) return;
     setWaStarted(true);
     fetch("/api/whatsapp/connect", { method: "POST" })
       .then((x) => x.json())
@@ -93,7 +95,7 @@ export default function OnboardingWizard() {
   }, [step, waStarted]);
 
   useEffect(() => {
-    if (step !== 2) return;
+    if (step !== 3) return;
     const id = setInterval(pollWa, wa?.status === "pairing" ? 2500 : 5000);
     return () => clearInterval(id);
   }, [step, pollWa, wa?.status]);
@@ -104,16 +106,16 @@ export default function OnboardingWizard() {
   }, [wa?.qr]);
 
   useEffect(() => {
-    if (step !== 2 || wa?.status !== "connected") return;
+    if (step !== 3 || wa?.status !== "connected") return;
     setWaLinked(true);
-    const t = setTimeout(() => setStep(3), 1400);
+    const t = setTimeout(() => setStep(4), 1400);
     return () => clearTimeout(t);
   }, [step, wa?.status]);
 
   const skipWhatsapp = () => {
     // A pairing session was started for the QR; stop it if nobody scanned, so nothing is left half-open.
     if (wa?.status !== "connected") fetch("/api/whatsapp/disconnect", { method: "POST" }).catch(() => {});
-    setStep(3);
+    setStep(4);
   };
 
   /** Nothing connected: the dashboard opens, and the locked pages offer the same steps again. */
@@ -125,7 +127,7 @@ export default function OnboardingWizard() {
 
   // Done: on to the dashboard by itself.
   useEffect(() => {
-    if (step !== 3) return;
+    if (step !== 4) return;
     router.prefetch("/dashboard");
     const t = setTimeout(() => router.push("/dashboard"), 4500);
     return () => clearTimeout(t);
@@ -137,7 +139,7 @@ export default function OnboardingWizard() {
     <div className="ob">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
-      {step === 3 && (
+      {step === 4 && (
         <div className="ob-petals" aria-hidden>
           {Array.from({ length: 44 }, (_, i) => (
             <i key={i} style={{ left: `${(i * 37) % 100}%`, width: 10 + (i % 4) * 4, animationDelay: `${(i % 11) * 0.22}s`, animationDuration: `${3.2 + (i % 5) * 0.45}s`, background: ["#f9a8d4", "#c4adff", "#fbcfe8", "#ffd27d", "#a7e8b5"][i % 5] }} />
@@ -146,14 +148,14 @@ export default function OnboardingWizard() {
       )}
       <header className="ob-head">
         <div className="ob-brand"><LogoMark size={28} /><b>MenCra</b></div>
-        {step === 2 ? <button className="ob-back" aria-label="Back" onClick={() => setStep(1)}><ArrowLeft size={22} /></button> : <span className="ob-back" />}
-        <div className="ob-bar" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={4}><i style={{ width: `${((step + 1) / 4) * 100}%` }} /></div>
-        <span className="ob-count">{Math.min(step + 1, 3)}/3</span>
+        {step === 3 ? <button className="ob-back" aria-label="Back" onClick={() => setStep(2)}><ArrowLeft size={22} /></button> : <span className="ob-back" />}
+        <div className="ob-bar" role="progressbar" aria-valuenow={step + 1} aria-valuemin={1} aria-valuemax={5}><i style={{ width: `${((step + 1) / 5) * 100}%` }} /></div>
+        <span className="ob-count">{Math.min(step + 1, 4)}/4</span>
       </header>
 
       <main className="ob-main">
         <div className="ob-card">
-          {step < 3 && (
+          {step < 4 && (
             <div className="ob-say">
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img src={SAY[step][0]} alt="" width={84} height={84} />
@@ -161,7 +163,9 @@ export default function OnboardingWizard() {
             </div>
           )}
 
-          {step === 0 && (
+          {step === 0 && <AboutYou onDone={() => setStep(1)} />}
+
+          {step === 1 && (
             <>
               {connected ? (
                 <div className="ob-ok"><span><Check size={26} strokeWidth={3} /></span><b>Website verified</b></div>
@@ -173,7 +177,7 @@ export default function OnboardingWizard() {
             </>
           )}
 
-          {step === 1 && (
+          {step === 2 && (
             <>
               {appNote && <p className="ob-error">{appNote}</p>}
               <div className="ob-apps">
@@ -186,13 +190,13 @@ export default function OnboardingWizard() {
                 <AppCard icon={<MessageCircle size={24} color="#22c55e" />} title="WhatsApp" text="Message leads and answer their replies. Scan a code on the next screen." on={waLinked} />
               </div>
               <div className="ob-foot">
-                <button className="ob-link" onClick={() => setStep(3)}>Skip all</button>
-                <button className="ob-primary" onClick={() => setStep(2)}>Continue <ArrowRight size={16} /></button>
+                <button className="ob-link" onClick={() => setStep(4)}>Skip all</button>
+                <button className="ob-primary" onClick={() => setStep(3)}>Continue <ArrowRight size={16} /></button>
               </div>
             </>
           )}
 
-          {step === 2 && (
+          {step === 3 && (
             <>
               {waLinked ? (
                 <div className="ob-ok"><span><Check size={26} strokeWidth={3} /></span><b>Connected{wa?.phone ? ` · ${wa.phone}` : ""}</b></div>
@@ -222,12 +226,12 @@ export default function OnboardingWizard() {
               )}
               <div className="ob-foot">
                 <button className="ob-link" onClick={skipWhatsapp}>Skip for now</button>
-                {waLinked && <button className="ob-primary" onClick={() => setStep(3)}>Continue <ArrowRight size={16} /></button>}
+                {waLinked && <button className="ob-primary" onClick={() => setStep(4)}>Continue <ArrowRight size={16} /></button>}
               </div>
             </>
           )}
 
-          {step === 3 && (
+          {step === 4 && (
             <div className="ob-done">
               <span className="ob-donecheck"><Check size={28} strokeWidth={3} /></span>
               <h1 className="ob-h1">You&apos;re all set</h1>
@@ -256,6 +260,7 @@ type App = { configured?: boolean; connected?: boolean } | null;
 
 /** The guide beside each question: our own agent art and what it says. */
 const SAY: [string, string, string][] = [
+  ["/agents/lead-finding-c.svg", "Hi! Tell me a little about you", "A few taps, then we connect your website."],
   ["/agents/website-audit-c.svg", "Where is your website built?", "Connect it and I’ll read it myself. You don’t need to describe your business."],
   ["/agents/business-learning-c.svg", "Want me to do more?", "Connect what you use. Everything here is optional."],
   ["/agents/whatsapp-c.svg", "Link your WhatsApp", "Scan once, like WhatsApp Web. You can also do it later."],

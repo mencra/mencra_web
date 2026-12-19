@@ -14,6 +14,7 @@ export default function PrivacyPage() {
       <section>
         <H2>1. Information we collect</H2>
         <UL items={[
+          "What you tell us when you sign up: your country, type of business, what you want from the service, how you heard about us and, only if you choose to give it, a contact number we may call or message about MenCra.",
           <><b>Account details.</b> Your email address, your name if you give it, your password (stored only as a secure hash by our sign-in provider) and the plan you are on. If you sign in with Google we receive your name and email address from Google.</>,
           <><b>Your website and business details.</b> The address of your website, the public pages we read from it, and the answers you give during setup. We use these to build your Site Brain, the team&apos;s memory of your business.</>,
           <><b>Content and activity.</b> Keywords, articles, drafts, images, approvals and rejections, schedules, and a log of what the team did and who approved it.</>,
