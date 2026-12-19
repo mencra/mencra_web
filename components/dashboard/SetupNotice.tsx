@@ -18,13 +18,11 @@ export default function SetupNotice() {
   useEffect(() => {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
-    let asked = false;
     const tick = async () => {
       const d = await fetch("/api/setup", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
       if (!alive) return;
       if (d?.ok) {
         setS(d);
-        if (d.website && d.understood && !asked) { asked = true; fetch("/api/setup", { method: "POST" }).catch(() => {}); }
       }
       // done when everything is in place; otherwise look again, so the notice goes away by itself
       if (!(d?.ok && d.website && d.understood && d.publishing)) timer = setTimeout(tick, 20_000);

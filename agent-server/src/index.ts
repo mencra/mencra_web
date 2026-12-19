@@ -123,6 +123,13 @@ app.post("/jobs/:type", async (req, res) => {
     console.error("[jobs] cap pre-check failed, allowing:", e?.message);
   }
 
+  // One of each setup job at a time: the connect screen and the dashboard can both ask within seconds.
+  if (type === "crawler" || type === "analyst" || type === "audit") {
+    const { data } = await supabase.from("jobs_log").select("created_at, at:detail->progress->>at").eq("tenant_id", tenantId).eq("agent", type).eq("status", "running").order("created_at", { ascending: false }).limit(1);
+    const row = data?.[0] as { created_at: string; at: string | null } | undefined;
+    if (row && Date.now() - Date.parse(row.at ?? row.created_at) < 2 * 60_000) return res.json({ ok: true, jobId: null, alreadyRunning: true });
+  }
+
   try {
     // If Postgres is unreachable, fail loudly within 8s instead of hanging the request forever.
     const jobId = await Promise.race([

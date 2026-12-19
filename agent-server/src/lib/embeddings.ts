@@ -36,7 +36,8 @@ export async function embed(text: string, opts: EmbedOptions = {}): Promise<numb
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({
-      model: "nvidia/nemotron-3-embed-1b",
+      // nemotron-3-embed-1b reached end of life on 2026-11-23 (HTTP 410). Same 2048 dimensions, so no migration.
+      model: "nvidia/nemotron-3.5-embed-1b",
       input: [text.slice(0, 1800)], // 512-token cap — ~1800 chars of English is a safe margin
       input_type: "passage",
     }),

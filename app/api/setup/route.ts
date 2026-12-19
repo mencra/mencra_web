@@ -1,44 +1,79 @@
-import { NextResponse } from "next/server";
+import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
-import { enqueueAgentJob } from "@/lib/agent-jobs";
+import { enqueueAgentJob, type AgentJobType } from "@/lib/agent-jobs";
+import { nextRuns, setupSteps, type Facts, type Job } from "@/lib/setup-steps";
 
-/** What is set up in this workspace, for the notice on the dashboard.
- *  POST starts the first round of work once the team has understood the website: the lead search,
- *  only if it has never run. Nothing here sends a message to anybody or publishes anything. */
+/** What is set up in this workspace: for the dashboard notice and the setup checklist.
+ *  POST starts the ready steps of the first round of work, or one failed step again ({retry}). Nothing here sends a
+ *  message to anybody or publishes anything. */
 export const dynamic = "force-dynamic";
+
+const JOBS = ["crawler", "analyst", "audit", "leads", "boss", "keyword", "writer"] as const;
+const LABEL: Record<string, string> = { crawler: "Reading your site", analyst: "Understanding your site", audit: "First website audit", leads: "First lead search", boss: "First article" };
 
 async function state() {
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId(supabase);
   if (!tenantId) return null;
-  const [tenant, brain, publishing] = await Promise.all([
+  const count = (table: string) => supabase.from(table).select("tenant_id", { count: "exact", head: true }).eq("tenant_id", tenantId);
+  const [tenant, pages, brain, audits, leads, articles, integrations, wa, mail, ...jobs] = await Promise.all([
     supabase.from("tenants").select("website_url, onboarded").eq("id", tenantId).maybeSingle(),
-    supabase.from("site_profiles").select("tenant_id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("active", true),
-    supabase.from("integrations").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "connected").in("type", ["wordpress", "webhook"]),
+    count("site_pages"),
+    count("site_profiles").eq("active", true),
+    count("site_audits"),
+    count("leads"),
+    count("content_items").eq("type", "article"),
+    supabase.from("integrations").select("type, encrypted_credentials").eq("tenant_id", tenantId).eq("status", "connected"),
+    supabase.from("whatsapp_sessions").select("status").eq("tenant_id", tenantId).maybeSingle(),
+    supabase.from("integrations").select("encrypted_credentials").eq("tenant_id", tenantId).eq("type", "gmail").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+    ...JOBS.map((agent) => supabase.from("jobs_log").select("status, created_at, detail").eq("tenant_id", tenantId).eq("agent", agent).order("created_at", { ascending: false }).limit(1).maybeSingle()),
   ]);
   // A failed read is not the same as "not connected": say nothing rather than something wrong.
-  if (tenant.error || publishing.error) return { supabase, tenantId, unknown: true as const };
-  return { supabase, tenantId, unknown: false as const, website: (tenant.data?.website_url as string | null) || null, onboarded: tenant.data?.onboarded === true, understood: (brain.count ?? 0) > 0, publishing: (publishing.count ?? 0) > 0 };
+  if (tenant.error || integrations.error) return { supabase, tenantId, unknown: true as const };
+
+  const job = (row: any): Job => {
+    if (!row) return null;
+    const d = row.detail ?? {};
+    return { status: row.status, at: d.progress?.at ?? row.created_at, message: d.message ?? d.note ?? d.reason ?? null };
+  };
+  const rows = integrations.data ?? [];
+  const has = (type: string) => rows.some((r) => r.type === type);
+  const mailbox = (mail.data?.encrypted_credentials ?? {}) as Record<string, unknown>;
+  const facts: Facts = {
+    website: !!tenant.data?.website_url,
+    pages: pages.count ?? 0,
+    understood: (brain.count ?? 0) > 0,
+    audits: audits.count ?? 0,
+    leads: leads.count ?? 0,
+    articles: articles.count ?? 0,
+    publishing: has("wordpress") || has("webhook"),
+    whatsapp: wa.data?.status === "connected",
+    email: !!(mailbox.refreshToken && mailbox.companyName && mailbox.postalAddress),
+    google: has("google"),
+    jobs: Object.fromEntries(JOBS.map((a, i) => [a, job(jobs[i]?.data)])) as Facts["jobs"],
+  };
+  return { supabase, tenantId, unknown: false as const, onboarded: tenant.data?.onboarded === true, website: (tenant.data?.website_url as string | null) || null, facts };
 }
 
 export async function GET() {
   const s = await state();
   if (!s) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
   if (s.unknown) return NextResponse.json({ ok: false, error: "Could not read your setup." }, { status: 500 });
-  return NextResponse.json({ ok: true, website: s.website, onboarded: s.onboarded, understood: s.understood, publishing: s.publishing });
+  return NextResponse.json({ ok: true, website: s.website, onboarded: s.onboarded, understood: s.facts.understood, publishing: s.facts.publishing, steps: setupSteps(s.facts) });
 }
 
-export async function POST() {
+export async function POST(req: NextRequest) {
   const s = await state();
   if (!s) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
-  if (s.unknown || !s.website || !s.understood) return NextResponse.json({ ok: true, started: [] });
-  const started: string[] = [];
-  // The first audit is queued by Mr. Brain itself (agent-server/src/agents/analyst.ts).
-  for (const [type, label] of [["leads", "First lead search"]] as const) {
-    const { count, error } = await s.supabase.from("jobs_log").select("id", { count: "exact", head: true }).eq("tenant_id", s.tenantId).eq("agent", type);
-    if (error || count) continue;
-    if ((await enqueueAgentJob(type, s.tenantId, { taskLabel: label })).ok) started.push(type);
-  }
-  return NextResponse.json({ ok: true, started });
+  if (s.unknown) return NextResponse.json({ ok: false, error: "Could not read your setup." }, { status: 500 });
+  const { retry } = await req.json().catch(() => ({ retry: null }));
+  const steps = setupSteps(s.facts);
+  // A retry only for a step that really has a problem, so this cannot be used to start jobs over and over.
+  const types = retry ? steps.flatMap((x) => (x.state === "problem" && x.run === retry ? [x.run!] : [])) : nextRuns(steps);
+  // A small first round: the customer sees results soon, and can ask for more afterwards.
+  const SIZE: Record<string, Record<string, number>> = { boss: { count: 1 }, leads: { count: 5 }, audit: { pages: 20 } };
+  const results = await Promise.all(types.map((t) => enqueueAgentJob(t as AgentJobType, s.tenantId, { taskLabel: LABEL[t], ...SIZE[t] })));
+  const failed = results.find((r) => !r.ok);
+  return NextResponse.json({ ok: !failed, started: types.filter((_, i) => results[i].ok), error: failed && !failed.ok ? failed.error : undefined });
 }

@@ -33,7 +33,8 @@ async function embedNvidia(text: string): Promise<number[]> {
     headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
     body: JSON.stringify({
       // 512-token cap — ~1800 chars of English is a safe margin
-      model: "nvidia/nemotron-3-embed-1b",
+      // nemotron-3-embed-1b reached end of life on 2026-11-23 (HTTP 410). Same 2048 dimensions, so no migration.
+      model: "nvidia/nemotron-3.5-embed-1b",
       input: [text.slice(0, 1800)],
       input_type: "passage", // "passage" = indexing content (this), "query" = search-time lookups
     }),

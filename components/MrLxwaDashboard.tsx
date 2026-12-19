@@ -37,6 +37,7 @@
  */
 
 import SetupNotice from "@/components/dashboard/SetupNotice";
+import SetupChecklist from "@/components/dashboard/SetupChecklist";
 import AgentWork from "@/components/dashboard/AgentWork";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/MenCraLogo";
@@ -5185,6 +5186,7 @@ export default function MrLxwaDashboard({
         <main className="lx-scroll lx-main flex-1 overflow-y-auto p-3 sm:p-4" data-pending={navPending ? "1" : "0"} aria-busy={navPending ? true : undefined}>
           {/* Mail and WhatsApp fill the screen and have their own setup states. */}
           {pathname === "/dashboard" && <SetupNotice />}
+          {pathname === "/dashboard" && <SetupChecklist />}
           {pathname === "/dashboard" || children == null ? (
             <>
               {Workflow}

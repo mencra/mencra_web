@@ -12,6 +12,8 @@ import { enqueue } from "../queues.js";
 // pages so onboarding itself doesn't time out on Vercel's serverless request limit.
 const PAGE_LIMIT = Number(process.env.CRAWL_PAGE_LIMIT) || 300;
 
+const FIRST_READ_PAGES = 25;
+
 /** Full-site crawl agent — the deep counterpart to onboarding's quick 15-page sample
  *  (/api/onboarding/crawl). Triggered the moment a website address is saved
  *  (app/api/onboarding/site/route.ts, step 0 of the wizard) so the tenant's knowledge base
@@ -47,7 +49,10 @@ export class CrawlerAgent extends Agent {
     // Every page from the sitemap AND from the link graph, each carrying how far from the
     // homepage it was found. See lib/crawl.ts for why picking one source lost the other's
     // pages permanently.
-    const urls = await discover(site, PAGE_LIMIT);
+    // The first reading takes only the most important pages (shallowest first), so a new customer is not kept
+    // waiting. Refresh on the Site Brain page reads the whole site.
+    const { count: known } = await supabase.from("site_pages").select("url", { count: "exact", head: true }).eq("tenant_id", tenantId);
+    const urls = await discover(site, known ? PAGE_LIMIT : Math.min(FIRST_READ_PAGES, PAGE_LIMIT));
     // Stamped once and written onto every page this run touches, so the prune below can ask
     // "which pages did THIS crawl not see" without racing its own clock.
     const runStartedAt = new Date().toISOString();
@@ -60,15 +65,22 @@ export class CrawlerAgent extends Agent {
     const failures: { url: string; error: string }[] = [];
 
     let seen = 0;
-    for (const { url, depth } of urls) {
+    let finished = 0;
+    // Set when the embedding service fails: the pages are still saved, so one retired model cannot stop onboarding.
+    let noVectors = "";
+    const readOne = async ({ url, depth }: (typeof urls)[number]) => {
       seen++;
-      // Reported BEFORE the page is fetched, so the URL on screen is the one being worked on
-      // rather than the one that just finished.
-      ctx.onProgress({ phase: "reading", done: pagesCrawled, seen, total: urls.length, current: url });
+      // Reported BEFORE the page is fetched, so the URL on screen is the one being worked on. `done` counts pages
+      // finished, readable or not, so the bar moves even while pages are being skipped.
+      ctx.onProgress({ phase: "reading", done: finished, seen, total: urls.length, current: url, label: `Reading page ${seen} of ${urls.length}` });
       const page = await extractPage(url);
-      if (!page) { unreadable++; continue; }
+      if (!page) { unreadable++; return; }
       try {
-        const vector = await embed(`${page.title}\n\n${page.text}`);
+        let vector: number[] | null = null;
+        if (!noVectors) {
+          try { vector = await embed(`${page.title}\n\n${page.text}`); }
+          catch (e: any) { noVectors = String(e?.message ?? e).slice(0, 200); console.error("[crawler] embeddings unavailable:", noVectors); }
+        }
         const { error } = await supabase
           .from("site_pages")
           .upsert(
@@ -77,7 +89,7 @@ export class CrawlerAgent extends Agent {
               url,
               title: page.title,
               content_text: page.text,
-              embedding: vector,
+              ...(vector ? { embedding: vector } : {}),
               // Migration 025. The page's own summary of itself and its outline — never
               // captured before, which is why the brain could list a site's pages but could
               // not say what any of them was about.
@@ -96,10 +108,18 @@ export class CrawlerAgent extends Agent {
         pagesCrawled++;
         titles.push(page.title);
       } catch (e: any) {
-        console.error("[crawler] embed/store failed for", url, e.message);
+        console.error("[crawler] store failed for", url, e.message);
         if (failures.length < 20) failures.push({ url, error: String(e?.message ?? e).slice(0, 200) });
       }
-    }
+    };
+    // Three pages at a time: a JavaScript site is read in a browser, which takes seconds per page.
+    let next = 0;
+    await Promise.all([0, 1, 2].map(async () => {
+      while (next < urls.length) {
+        await readOne(urls[next++]);
+        finished++;
+      }
+    }));
 
     // ── Prune what this crawl could not find ────────────────────────────────────────────
     //
@@ -181,6 +201,7 @@ export class CrawlerAgent extends Agent {
       skipped: failures.length + unreadable,
       // Named, not just counted: "40 skipped" tells you nothing about whether it matters.
       failures,
+      ...(noVectors ? { searchIndex: `Pages saved without a search index: ${noVectors}` } : {}),
     };
   }
 }
