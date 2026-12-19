@@ -5,7 +5,9 @@ import { useStore } from "@/lib/store";
 import { LxInput, LxSelect, LxSwitch } from "./ui";
 import Campaigns from "./email/Campaigns";
 import DomainHealth from "./email/DomainHealth";
-import Inbox from "./email/Inbox";
+import Inbox, { type Thread } from "./email/Inbox";
+import Compose from "./email/Compose";
+import { mailCache } from "@/lib/mail-cache";
 import { MailIcon, MAIL_CSS } from "./email/mail-ui";
 
 /** /dashboard/email — Mr. Email: what you offer, which templates, how many a day, a preview of the
@@ -31,11 +33,17 @@ type Preview = { to: string | null; subject: string; text: string };
 const STATUS: Record<string, [string, string]> = {
   sent: ["Sent", "#4ade80"], sending: ["Sending", "#22d3ee"], unknown: ["Not confirmed", "#fbbf24"], blocked: ["Not sent", "#f87171"],
 };
-type Folder = "inbox" | "needs" | "replied" | "sent" | "templates" | "groups" | "domain" | "overview";
+type Folder = "inbox" | "starred" | "needs" | "replied" | "sent" | "templates" | "groups" | "domain" | "overview";
 const FOLDERS: [Folder, string, string][] = [
-  ["inbox", "Inbox", "inbox"], ["needs", "Needs you", "star"], ["replied", "Replied", "reply"], ["sent", "Sent", "send"],
+  ["inbox", "Inbox", "inbox"], ["starred", "Starred", "star"], ["needs", "Needs you", "alert"], ["replied", "Replied", "reply"], ["sent", "Sent", "send"],
   ["templates", "Templates", "file"], ["groups", "Groups & broadcast", "group"], ["domain", "Domain", "globe"], ["overview", "Settings", "gear"],
 ];
+/** Shown in the layout until the real settings arrive, so the mail screen appears at once. */
+const BLANK: Data = {
+  mailbox: null, builtins: [], recent: [], replies: [],
+  settings: { auto_send: false, auto_reply: false, daily_cap: 20, send_start: 9, send_end: 18, tz_offset: 0, weekends: false, offer: "", enabled_templates: [], custom_templates: [], last_error: null, followups: false, daily_summary: false, summary_hour: 18 },
+  stats: { sentToday: 0, capToday: 0, total: 0, ready: 0, waitingForWhatsappCheck: 0, personalAddress: 0 },
+};
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 
 const call = (url: string, method = "GET", body?: unknown) =>
@@ -45,8 +53,13 @@ const call = (url: string, method = "GET", body?: unknown) =>
 
 export default function EmailSection() {
   const { toast, confirmAction } = useStore();
-  const [data, setData] = useState<Data | null>(null);
-  const [form, setForm] = useState<Settings | null>(null);
+  const [data, setData] = useState<Data>(() => (mailCache.get("settings") as Data | undefined) ?? BLANK);
+  const [form, setForm] = useState<Settings>(() => (mailCache.get("settings") as Data | undefined)?.settings ?? BLANK.settings);
+  const ready = data !== BLANK;
+  const [threads, setThreads] = useState<Thread[] | null>(() => (mailCache.get("threads") as Thread[] | undefined) ?? null);
+  const [threadsError, setThreadsError] = useState("");
+  const [composing, setComposing] = useState(false);
+  const [rail, setRail] = useState(true);
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
@@ -54,11 +67,11 @@ export default function EmailSection() {
   const [editing, setEditing] = useState<Template | null>(null);
   const [tab, setTab] = useState<Folder>("inbox");
   const [query, setQuery] = useState("");
-  const [needs, setNeeds] = useState(0);
 
   const load = async (keepForm = false) => {
     const d = await call("/api/email/settings");
     if (!d.ok) { setError(d.error ?? "Couldn't load."); return; }
+    mailCache.set("settings", d);
     setData(d);
     if (!keepForm) {
       // A tenant that has never saved gets this computer's time zone.
@@ -67,9 +80,17 @@ export default function EmailSection() {
       setDirty(false);
     }
   };
-  useEffect(() => { void load(); }, []);
+  const loadThreads = async () => {
+    const d = await call("/api/email/threads");
+    if (!d.ok) { setThreadsError(d.error ?? "Couldn't load your mail."); return; }
+    mailCache.set("threads", d.threads);
+    setThreadsError("");
+    setThreads(d.threads);
+  };
+  // Both at once, not one after the other.
+  useEffect(() => { void load(); void loadThreads(); }, []);
 
-  const set = (patch: Partial<Settings>) => { setForm((f) => (f ? { ...f, ...patch } : f)); setDirty(true); };
+  const set = (patch: Partial<Settings>) => { setForm((f) => ({ ...f, ...patch })); setDirty(true); };
 
   const save = async (next: Settings, done: string) => {
     setBusy("save");
@@ -150,20 +171,22 @@ export default function EmailSection() {
     await save({ ...form, custom_templates: form.custom_templates.filter((x) => x.id !== t.id), enabled_templates: form.enabled_templates.filter((x) => x !== t.id) }, "Template deleted.");
   };
 
-  if (!data || !form) return <div className="lx-card p-5 lx-12 lx-mut">{error || "Loading…"}</div>;
-
   const s = data.stats;
   const templates = [...data.builtins, ...form.custom_templates];
-  const connectNeeded = !data.mailbox ? "Connect your email first." : !data.mailbox.ready ? "Add your company name and business address." : "";
+  const needs = (threads ?? []).filter((t) => t.needsYou).length;
+  const connectNeeded = !ready ? "" : !data.mailbox ? "Connect your email first." : !data.mailbox.ready ? "Add your company name and business address." : "";
   const q = query.trim().toLowerCase();
   const sent = data.recent.filter((r) => !q || `${r.to_email} ${r.subject ?? ""}`.toLowerCase().includes(q));
-  const listing = tab === "inbox" || tab === "needs" || tab === "replied";
+  const listing = tab === "inbox" || tab === "starred" || tab === "needs" || tab === "replied";
 
   return (
     <div className="gm -m-3 flex h-[calc(100%+1.5rem)] min-h-0 flex-col sm:-m-4 sm:h-[calc(100%+2rem)]">
       <style dangerouslySetInnerHTML={{ __html: MAIL_CSS }} />
       <header className="gm-top">
-        <div className="gm-brand"><MailIcon name="mail" size={24} /><h1>Mail</h1></div>
+        <div className="gm-brand">
+          <button className="gm-tool" onClick={() => setRail(!rail)} aria-label="Show or hide folders" aria-expanded={rail}><MailIcon name="menu" size={20} /></button>
+          <span className="gm-logo"><MailIcon name="mail" size={24} /></span><h1>Mail</h1>
+        </div>
         <label className="gm-search">
           <MailIcon name="search" />
           <input value={query} onChange={(e) => { setQuery(e.target.value); if (!listing && tab !== "sent") setTab("inbox"); }} placeholder="Search mail" aria-label="Search mail" />
@@ -171,15 +194,16 @@ export default function EmailSection() {
         <div className="gm-acct">
           <label className="gm-auto">
             <span>Auto send {form.auto_send ? "on" : "off"}</span>
-            <LxSwitch on={form.auto_send} disabled={!!busy} onClick={toggleAuto} label="Automatic sending" />
+            <LxSwitch on={form.auto_send} disabled={!!busy || !ready} onClick={toggleAuto} label="Automatic sending" />
           </label>
+          <button className="gm-tool" title="Settings" aria-label="Settings" onClick={() => setTab("overview")}><MailIcon name="gear" size={20} /></button>
           {data.mailbox && <span className="gm-avatar" title={`Sending from ${data.mailbox.email}`}>{data.mailbox.email[0].toUpperCase()}</span>}
         </div>
       </header>
 
-      <div className="gm-body">
+      <div className={rail ? "gm-body" : "gm-body narrow"}>
         <nav className="gm-side" aria-label="Mail folders">
-          <button className="gm-compose" onClick={() => setTab("groups")}><MailIcon name="pencil" size={20} /> New broadcast</button>
+          <button className="gm-compose" onClick={() => setComposing(true)}><MailIcon name="pencil" size={20} /> <span>Compose</span></button>
           <div className="gm-folders">
             {FOLDERS.map(([k, label, icon]) => (
               <button key={k} className="gm-folder" aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
@@ -196,7 +220,8 @@ export default function EmailSection() {
           )}
           {(error || form.last_error) && <div className="gm-banner bad">{error || `Last send failed: ${form.last_error}`}</div>}
 
-          {listing && <Inbox key={tab} filter={tab === "inbox" ? "all" : tab === "needs" ? "needs" : "replied"} query={q} onNeeds={setNeeds} />}
+          {listing && <Inbox key={tab} threads={threads} failed={threadsError} reload={loadThreads} filter={tab === "inbox" ? "all" : (tab as "needs" | "replied" | "starred")} query={q} />}
+          {!ready && !listing && <p className="gm-empty">{error || "Loading…"}</p>}
 
           {tab === "sent" && (
             <>
@@ -218,7 +243,7 @@ export default function EmailSection() {
             </>
           )}
 
-          {!listing && tab !== "sent" && (
+          {!listing && tab !== "sent" && ready && (
           <div className="gm-scroll gm-page space-y-4">
       {tab === "groups" && <Campaigns />}
       {tab === "domain" && <DomainHealth />}
@@ -339,6 +364,7 @@ export default function EmailSection() {
           )}
         </div>
       </div>
+      {composing && <Compose onClose={() => setComposing(false)} onSent={() => { setComposing(false); void loadThreads(); void load(true); }} />}
     </div>
   );
 }

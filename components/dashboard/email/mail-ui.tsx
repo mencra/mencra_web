@@ -15,6 +15,10 @@ const PATHS: Record<string, string> = {
   refresh: "M20 12a8 8 0 11-2.300-5.600 M20 4v5h-5",
   back: "M20 12H5 M11 6l-6 6 6 6",
   check: "M5 12l5 5 9-10",
+  menu: "M4 6h16 M4 12h16 M4 18h16",
+  left: "M15 5l-7 7 7 7",
+  right: "M9 5l7 7-7 7",
+  alert: "M12 3a9 9 0 100 18 9 9 0 000-18z M12 8v5 M12 16h.01",
 };
 
 export function MailIcon({ name, size = 18 }: { name: string; size?: number }) {
@@ -26,14 +30,15 @@ export function MailIcon({ name, size = 18 }: { name: string; size?: number }) {
 }
 
 export const MAIL_CSS = `
-.gm{--lx-bg:#f6f8fc;--lx-panel:#fff;--lx-card:#fff;--lx-card2:#f6f8fc;--lx-in:#f6f8fc;--lx-border:#e0e3e7;--lx-text:#1f1f1f;--lx-mut:#5f6368;--lx-dim:#80868b;--lx-cyan:#0b57d0;background:#f6f8fc;color:#1f1f1f;color-scheme:light;font-size:14px}
+.gm{position:relative;--lx-bg:#f6f8fc;--lx-panel:#fff;--lx-card:#fff;--lx-card2:#f6f8fc;--lx-in:#f6f8fc;--lx-border:#e0e3e7;--lx-text:#1f1f1f;--lx-mut:#5f6368;--lx-dim:#80868b;--lx-cyan:#0b57d0;background:#f6f8fc;color:#1f1f1f;color-scheme:light;font-size:14px}
 .gm .lx-ghost{background:#fff;color:#1f1f1f;border:1px solid #dadce0}
 .gm .lx-ghost:hover{background:#f1f3f4;color:#1f1f1f;border-color:#c4c7c5}
 .gm .lx-in{border-color:#e0e3e7}
 .gm input[type=checkbox]{width:16px!important;height:16px;flex:none;margin:0;accent-color:#0b57d0}
 .gm [style*="251, 191, 36"]{color:#b06000!important}
 .gm-top{display:flex;align-items:center;gap:16px;padding:10px 16px}
-.gm-brand{display:flex;align-items:center;gap:10px;width:200px;color:#5f6368}
+.gm-brand{display:flex;align-items:center;gap:8px;width:200px;color:#5f6368}
+.gm-logo{display:flex;color:#d93025}
 .gm-brand h1{font-size:22px;font-weight:400}
 .gm-search{flex:1;max-width:720px;display:flex;align-items:center;gap:12px;height:48px;padding:0 18px;border-radius:24px;background:#e9eef6;color:#444746;min-width:0}
 .gm-search:focus-within{background:#fff;box-shadow:0 1px 3px rgba(60,64,67,.3)}
@@ -60,14 +65,30 @@ export const MAIL_CSS = `
 .gm-tool:hover{background:#f1f3f4}
 .gm-scroll{flex:1;min-height:0;overflow-y:auto;padding-bottom:88px}
 .gm-page{padding:16px 16px 88px}
-.gm-row{display:flex;align-items:center;gap:16px;width:100%;min-height:40px;padding:0 16px;border-bottom:1px solid #f1f3f4;text-align:left;background:#f2f6fc}
+.gm-row{display:flex;align-items:center;gap:12px;width:100%;height:40px;padding:0 16px;border-bottom:1px solid #f1f3f4;background:#f2f6fc}
 .gm-row.unread{background:#fff;font-weight:700}
-button.gm-row:hover{box-shadow:inset 1px 0 0 #dadce0,0 1px 3px 1px rgba(60,64,67,.18);position:relative;z-index:1}
-.gm-star{display:flex;width:18px;color:#c4c7c5}
-.gm-row.unread .gm-star{color:#f4b400}
-.gm-from{width:200px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.gm-row:hover{box-shadow:inset 1px 0 0 #dadce0,0 1px 3px 1px rgba(60,64,67,.18);position:relative;z-index:1}
+.gm-star{display:flex;color:#c4c7c5}
+.gm-star.on{color:#f4b400}
+.gm-star.on svg{fill:currentColor}
+.gm-open{display:flex;align-items:center;gap:16px;flex:1;min-width:0;height:100%;text-align:left;font-weight:inherit}
+.gm-from{width:180px;flex-shrink:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .gm-sub{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#5f6368}
 .gm-date{flex-shrink:0;font-size:12px;font-weight:600}
+.gm-skel{display:block;height:10px;border-radius:5px;background:#eceff3}
+.gm-tool:disabled{opacity:.35;background:none}
+.gm-bar>input{margin:0 2px}
+.gm-body.narrow .gm-side{width:76px}
+.gm-body.narrow .gm-folder span,.gm-body.narrow .gm-folder b,.gm-body.narrow .gm-compose span{display:none}
+.gm-body.narrow .gm-compose{padding:0 18px}
+.gm-compose-win{position:absolute;right:16px;bottom:0;z-index:60;display:flex;flex-direction:column;width:min(520px,calc(100% - 32px));height:min(480px,calc(100% - 16px));background:#fff;border-radius:12px 12px 0 0;box-shadow:0 8px 30px rgba(0,0,0,.3);overflow:hidden}
+.gm-compose-win header{display:flex;justify-content:space-between;align-items:center;padding:9px 16px;background:#f2f6fc;font-weight:600;font-size:14px}
+.gm-compose-win header button{font-size:20px;line-height:1}
+.gm .gm-compose-win>input,.gm .gm-compose-win textarea{background:#fff!important;color:#1f1f1f!important;border:0!important;outline:0!important;box-shadow:none!important;border-radius:0!important;margin:0 16px!important;padding:9px 0!important;font-size:14px;width:auto}
+.gm .gm-compose-win>input{border-bottom:1px solid #e0e3e7!important}
+.gm .gm-compose-win textarea{flex:1;resize:none;min-height:0}
+.gm-compose-win p{margin:0 16px 6px;font-size:12px;color:#a50e0e}
+.gm-compose-win footer{display:flex;align-items:center;gap:12px;padding:10px 16px;font-size:12px;color:#5f6368}
 .gm-empty{padding:56px 16px;text-align:center;color:#5f6368}
 .gm-thread{padding:16px 24px 0}
 .gm-thread h2{font-size:22px;font-weight:400;margin:0 0 18px;overflow-wrap:anywhere}
@@ -89,9 +110,12 @@ button.gm-row:hover{box-shadow:inset 1px 0 0 #dadce0,0 1px 3px 1px rgba(60,64,67
 .gm-compose{margin:0;height:36px;padding:0 14px;border-radius:12px;white-space:nowrap}
 .gm-folders{display:flex;gap:4px}
 .gm-folder{width:auto;gap:8px;padding:0 12px;border-radius:16px}
-.gm-row{flex-wrap:wrap;gap:2px 10px;padding:8px 12px}
+.gm-row{height:auto;gap:10px;padding:8px 12px}
+.gm-open{flex-wrap:wrap;gap:2px 10px}
 .gm-from{width:auto;flex:1}
 .gm-sub{order:4;flex-basis:100%}
+.gm-body.narrow .gm-side{display:none}
+.gm-compose-win{right:0;width:100%;height:100%;border-radius:0}
 .gm-reply{margin-left:0}
 .gm-thread{padding:12px 14px 0}
 }

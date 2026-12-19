@@ -62,15 +62,19 @@ export async function POST(request: NextRequest, { params }: Params) {
     const messageId = String((inn.data?.[0] as any)?.message_id ?? "");
     const mine = sent.filter((m) => m.step >= 300 && m.step < 1000).map((m) => m.step);
 
+    // A first message from Compose has its own subject and carries the full footer; a reply keeps the conversation's.
+    const fresh = !sent.length && !inn.data?.length;
+    const subject = String(body?.subject ?? "").replace(/[\r\n]+/g, " ").trim().slice(0, 150);
+
     const r = await claimAndSend(
       admin, tenantId, box,
       {
         leadId: params.leadId,
         to,
         step: Math.max(299, ...mine) + 1,
-        subject: replySubject(last?.subject ?? (inn.data?.[0] as any)?.subject ?? "your email"),
+        subject: fresh && subject ? subject : replySubject(last?.subject ?? (inn.data?.[0] as any)?.subject ?? "your email"),
         text,
-        shortFooter: true,
+        shortFooter: !fresh,
         thread: { threadId: last?.thread_id ?? null, inReplyTo: messageId.startsWith("<") ? messageId : null, references: null },
       },
       { baseUrl: publicBaseUrl(request.nextUrl.origin) }

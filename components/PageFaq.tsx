@@ -29,6 +29,8 @@ export function PageFaq({ items, tone = "light", title = "Common questions" }: {
 /** The dashboard's own questions for whichever page is open. */
 export function DashboardFaq() {
   const pathname = usePathname() ?? "/dashboard";
+  // Mail and WhatsApp are full-screen apps: questions under them would make the page scroll.
+  if (/^\/dashboard\/(email|whatsapp)/.test(pathname)) return null;
   return (
     <div style={{ maxWidth: 820 }} className="mt-8 pb-24">
       <PageFaq key={pathname} items={faqFor(pathname)} tone="app" />

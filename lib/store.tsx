@@ -7,6 +7,7 @@
  *  - Chat: /api/chat already streams; swap canned brain for NVIDIA NIM (Lightning) call.
  *  - Payments: replace applyPlan() with Paddle/LemonSqueezy checkout + webhooks.
  */
+import { mailCache } from "@/lib/mail-cache";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
 import { hasAuthCookie } from "@/lib/auth-cookie";
@@ -337,6 +338,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     }));
 
   const signOut = async () => {
+    mailCache.clear();
     const { createClient } = await import("@/lib/supabase/client");
     const supabase = createClient();
     await supabase.auth.signOut();
