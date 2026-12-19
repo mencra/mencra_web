@@ -41,7 +41,8 @@ export default function CustomWebsiteGuide() {
   }, []);
 
   return (
-    <div className="cw mx-auto w-full max-w-[860px] pb-10">
+    <div className="cw-page -m-3 min-h-[calc(100%+1.5rem)] sm:-m-4 sm:min-h-[calc(100%+2rem)]">
+    <div className="cw mx-auto w-full max-w-[880px] px-4 py-8 sm:px-8">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <Link href="/dashboard/connect" className="cw-back">← Back to Connect</Link>
       <h1>Connect your custom website</h1>
@@ -50,21 +51,21 @@ export default function CustomWebsiteGuide() {
 
       <div className="cw-three">
         {HOW.map(([title, text], i) => (
-          <div key={title} className="lx-card cw-box"><i>{i + 1}</i><b>{title}</b><p>{text}</p></div>
+          <div key={title} className="cw-box"><i>{i + 1}</i><b>{title}</b><p>{text}</p></div>
         ))}
       </div>
 
-      <section className="lx-card cw-box">
+      <section className="cw-box">
         <h2>Before you start</h2>
         <ul className="cw-list">{NEED.map((n) => <li key={n}>{n}</li>)}</ul>
       </section>
 
-      <section className="lx-card cw-box">
+      <section className="cw-box">
         <h2>Set it up</h2>
         <SiteConnect platform="custom" onConnected={() => setConnected(true)} />
       </section>
 
-      <section className="lx-card cw-box">
+      <section className="cw-box">
         <h2>What MenCra sends to your website</h2>
         <p>Every request is a POST with a JSON body. The header <code>X-MenCra-Signature</code> holds <code>sha256=</code> followed by the HMAC-SHA256 of the raw body, made with your secret.</p>
         {SENDS.map(([name, body, todo]) => (
@@ -72,17 +73,28 @@ export default function CustomWebsiteGuide() {
         ))}
       </section>
 
-      <section className="lx-card cw-box">
+      <section className="cw-box">
         <h2>If something does not work</h2>
         {HELP.map(([q, a]) => (
           <details key={q}><summary>{q}</summary><p>{a}</p></details>
         ))}
       </section>
     </div>
+    </div>
   );
 }
 
 const CSS = `
+/* a white page with dark text, whatever the dashboard theme is */
+.cw-page{background:#fff;color:#111118;color-scheme:light}
+.cw-box{background:#fff;border:1px solid #e7e7ee;border-radius:16px;box-shadow:0 1px 2px rgba(16,16,32,.04),0 8px 24px rgba(16,16,32,.04)}
+.cw h1,.cw h2,.cw b,.cw summary{color:#111118}
+.cw a{color:#4f46e5}
+.cw .sc input{background:#fff;color:#111118;border-color:#d5d5df}
+.cw .sc input::placeholder{color:#9a9aa8}
+.cw .sc-tabs button{color:#111118;border-color:#d5d5df}
+.cw .sc-tabs button[aria-pressed="true"]{border-color:#6a5af0;background:#efedff}
+.cw .sc-code,.cw .sc-code pre,.cw .sc-code code{color:#e8e8f4}
 .cw h1{font-size:26px;font-weight:800;letter-spacing:-.02em;margin:10px 0 6px;line-height:1.2}
 .cw h2{font-size:17px;font-weight:700;margin:0 0 12px}
 .cw p{font-size:13.5px;line-height:1.6;opacity:.75;margin:0}
@@ -97,7 +109,7 @@ const CSS = `
 .cw-list{list-style:disc;padding-left:18px;font-size:13.5px;line-height:1.8;opacity:.8}
 .cw code{font-size:12px;background:rgba(128,128,160,.16);border-radius:6px;padding:2px 6px;word-break:break-word}
 .cw .sc-code code,.cw .sc-code pre{background:transparent;padding-left:0;padding-right:0}
-.cw .sc-code pre{max-height:360px}
+.cw .sc-code pre{max-height:360px;scrollbar-width:thin;scrollbar-color:rgba(255,255,255,.28) transparent}
 .cw-row{display:grid;grid-template-columns:170px minmax(0,1fr);gap:4px 14px;padding:12px 0;border-top:1px solid rgba(128,128,160,.2);margin-top:12px;font-size:13px}
 .cw-row code{justify-self:start}
 .cw-row span{grid-column:2;opacity:.75}

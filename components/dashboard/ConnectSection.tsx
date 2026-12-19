@@ -1,11 +1,11 @@
 "use client";
 import Link from "next/link";
+import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
 import WhatsAppConnectModal from "./WhatsAppConnectModal";
 import { LxInput, LxSelect } from "./ui";
 import DoNotEmailList from "./EmailCompliance";
-import SiteConnect from "@/components/SiteConnect";
 import { Bell, Globe, LayoutGrid, Link2, Mail, Megaphone, MessageCircle, MoreHorizontal, Monitor } from "lucide-react";
 import TeamAlerts, { TEAM_ALERTS_CAPTION, useAdmins } from "./whatsapp/TeamAlerts";
 import type { IconType } from "react-icons";
@@ -226,6 +226,8 @@ function StatusPill({ connected }: { connected: boolean }) {
   );
 }
 
+const CUSTOM_PAGE = "/dashboard/connect/custom-website";
+
 /** Shared modal shell every "Manage"/"Connect" click opens into. */
 function Modal({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   return (
@@ -243,6 +245,7 @@ function Modal({ onClose, children }: { onClose: () => void; children: React.Rea
 export default function ConnectSection() {
   const { toast, confirmAction } = useStore();
   const [items, setItems] = useState<Item[] | null>(null);
+  const router = useRouter();
   const [modalCard, setModalCard] = useState<Card | null>(null);
   const [editing, setEditing] = useState(false);
   const [form, setForm] = useState<Record<string, string>>({});
@@ -267,7 +270,7 @@ export default function ConnectSection() {
 
   const found = (type: string) => items?.find((i) => i.type === type) ?? null;
 
-  const openConnect = (card: Card) => { setModalCard(card); setEditing(true); setForm({}); setErr({}); };
+  const openConnect = (card: Card) => { if (card.type === "webhook") return router.push(CUSTOM_PAGE); setModalCard(card); setEditing(true); setForm({}); setErr({}); };
   const openManage = (card: Card) => { setModalCard(card); setEditing(false); };
   const closeModal = () => { if (busy) return; setModalCard(null); setEditing(false); };
 
@@ -468,15 +471,7 @@ export default function ConnectSection() {
             </div>
           </div>
 
-          {editing && modalCard.type === "webhook" ? (
-            <>
-              <Link href="/dashboard/connect/custom-website" onClick={closeModal} className="mb-3 flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ background: "rgba(106,90,240,.14)", border: "1px solid rgba(106,90,240,.35)" }}>
-                <span><b className="lx-11 block">Open the full setup guide</b><span className="lx-10 lx-mut">All the steps on one page, with code and help if the test fails.</span></span>
-                <span aria-hidden>→</span>
-              </Link>
-              <SiteConnect platform="custom" onConnected={() => { setModalCard(null); setEditing(false); toast("Website connected."); void load(); }} />
-            </>
-          ) : editing ? (
+          {editing ? (
             <div className="space-y-2.5">
               {modalCard.fields.map((f) => (
                 <div key={f.key}>
@@ -529,7 +524,7 @@ export default function ConnectSection() {
                 </div>
               )}
               <div className="flex flex-wrap gap-2 pt-1">
-                <button className="lx-grad lx-11 px-3.5 py-2" onClick={() => { setForm({}); setErr({}); setEditing(true); }}>
+                <button className="lx-grad lx-11 px-3.5 py-2" onClick={() => { if (modalCard.type === "webhook") return router.push(CUSTOM_PAGE); setForm({}); setErr({}); setEditing(true); }}>
                   Reconnect
                 </button>
                 <button className="lx-ghost" style={{ color: "#f87171" }} disabled={busy === modalCard.type} onClick={() => disconnect(modalCard)}>
