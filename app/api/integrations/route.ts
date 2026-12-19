@@ -8,6 +8,8 @@ import { enqueueAgentJob } from "@/lib/agent-jobs";
 import { resolveWebsiteUrl } from "@/lib/website-url";
 import { SIGNATURE_HEADER, signature } from "@/lib/publish-signature";
 import { ENDPOINT_PATH } from "@/lib/site-connect";
+import { addLog, siteReason } from "@/lib/connection-log";
+import { isPublicHost } from "@/lib/site-verify";
 
 /** Everything the Connect page (/app/connect) talks to.
  *
@@ -121,6 +123,11 @@ export async function POST(request: NextRequest) {
     if (!url) return NextResponse.json({ ok: false, error: "Enter your website address." }, { status: 400 });
     // Just the website typed: the endpoint is at the address the prompt and sample code use.
     if (new URL(url).pathname === "/") url = `${new URL(url).origin}${ENDPOINT_PATH}`;
+    if (!isPublicHost(url)) return NextResponse.json({ ok: false, error: "Enter your public website address." }, { status: 400 });
+    const refuse = async (error: string) => {
+      await addLog(supabase, tenantId, { what: "connect", ok: false, url: url!, message: error });
+      return NextResponse.json({ ok: false, error });
+    };
 
     const ping = (account: string) => JSON.stringify({ type: "ping", account, sentAt: new Date().toISOString() });
     const signed = (payload: string) => ({ [SIGNATURE_HEADER]: signature(payload) });
@@ -130,7 +137,7 @@ export async function POST(request: NextRequest) {
       // A 200 alone proves nothing. The site must refuse a forged request, and one signed for somebody else's account.
       const other = ping("another-account");
       if ((await send(url, mine, { [SIGNATURE_HEADER]: Buffer.alloc(64).toString("base64") })).ok || (await send(url, other, signed(other))).ok) {
-        return NextResponse.json({ ok: false, error: "Your endpoint accepts requests it should refuse. It must check both the signature and your account ID, and answer 401 otherwise." });
+        return refuse("Your endpoint accepts requests it should refuse. It must check both the signature and your account ID, and answer 401 otherwise.");
       }
       credentials = { url };
     } else {
@@ -139,7 +146,7 @@ export async function POST(request: NextRequest) {
         .order("updated_at", { ascending: false }).limit(1).maybeSingle();
       const stored = (existing?.encrypted_credentials as { secret?: string } | null)?.secret;
       if (!stored || !(await pingEndpoint(url, decrypt(stored))).ok || (await pingEndpoint(url, generateWebhookSecret())).ok) {
-        return NextResponse.json({ ok: false, error: result.error });
+        return refuse(result.error!);
       }
       credentials = { url, secret: stored };
     }
@@ -156,6 +163,14 @@ export async function POST(request: NextRequest) {
 
     revealSecret = secret;
     credentials = { relayUrl, secret: encrypt(secret), network: type.replace("social_", "") };
+  }
+
+  if (type === "webhook") {
+    const { data: old } = await supabase.from("integrations").select("encrypted_credentials").eq("tenant_id", tenantId).eq("type", "webhook")
+      .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+    const log = (old?.encrypted_credentials as { log?: unknown[] } | null)?.log ?? [];
+    const entry = { at: new Date().toISOString(), what: "connect", ok: true, url: credentials.url, message: "Connected. The test request was accepted and forged ones were refused." };
+    credentials = { ...credentials, log: [entry, ...log].slice(0, 15) };
   }
 
   // Replace rather than accumulate — one live row per type per tenant.
@@ -234,9 +249,9 @@ async function send(url: string, payload: string, headers: Record<string, string
       signal: AbortSignal.timeout(12000),
     });
     if (res.url && !sameHost(res.url, url)) return { ok: false, error: `That address forwards to ${new URL(res.url).hostname}. Use that address instead.` };
-    if (res.status === 401) return { ok: false, error: "Your website refused the test (401). Check that the key and account ID in your code are the ones shown here, and deploy again." };
+    if (res.status === 401) return { ok: false, error: `Your website refused the test (401). Check that the key and account ID in your code are the ones shown here, and deploy again.${await siteReason(res)}` };
     if (res.status === 404 || res.status === 405) return { ok: false, error: "The endpoint is not on your website yet. Finish step 1, deploy, then try again." };
-    if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.` };
+    if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.${await siteReason(res)}` };
     return { ok: true };
   } catch (e: any) {
     return { ok: false, error: `Could not reach your website (${e?.message ?? "network error"}). It must be public; localhost will not work.` };

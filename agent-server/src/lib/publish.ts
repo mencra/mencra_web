@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { supabase } from "../supabase.js";
+import { addLog, siteReason } from "./connectionLog.js";
 import { SIGNATURE_HEADER, signature } from "./publishSignature.js";
 
 /** Publishing, for the half of the product that has no browser in front of it.
@@ -206,9 +207,15 @@ async function deliverWebhook(
       body: payload,
       signal: AbortSignal.timeout(30_000),
     });
-    if (!res.ok) return { ok: false, error: `Webhook delivery failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 300)}` };
+    if (!res.ok) {
+      const error = `Your website answered ${res.status} to the article.${await siteReason(res)}`;
+      await addLog(supabase, tenantId, { what: "publish", ok: false, url: creds.url, message: error });
+      return { ok: false, error };
+    }
+    await addLog(supabase, tenantId, { what: "publish", ok: true, url: creds.url, message: `“${item.title ?? item.id}” delivered.` });
     return { ok: true };
   } catch (e: any) {
+    await addLog(supabase, tenantId, { what: "publish", ok: false, url: creds.url, message: `Could not reach your website (${e?.message ?? e}).` });
     return { ok: false, error: `Webhook delivery error: ${e?.message ?? e}` };
   }
 }

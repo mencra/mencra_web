@@ -1,6 +1,7 @@
 "use client";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, CircleDashed, Copy as CopyIcon, Minus, Plus, Sparkles } from "lucide-react";
+import type { LogEntry } from "@/lib/connection-log";
 import { aiPrompt, ENDPOINT_PATH, expressRoute, nextRoute, phpRoute, type SiteKeys } from "@/lib/site-connect";
 
 /** Connecting a website, in one place for onboarding and the Connect page. Colours are inherited, so it sits on the
@@ -59,6 +60,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
   const base = (website ?? "").trim().replace(/\/+$/, "");
   const [form, setForm] = useState({ siteUrl: base, username: "", appPassword: "", url: base });
   const [keys, setKeys] = useState<SiteKeys | null>(null);
+  const [log, setLog] = useState<LogEntry[]>([]);
   const [way, setWay] = useState<"ai" | "manual">("ai");
   const [lang, setLang] = useState<"next" | "express" | "php">("next");
   const [busy, setBusy] = useState(false);
@@ -66,8 +68,8 @@ export default function SiteConnect({ platform, website, connected, onConnected 
 
   useEffect(() => {
     if (platform !== "custom") return;
-    fetch("/api/integrations/publish-key").then((r) => r.json()).then((r) => r.ok ? setKeys(r) : setError(r.error)).catch(() => setError("Could not load your setup. Reload the page."));
-  }, [platform]);
+    fetch("/api/integrations/publish-key").then((r) => r.json()).then((r) => { if (r.ok) { setKeys(r); setLog(r.log ?? []); } else setError(r.error); }).catch(() => setError("Could not load your setup. Reload the page."));
+  }, [platform, busy]);
 
   // The full address MenCra will call, built from just the website name.
   const host = form.url.trim().replace(/^https?:\/\//i, "").split("/")[0];
@@ -159,6 +161,21 @@ export default function SiteConnect({ platform, website, connected, onConnected 
             </div>
             {connectButton}
           </Step>
+          {log.length > 0 && (
+            <details className="sc-log" open={!log[0].ok}>
+              <summary>Connection log ({log.length})</summary>
+              <ul>
+                {log.map((l) => (
+                  <li key={l.at}>
+                    <b className={l.ok ? "ok" : "bad"}>{l.ok ? "✓" : "✗"} {l.what === "connect" ? "Connection test" : l.what === "publish" ? "Publish" : "Remove"}</b>
+                    <time>{new Date(l.at).toLocaleString()}</time>
+                    <span>{l.message}</span>
+                    <code>{l.url}</code>
+                  </li>
+                ))}
+              </ul>
+            </details>
+          )}
         </>
       )}
     </div>
@@ -191,6 +208,15 @@ const CSS = `
 .sc-badge{display:inline-flex;align-items:center;gap:6px;font-style:normal;background:#2c2160;color:#fff;border-radius:99px;padding:5px 12px}
 .sc-box pre{margin:0;max-height:240px;overflow:auto;white-space:pre-wrap;word-break:break-word;font-size:12px;line-height:1.7;scrollbar-width:thin;scrollbar-color:rgba(128,128,160,.5) transparent}
 .sc-box small{display:block;margin-top:8px;opacity:.6;font-size:12px}
+.sc-log{margin-top:14px;font-size:12.5px}
+.sc-log summary{cursor:pointer;font-weight:700;padding:6px 0}
+.sc-log ul{list-style:none;margin:0;padding:0;max-height:260px;overflow:auto}
+.sc-log li{display:flex;flex-wrap:wrap;gap:2px 10px;padding:10px 0;border-top:1px solid rgba(128,128,160,.22)}
+.sc-log b.ok{color:#16a34a}
+.sc-log b.bad{color:#dc2626}
+.sc-log time{opacity:.6}
+.sc-log span,.sc-log code{flex-basis:100%;word-break:break-word}
+.sc-log code{font-size:11px;opacity:.6}
 .sc-ep{display:block;font-size:12.5px;word-break:break-all}
 .sc-copy{display:inline-flex;align-items:center;gap:6px;border:0;background:none;color:inherit;font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;opacity:.75}
 .sc-copy:hover{opacity:1}

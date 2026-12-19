@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { marked } from "marked";
 import { decrypt } from "@/lib/crypto";
 import { signPayload } from "@/lib/webhook";
+import { addLog, siteReason } from "@/lib/connection-log";
 import { SIGNATURE_HEADER, signature } from "@/lib/publish-signature";
 
 /** Build Guide Step 12 — "Approve & publish" actually publishes, for real, to whichever
@@ -33,7 +34,7 @@ export async function publishContentItem(
   const webhook = integrations?.find((i) => i.type === "webhook");
 
   if (wp) return publishToWordPress(wp.encrypted_credentials as any, item);
-  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, tenantId, item, "publish");
+  if (webhook) return deliverWebhook(supabase, webhook.encrypted_credentials as any, tenantId, item, "publish");
   return { ok: false, error: "No connected publishing destination (WordPress or webhook) — add one in Connect (/app/connect) first." };
 }
 
@@ -70,7 +71,7 @@ export async function unpublishContentItem(
     }
     return unpublishFromWordPress(wp.encrypted_credentials as any, wpPostId);
   }
-  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, tenantId, { ...item, body: null }, "unpublish");
+  if (webhook) return deliverWebhook(supabase, webhook.encrypted_credentials as any, tenantId, { ...item, body: null }, "unpublish");
   return { ok: false, error: "No connected publishing destination (WordPress or webhook) found — nothing to unpublish from." };
 }
 
@@ -116,6 +117,7 @@ async function unpublishFromWordPress(
 }
 
 async function deliverWebhook(
+  supabase: SupabaseClient,
   creds: { url: string; secret?: string },
   tenantId: string,
   item: { id: string; title: string | null; body: string | null; type: string },
@@ -134,9 +136,15 @@ async function deliverWebhook(
       },
       body: payload,
     });
-    if (!res.ok) return { ok: false, error: `Webhook delivery failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 300)}` };
+    if (!res.ok) {
+      const error = `Your website answered ${res.status} to the article.${await siteReason(res)}`;
+      await addLog(supabase, tenantId, { what: action, ok: false, url: creds.url, message: error });
+      return { ok: false, error };
+    }
+    await addLog(supabase, tenantId, { what: action, ok: true, url: creds.url, message: `“${item.title ?? item.id}” delivered.` });
     return { ok: true };
   } catch (e: any) {
+    await addLog(supabase, tenantId, { what: action, ok: false, url: creds.url, message: `Could not reach your website (${e?.message ?? e}).` });
     return { ok: false, error: `Webhook delivery error: ${e.message}` };
   }
 }
