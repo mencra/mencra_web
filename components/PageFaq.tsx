@@ -1,6 +1,5 @@
 "use client";
-import { usePathname } from "next/navigation";
-import { faqFor, type Faq } from "@/lib/faq";
+import { type Faq } from "@/lib/faq";
 
 /** The questions at the foot of a page. Native <details>, so it works without script and reads well to a screen reader. `tone`
  *  picks the colours: "light" for public pages, "app" for the dashboard's theme variables. */
@@ -23,17 +22,5 @@ export function PageFaq({ items, tone = "light", title = "Common questions" }: {
         ))}
       </div>
     </section>
-  );
-}
-
-/** The dashboard's own questions for whichever page is open. */
-export function DashboardFaq() {
-  const pathname = usePathname() ?? "/dashboard";
-  // Mail and WhatsApp are full-screen apps: questions under them would make the page scroll.
-  if (/^\/dashboard\/(email|whatsapp)/.test(pathname)) return null;
-  return (
-    <div style={{ maxWidth: 820 }} className="mt-8 pb-24">
-      <PageFaq key={pathname} items={faqFor(pathname)} tone="app" />
-    </div>
   );
 }

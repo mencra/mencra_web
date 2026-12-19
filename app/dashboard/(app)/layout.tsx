@@ -1,6 +1,6 @@
 import { redirect } from "next/navigation";
 import MrLxwaDashboard from "@/components/MrLxwaDashboard";
-import { DashboardFaq } from "@/components/PageFaq";
+import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import UpgradePopup from "@/components/dashboard/UpgradePopup";
 import { getRequestContext } from "@/lib/supabase/request";
 import { loadChatHistory } from "@/lib/chat-history";
@@ -42,7 +42,9 @@ export default async function DashboardShellLayout({ children }: { children: Rea
   return (
     <MrLxwaDashboard tenantId={tenantId} initialChat={initialChat} initialApprovals={approvals}>
       {children}
-      <DashboardFaq />
+      {/* The website's font across the dashboard. */}
+      <AsyncFont href="https://fonts.googleapis.com/css2?family=Figtree:wght@300..800&display=swap" />
+      <style dangerouslySetInnerHTML={{ __html: `:root body,:root body :is(button,input,textarea,select),:root body .lx{font-family:"Figtree",system-ui,sans-serif}` }} />
       <UpgradePopup />
     </MrLxwaDashboard>
   );

@@ -5031,7 +5031,11 @@ export default function MrLxwaDashboard({
 
   /* ---------------------------------------------------------------------- */
 
-  const BottomBar = task ? (
+  // Shown only while the order is really in progress and has been heard from lately. An old order with a step that
+  // never reported back used to stay here for days as "Current … 80%".
+  const inProgress = !!task && (!isTerminalTask(task.status) || task.steps.some((s) => s.status === "running"))
+    && Date.now() - Math.max(task.lastEventAt || 0, task.startedAt ?? 0, task.createdAt ?? 0) < 12 * 60_000;
+  const BottomBar = task && inProgress ? (
     <div className="mt-4 flex flex-wrap items-center gap-2 rounded-xl border px-3 py-1.5" style={{ borderColor: "var(--lx-border)", background: "var(--lx-panel)" }}>
       <button
         className="lx-icobtn rounded-full"

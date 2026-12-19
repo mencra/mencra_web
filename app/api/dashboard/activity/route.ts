@@ -15,19 +15,23 @@ export async function GET() {
 
   const now = Date.now();
   const since = new Date(now - 3 * 3_600_000).toISOString();
-  const [jobs, broadcasts] = await Promise.all([
+  const rows = () =>
     supabase
       .from("jobs_log")
       .select("id, agent, action, status, created_at, progress:detail->progress, message:detail->>message")
       .eq("tenant_id", tenantId)
       .gte("created_at", since)
-      .order("created_at", { ascending: false })
-      .limit(30),
+      .order("created_at", { ascending: false });
+  const [jobs, active, broadcasts] = await Promise.all([
+    rows().limit(30),
+    // Read on their own, so newer finished rows can never push a job that is still going off the list.
+    rows().in("status", ["running", "queued"]).limit(50),
     supabase.from("email_campaigns").select("id, name, status, total, created_at, started_at").eq("tenant_id", tenantId).in("status", ["sending", "done"]).order("created_at", { ascending: false }).limit(3),
   ]);
-  if (jobs.error) return NextResponse.json({ ok: false, error: jobs.error.message }, { status: 500 });
+  const failed = jobs.error ?? active.error;
+  if (failed) return NextResponse.json({ ok: false, error: failed.message }, { status: 500 });
 
-  const items: ActivityItem[] = ((jobs.data ?? []) as unknown as JobRow[]).map((r) => shapeJob(r, now)).filter(Boolean) as ActivityItem[];
+  const items: ActivityItem[] = (Array.from(new Map([...(jobs.data ?? []), ...(active.data ?? [])].map((r: any) => [r.id, r])).values()) as unknown as JobRow[]).map((r) => shapeJob(r, now)).filter(Boolean) as ActivityItem[];
   // The email tables may not exist yet; that must not hide everyone else's work.
   for (const c of broadcasts.data ?? []) {
     const { count } = await supabase.from("email_campaign_recipients").select("lead_id", { count: "exact", head: true }).eq("campaign_id", c.id).neq("status", "pending");

@@ -57,44 +57,44 @@ export default function ActivityDock() {
     return () => clearInterval(t);
   }, [working.length]);
 
-  if (!entries.length) return null;
+  if (!entries.length || !open) return null;
   const heading = working.length ? `${working.length} agent task${working.length === 1 ? "" : "s"} running` : "Agent work";
 
   return (
-    <div className={`adock ${open ? "open" : ""}`} role="status" aria-live="polite">
-      <button className="adock-head" onClick={() => setOpen((o) => !o)} aria-expanded={open}>
+    <div className="adock" role="status" aria-live="polite">
+      <div className="adock-head">
         {working.length > 0 && <span className="adock-spin" aria-hidden />}
-        <b>{heading}{open && <small>{finished} of {entries.length} finished</small>}</b>
-        <span className="adock-chev" aria-hidden>{open ? "✕" : "▴"}</span>
-      </button>
-      {open && (
-        <ul>
-          {entries.map((e) => (
-            <li key={e.id}>
-              <Link href={e.href}>
-                <div className="adock-top">
-                  <i style={{ background: DOT[e.status] }} />
-                  <b>{e.title}</b>
-                  <span>{e.percent != null && e.status !== "done" ? `${e.percent}% · ` : ""}{e.status === "running" || e.status === "queued" ? elapsed(e.startedAt, now) : e.status === "done" ? "Done" : e.status === "failed" ? "Failed" : "Stuck"}</span>
-                </div>
-                <p>{e.label}{e.total && e.done != null && e.status === "running" ? ` (${e.done}/${e.total})` : ""}</p>
-                <div className={`adock-bar ${e.percent == null && e.status === "running" ? "moving" : ""}`}>
-                  <i style={{ width: e.percent != null ? `${e.percent}%` : e.status === "running" ? "35%" : "0%", background: DOT[e.status] }} />
-                </div>
-              </Link>
-            </li>
-          ))}
-        </ul>
-      )}
+        <b>{heading}<small>{finished} of {entries.length} finished</small></b>
+        <button type="button" onClick={() => setOpen(false)} aria-label="Close">×</button>
+      </div>
+      <ul>
+        {entries.map((e) => (
+          <li key={e.id}>
+            <Link href={e.href}>
+              <div className="adock-top">
+                <i style={{ background: DOT[e.status] }} />
+                <b>{e.title}</b>
+                <span>{e.percent != null && e.status !== "done" ? `${e.percent}% · ` : ""}{e.status === "running" ? elapsed(e.startedAt, now) : e.status === "queued" ? "Waiting" : e.status === "done" ? "Done" : e.status === "failed" ? "Failed" : "Stuck"}</span>
+              </div>
+              <p>{e.label}{e.total && e.done != null && e.status === "running" ? ` (${e.done}/${e.total})` : ""}</p>
+              <div className={`adock-bar ${e.percent == null && e.status === "running" ? "moving" : ""}`}>
+                <i style={{ width: e.percent != null ? `${e.percent}%` : e.status === "running" ? "35%" : "0%", background: DOT[e.status] }} />
+              </div>
+            </Link>
+          </li>
+        ))}
+      </ul>
       <style>{`
-        .adock{position:fixed;right:16px;bottom:72px;z-index:39;width:min(360px,calc(100vw - 32px));border-radius:14px;overflow:hidden;
-          background:#14141f;color:#ececf4;border:1px solid rgba(139,92,246,.35);box-shadow:0 14px 40px rgba(0,0,0,.45);font-size:12px}
-        .light .adock{background:#fff;color:#1a1a24;border-color:#d9d9ea;box-shadow:0 14px 40px rgba(20,20,60,.16)}
-        .adock-head{display:flex;align-items:center;gap:9px;width:100%;padding:10px 14px;background:transparent;border:0;color:inherit;font:inherit;cursor:pointer;text-align:left}
-        .adock-head b{flex:1}
+        .adock{position:fixed;left:16px;bottom:16px;z-index:60;width:min(320px,calc(100vw - 32px));border-radius:16px;overflow:hidden;
+          background:#fff;color:#0f1015;box-shadow:0 2px 6px rgba(14,19,24,.1),0 12px 36px rgba(14,19,24,.28);font-size:12.5px;animation:adock-in .45s cubic-bezier(.16,1,.3,1)}
+        .adock-head{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 14px}
+        .adock-head b{flex:1;font-size:13.5px}
+        .adock-head small{display:block;font-weight:500;font-size:11.5px;color:#6b7280;margin-top:1px}
+        .adock-head button{width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#4b5563;font-size:19px;line-height:1;cursor:pointer}
+        .adock-head button:hover{background:#f1f2f4}
         .adock-spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(139,92,246,.3);border-top-color:#8b5cf6;animation:adock-turn .8s linear infinite}
         @keyframes adock-turn{to{transform:rotate(360deg)}}
-        .adock ul{list-style:none;margin:0;padding:0;max-height:min(46vh,340px);overflow-y:auto}
+        .adock ul{list-style:none;margin:0;padding:0;max-height:min(34vh,200px);overflow-y:auto}
         .adock li{border-top:1px solid rgba(128,128,160,.18)}
         .adock li a{display:block;padding:9px 14px 11px;color:inherit;text-decoration:none}
         .adock li a:hover{background:rgba(139,92,246,.08)}
@@ -107,13 +107,8 @@ export default function ActivityDock() {
         .adock-bar i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
         .adock-bar.moving i{animation:adock-slide 1.3s ease-in-out infinite}
         @keyframes adock-slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
-        .adock.open{top:12px;bottom:12px;right:12px;display:flex;flex-direction:column;border-radius:20px;font-size:13px;animation:adock-in .35s cubic-bezier(.2,.8,.3,1)}
-        .adock.open .adock-head{padding:16px 18px}
-        .adock.open ul{flex:1;max-height:none}
-        .adock-head small{display:block;font-weight:500;opacity:.6;margin-top:2px}
-        @keyframes adock-in{from{transform:translateX(110%)}to{transform:none}}
-        @media (max-width:640px){.adock.open{top:auto;left:8px;right:8px;width:auto;max-height:60vh}}
-        @media (prefers-reduced-motion:reduce){.adock.open,.adock-spin,.adock-bar.moving i{animation:none}}
+        @keyframes adock-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+        @media (prefers-reduced-motion:reduce){.adock,.adock-spin,.adock-bar.moving i{animation:none}}
       `}</style>
     </div>
   );

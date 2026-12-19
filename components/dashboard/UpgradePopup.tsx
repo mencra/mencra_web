@@ -1,7 +1,7 @@
 "use client";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { entitlement, type Entitlement } from "@/lib/plan-limits";
 import { planLines, PLANS } from "@/lib/plans";
 
@@ -12,7 +12,6 @@ const KEY = "mencra.upgradeSeen";
 
 export default function UpgradePopup() {
   const [e, setE] = useState<Entitlement | null>(null);
-  const box = useRef<HTMLDialogElement>(null);
   const path = usePathname();
 
   useEffect(() => {
@@ -20,7 +19,10 @@ export default function UpgradePopup() {
     const today = new Date().toDateString();
     try { if (localStorage.getItem(KEY) === today) return; } catch { return; }
     let alive = true;
-    const t = setTimeout(async () => {
+    let t: ReturnType<typeof setTimeout>;
+    const offer = async () => {
+      // The progress card uses the same corner and comes first.
+      if (document.querySelector(".adock")) { t = setTimeout(offer, 20_000); return; }
       const d = await fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
       if (!alive || !d?.ok || !d.plan) return;
       const got = entitlement(d.plan, d.createdAt);
@@ -28,59 +30,42 @@ export default function UpgradePopup() {
         try { localStorage.setItem(KEY, today); } catch { /* shown again next visit */ }
         setE(got);
       }
-    }, 6000);
+    };
+    t = setTimeout(offer, 6000);
     return () => { alive = false; clearTimeout(t); };
   }, [path]);
-
-  useEffect(() => { if (e && !box.current?.open) box.current?.showModal(); }, [e]);
 
   if (!e) return null;
   const ended = e.tier === "expired";
   const left = e.trialDaysLeft;
+  const close = () => setE(null);
   return (
-    <dialog ref={box} className="up" aria-labelledby="up-title" onClose={() => setE(null)} onClick={(ev) => { if (ev.target === ev.currentTarget) box.current?.close(); }}>
+    <aside className="up" aria-label="Upgrade your plan">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className="up-in">
-        <button type="button" className="up-x" aria-label="Close" onClick={() => box.current?.close()}>×</button>
-        <span className="up-tag">{ended ? "Your free trial has ended" : `${left} ${left === 1 ? "day" : "days"} left in your free trial`}</span>
-        <h2 id="up-title">{ended ? "Start your AI marketing team again" : "Keep your AI marketing team working"}</h2>
-        <p>{ended ? "Everything already made for you is still here. Choose a plan to start new work." : "Choose a plan before the trial ends so new work does not stop."}</p>
-        <div className="up-plans">
-          {(["starter", "growth"] as const).map((id) => (
-            <div key={id} className={id === "starter" ? "up-plan hot" : "up-plan"}>
-              <b>{PLANS[id].name}</b>
-              <strong>${PLANS[id].price}<small>/month</small></strong>
-              <ul>{planLines(id).map((l) => <li key={l}>{l}</li>)}</ul>
-              <Link href="/dashboard/account#plans" onClick={() => box.current?.close()}>Get {PLANS[id].name}</Link>
-            </div>
-          ))}
-        </div>
-        <button type="button" className="up-later" onClick={() => box.current?.close()}>Maybe later</button>
-      </div>
-    </dialog>
+      <button type="button" className="up-x" aria-label="Close" onClick={close}>×</button>
+      <span className="up-tag">{ended ? "Free trial ended" : `${left} ${left === 1 ? "day" : "days"} left in your trial`}</span>
+      <h2>{ended ? "Start your AI team again" : "Keep your AI team working"}</h2>
+      <p><b>{PLANS.starter.name}, ${PLANS.starter.price} a month</b></p>
+      <ul>{planLines("starter").slice(0, 3).map((l) => <li key={l}>{l}</li>)}</ul>
+      <Link className="up-buy" href="/dashboard/account#plans" onClick={close}>Get {PLANS.starter.name}</Link>
+      <Link className="up-more" href="/dashboard/account#plans" onClick={close}>Compare all plans</Link>
+    </aside>
   );
 }
 
 const CSS = `
-.up{border:0;padding:0;background:transparent;max-width:min(600px,calc(100vw - 24px));width:100%;margin:auto}
-.up::backdrop{background:rgba(8,8,14,.7);backdrop-filter:blur(3px)}
-.up-in{position:relative;background:#fff;color:#0a0a0a;border-radius:28px;padding:28px 26px 18px;text-align:center;animation:up-in .35s cubic-bezier(.2,.8,.3,1)}
-@keyframes up-in{from{opacity:0;transform:translateY(16px) scale(.97)}to{opacity:1;transform:none}}
-.up-x{position:absolute;top:12px;right:14px;border:0;background:none;font-size:24px;line-height:1;cursor:pointer;color:#737373}
-.up-tag{display:inline-block;background:#efecff;color:#4c3fd0;font-size:12px;font-weight:700;border-radius:99px;padding:5px 13px}
-.up h2{font-size:25px;line-height:1.2;font-weight:700;letter-spacing:-.02em;margin:12px 0 6px}
-.up p{font-size:14px;line-height:1.55;color:#666;margin:0 0 16px}
-.up-plans{display:grid;grid-template-columns:1fr 1fr;gap:12px;text-align:left}
-.up-plan{display:flex;flex-direction:column;border-radius:20px;background:#f4f3f0;padding:16px;border:2px solid transparent}
-.up-plan.hot{border-color:#6a5af0;background:#f7f5ff}
-.up-plan strong{font-size:32px;font-weight:700;margin:2px 0 8px}
-.up-plan strong small{font-size:13px;font-weight:500;color:#737373}
-.up-plan ul{list-style:none;margin:0 0 14px;padding:0;font-size:12.5px;line-height:1.5;color:#444}
-.up-plan li{padding-left:16px;position:relative;margin-bottom:4px}
-.up-plan li::before{content:"✓";position:absolute;left:0;color:#16a34a;font-weight:700}
-.up-plan a{margin-top:auto;text-align:center;border-radius:99px;background:#262626;color:#fff;font-weight:700;font-size:14px;padding:11px;text-decoration:none}
-.up-plan.hot a{background:#6a5af0}
-.up-later{margin-top:10px;border:0;background:none;color:#737373;font:inherit;font-size:13px;cursor:pointer;padding:6px 12px}
-@media (max-width:520px){.up-plans{grid-template-columns:1fr}.up-in{padding:24px 16px 14px;max-height:88vh;overflow-y:auto}}
-@media (prefers-reduced-motion:reduce){.up-in{animation:none}}
+.up{position:fixed;left:16px;bottom:16px;z-index:61;width:min(320px,calc(100vw - 32px));background:#fff;color:#0f1015;border-radius:16px;padding:16px;box-shadow:0 2px 6px rgba(14,19,24,.1),0 12px 36px rgba(14,19,24,.28);animation:up-in .5s cubic-bezier(.16,1,.3,1)}
+@keyframes up-in{from{opacity:0;transform:translateY(28px)}to{opacity:1;transform:none}}
+.up-x{position:absolute;top:8px;right:8px;width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#4b5563;font-size:19px;line-height:1;cursor:pointer}
+.up-x:hover{background:#f1f2f4}
+.up-tag{display:inline-block;background:#efecff;color:#4c3fd0;font-size:11.5px;font-weight:700;border-radius:99px;padding:4px 10px}
+.up h2{font-size:17px;line-height:1.3;font-weight:700;margin:10px 30px 4px 0}
+.up p{font-size:13px;margin:0 0 8px}
+.up ul{list-style:none;margin:0 0 12px;padding:0;font-size:12.5px;line-height:1.45;color:#4b5563}
+.up li{position:relative;padding-left:17px;margin-bottom:3px}
+.up li::before{content:"✓";position:absolute;left:0;color:#16a34a;font-weight:700}
+.up-buy{display:block;text-align:center;border-radius:10px;background:#6a5af0;color:#fff;font-weight:700;font-size:13.5px;padding:10px;text-decoration:none}
+.up-buy:hover{background:#5848e0}
+.up-more{display:block;text-align:center;font-size:12px;color:#4b5563;margin-top:9px;text-decoration:none}
+@media (prefers-reduced-motion:reduce){.up{animation:none}}
 `;
