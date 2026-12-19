@@ -12,8 +12,6 @@ import { enqueue } from "../queues.js";
 // pages so onboarding itself doesn't time out on Vercel's serverless request limit.
 const PAGE_LIMIT = Number(process.env.CRAWL_PAGE_LIMIT) || 300;
 
-const FIRST_READ_PAGES = 25;
-
 /** Full-site crawl agent — the deep counterpart to onboarding's quick 15-page sample
  *  (/api/onboarding/crawl). Triggered the moment a website address is saved
  *  (app/api/onboarding/site/route.ts, step 0 of the wizard) so the tenant's knowledge base
@@ -49,10 +47,7 @@ export class CrawlerAgent extends Agent {
     // Every page from the sitemap AND from the link graph, each carrying how far from the
     // homepage it was found. See lib/crawl.ts for why picking one source lost the other's
     // pages permanently.
-    // The first reading takes only the most important pages (shallowest first), so a new customer is not kept
-    // waiting. Refresh on the Site Brain page reads the whole site.
-    const { count: known } = await supabase.from("site_pages").select("url", { count: "exact", head: true }).eq("tenant_id", tenantId);
-    const urls = await discover(site, known ? PAGE_LIMIT : Math.min(FIRST_READ_PAGES, PAGE_LIMIT));
+    const urls = await discover(site, PAGE_LIMIT);
     // Stamped once and written onto every page this run touches, so the prune below can ask
     // "which pages did THIS crawl not see" without racing its own clock.
     const runStartedAt = new Date().toISOString();

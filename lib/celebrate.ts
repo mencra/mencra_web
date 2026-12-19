@@ -23,7 +23,7 @@ export function celebrateWebsite(): void {
 <div class="card" role="dialog" aria-modal="true" aria-labelledby="mc-party-h">
   <div class="tick" aria-hidden="true">✓</div>
   <h2 id="mc-party-h">Website connected! 🎉</h2>
-  <p>Here is what your AI team does with it. Follow each step on the dashboard.</p>
+  <p>Please wait a little: MenCra is now reading every page of your website. Follow each step on the dashboard.</p>
   <ol><li>🔎 Reading your website</li><li>🧠 Understanding your business</li><li>📋 Auditing your website</li></ol>
   <button type="button">Continue</button>
 </div>`;

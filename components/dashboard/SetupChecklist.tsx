@@ -47,6 +47,9 @@ export default function SetupChecklist() {
         <span className="sl-bar"><i style={{ width: `${(done / steps.length) * 100}%` }} /></span>
         <ChevronDown size={16} style={{ transform: open ? "rotate(180deg)" : "none" }} />
       </button>
+      {steps.some((s) => s.state === "running" || s.state === "next") && (
+        <p className="sl-wait" role="status">Please wait a little while MenCra reads your website and gets to work. We check every page to keep the quality high, so it can take a while.</p>
+      )}
       {open && (
         <ol className="sl-list">
           {steps.map((s) => (
@@ -73,6 +76,7 @@ const CSS = `
 .sl-head small{display:block;font-size:12px;opacity:.65}
 .sl-bar{flex:1;height:8px;border-radius:99px;background:rgba(128,128,160,.2);overflow:hidden}
 .sl-bar i{display:block;height:100%;background:#6a5af0;border-radius:99px;transition:width .5s}
+.sl-wait{margin:12px 0 0;padding:10px 12px;border-radius:10px;background:rgba(106,90,240,.14);font-size:12.5px;line-height:1.5}
 .sl-list{list-style:none;margin:12px 0 0;padding:0}
 .sl-list li{display:flex;align-items:center;gap:11px;padding:9px 0;border-top:1px solid rgba(128,128,160,.16)}
 .sl-ic{display:grid;place-items:center;width:24px;height:24px;border-radius:50%;background:rgba(128,128,160,.16);flex:none}

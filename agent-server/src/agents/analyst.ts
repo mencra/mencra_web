@@ -758,7 +758,7 @@ export class AnalystAgent extends Agent {
     // The first audit follows the first understanding of the site, without anybody having to ask.
     try {
       const { count, error } = await supabase.from("jobs_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("agent", "audit");
-      if (!error && !count) await enqueue("audit", { pages: 20, tenantId, taskLabel: "First website audit" });
+      if (!error && !count) await enqueue("audit", { tenantId, taskLabel: "First website audit" });
     } catch (e: any) {
       console.error("[analyst] could not queue the first audit:", e?.message);
     }
