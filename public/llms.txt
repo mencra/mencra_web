@@ -16,7 +16,7 @@
 - [Mr. Audit: Website audit](https://mencra.com/services/website-audit): It reads up to 200 pages, then opens up to 10 of them with Google's Chrome DevTools and Lighthouse, and lists each problem with how to fix it.
 
 ## Plans
-- 7-day free trial with everything in Pro, no card.
+- 7-day free trial with Pro features and up to 10 new leads a day, no card.
 - Pro, $5 a month. Per day: 100 new leads, first WhatsApp messages 5, first emails 5, articles 5, website audits 1, keyword research runs 5.
 - Max, $15 a month. Per day: 500 new leads, first WhatsApp messages 20, first emails 30, articles 15, website audits 3, keyword research runs 20.
 - Replies and follow-ups do not count in the daily first-message limits.

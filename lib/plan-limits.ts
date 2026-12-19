@@ -31,8 +31,8 @@ const PRO: DailyLimits = { leads: 100, whatsappNew: 5, emailNew: 5, articles: 5,
 const MAX: DailyLimits = { leads: 500, whatsappNew: 20, emailNew: 30, articles: 15, audits: 3, keywords: 20 };
 const NONE: DailyLimits = { leads: 0, whatsappNew: 0, emailNew: 0, articles: 0, audits: 0, keywords: 0 };
 
-/** The trial is the Pro plan. */
-export const LIMITS: Record<Tier, DailyLimits> = { trial: PRO, starter: PRO, growth: MAX, expired: NONE };
+/** The trial is the Pro plan, except that it finds 10 new leads a day instead of 100. */
+export const LIMITS: Record<Tier, DailyLimits> = { trial: { ...PRO, leads: 10 }, starter: PRO, growth: MAX, expired: NONE };
 
 export const PRICE_USD = { starter: 5, growth: 15 } as const;
 

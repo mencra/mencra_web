@@ -4,7 +4,7 @@
 import { LIMITS, PRICE_USD, TRIAL_DAYS, type DailyLimits, type PlanId } from "./plan-limits";
 
 export const PLANS: Record<PlanId, { name: string; price: number; tagline: string }> = {
-  free: { name: "Free trial", price: 0, tagline: `${TRIAL_DAYS} days with everything in Pro` },
+  free: { name: "Free trial", price: 0, tagline: `${TRIAL_DAYS} days with Pro features, ${LIMITS.trial.leads} new leads a day` },
   starter: { name: "Pro", price: PRICE_USD.starter, tagline: "For one business getting started" },
   growth: { name: "Max", price: PRICE_USD.growth, tagline: "For finding and messaging more customers" },
 };

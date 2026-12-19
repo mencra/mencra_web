@@ -1,6 +1,6 @@
 import { BRAND } from "./brand";
 import { PLANS, planLines } from "./plans";
-import { TRIAL_DAYS } from "./plan-limits";
+import { TRIAL_DAYS, LIMITS } from "./plan-limits";
 /** What this product does beyond the agent actions in the brain's registry — the one place the chat reads it from.
  *
  *  WHY. The "what can you do" text came only from the agent manifests (write an article, find keywords, find leads…). WhatsApp, meetings, reminders
@@ -17,7 +17,7 @@ export const PLATFORM_KNOWLEDGE = [
   "- The owner and team get WhatsApp alerts (a call wanted, a hot lead, someone who needs a person) and a daily summary.",
   "- It also EMAILS leads from the customer's own connected Gmail: first emails, follow-ups, replies and groups, with an unsubscribe link. Gmail has to be connected first.",
   "PLANS AND LIMITS (these are the only correct numbers; never state any other):",
-  `- New accounts get a free ${TRIAL_DAYS}-day trial with everything in ${PLANS.starter.name} (same daily limits), no card.`,
+  `- New accounts get a free ${TRIAL_DAYS}-day trial with the features of ${PLANS.starter.name}, no card. In the trial up to ${LIMITS.trial.leads} new leads are found a day; the other daily limits match ${PLANS.starter.name}.`,
   `- ${PLANS.starter.name}: $${PLANS.starter.price} a month. Per day: ${planLines("starter").join("; ")}.`,
   `- ${PLANS.growth.name}: $${PLANS.growth.price} a month. Per day: ${planLines("growth").join("; ")}.`,
   `- Online checkout is not open yet; to change plan, write to ${BRAND.supportEmail}. Replies and follow-ups do not count in the daily number of new leads messaged.`,

@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { useStore } from "@/lib/store";
 import { INCLUDED_IN_ALL, PLANS, planLines } from "@/lib/plans";
-import { entitlement, TRIAL_DAYS } from "@/lib/plan-limits";
+import { entitlement, TRIAL_DAYS, LIMITS } from "@/lib/plan-limits";
 
 /** /dashboard/account: the plan, what it allows, and how to change it.
  *
@@ -22,7 +22,7 @@ export default function BillingSection() {
   const now = account ? entitlement(account.plan, account.createdAt) : null;
   const paid = now?.tier === "starter" || now?.tier === "growth";
   const status = !now ? "Loading your plan…"
-    : now.tier === "trial" ? `Free trial: ${now.trialDaysLeft} ${now.trialDaysLeft === 1 ? "day" : "days"} left, with everything in ${PLANS.starter.name}.`
+    : now.tier === "trial" ? `Free trial: ${now.trialDaysLeft} ${now.trialDaysLeft === 1 ? "day" : "days"} left, with up to ${LIMITS.trial.leads} new leads a day.`
     : now.tier === "expired" ? "Your free trial has ended. Your work is still here; choose a plan to start new work."
     : `You are on the ${PLANS[now.tier].name} plan, $${PLANS[now.tier].price} a month.`;
 

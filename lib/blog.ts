@@ -51,7 +51,7 @@ export const POSTS: Post[] = [
         "Lead finding, articles and website audits can repeat daily, on weekdays or weekly, and you can order one-time work in the chat.",
         "Every day has a report in your dashboard. On days with WhatsApp activity, a summary is also sent to your team's numbers on WhatsApp: who wrote, who looks ready, which calls are booked and who asked to stop.",
       ] },
-      { id: "pricing", links: [["MenCra plans and prices", "/pricing"], ["Refund policy", "/refund"]], heading: "MenCra pricing and daily limits", text: [`The free trial lasts ${TRIAL_DAYS} days, includes everything in ${PLANS.starter.name} and needs no card. Online checkout is not open yet: to start a paid plan, write to support from the email on your account. The daily numbers are maximums.`], list: [
+      { id: "pricing", links: [["MenCra plans and prices", "/pricing"], ["Refund policy", "/refund"]], heading: "MenCra pricing and daily limits", text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${LIMITS.trial.leads} new leads a day, and needs no card. Online checkout is not open yet: to start a paid plan, write to support from the email on your account. The daily numbers are maximums.`], list: [
         `${PLANS.starter.name}, $${PLANS.starter.price} a month: ${dailyLines(LIMITS.starter).join("; ")}.`,
         `${PLANS.growth.name}, $${PLANS.growth.price} a month: ${dailyLines(LIMITS.growth).join("; ")}.`,
         `In both plans: ${INCLUDED_IN_ALL.join("; ")}.`,
