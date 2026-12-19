@@ -106,7 +106,7 @@ export async function POST(request: NextRequest) {
     credentials = { siteUrl, username, appPassword: encrypt(appPassword) };
   } else if (type === "webhook") {
     const url = normalizeUrl(body?.url);
-    if (!url) return NextResponse.json({ ok: false, error: "Ek valid https:// URL do." }, { status: 400 });
+    if (!url) return NextResponse.json({ ok: false, error: "Enter a valid https:// URL." }, { status: 400 });
 
     // The test ping must be signed with the secret the customer ALREADY has on their site (from
     // /api/integrations/secret, or the earlier connection). A secret made here would be one their

@@ -230,9 +230,12 @@ function StatusPill({ connected }: { connected: boolean }) {
 function Modal({ onClose, children }: { onClose: () => void; children: React.ReactNode }) {
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-3 sm:p-4" style={{ background: "rgba(0,0,0,.6)" }} onClick={onClose}>
-      <div className="lx-card max-h-[92vh] w-full max-w-sm overflow-y-auto p-4 sm:p-5" onClick={(e) => e.stopPropagation()}>
+      <div role="dialog" aria-modal="true" className="cm lx-card relative max-h-[92vh] w-full max-w-2xl overflow-y-auto p-5 sm:p-7" onClick={(e) => e.stopPropagation()}>
+        <button type="button" onClick={onClose} aria-label="Close" className="absolute right-3 top-3 grid h-8 w-8 place-items-center rounded-full text-[18px] opacity-70 hover:opacity-100" style={{ background: "rgba(128,128,160,.16)", border: 0, color: "inherit", cursor: "pointer" }}>×</button>
         {children}
       </div>
+      {/* Bigger type than the dashboard's compact scale: this is where people read and fill things in. */}
+      <style dangerouslySetInnerHTML={{ __html: `.cm{scrollbar-width:thin;scrollbar-color:rgba(128,128,160,.4) transparent}.cm .lx-10{font-size:12.5px}.cm .lx-11{font-size:13.5px}.cm .lx-13{font-size:17px}.cm input{min-height:42px;font-size:14px}` }} />
     </div>
   );
 }
@@ -457,7 +460,7 @@ export default function ConnectSection() {
 
       {modalCard && (
         <Modal onClose={closeModal}>
-          <div className="mb-3 flex items-center gap-2.5">
+          <div className="mb-4 flex items-center gap-3 pr-10">
             <Icon card={modalCard} />
             <div>
               <div className="lx-13 font-bold">{modalCard.name}</div>
@@ -466,7 +469,13 @@ export default function ConnectSection() {
           </div>
 
           {editing && modalCard.type === "webhook" ? (
-            <SiteConnect platform="custom" onConnected={() => { setModalCard(null); setEditing(false); toast("Website connected."); void load(); }} />
+            <>
+              <Link href="/dashboard/connect/custom-website" onClick={closeModal} className="mb-3 flex items-center justify-between gap-3 rounded-xl px-4 py-3" style={{ background: "rgba(106,90,240,.14)", border: "1px solid rgba(106,90,240,.35)" }}>
+                <span><b className="lx-11 block">Open the full setup guide</b><span className="lx-10 lx-mut">All the steps on one page, with code and help if the test fails.</span></span>
+                <span aria-hidden>→</span>
+              </Link>
+              <SiteConnect platform="custom" onConnected={() => { setModalCard(null); setEditing(false); toast("Website connected."); void load(); }} />
+            </>
           ) : editing ? (
             <div className="space-y-2.5">
               {modalCard.fields.map((f) => (
