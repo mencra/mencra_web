@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { marked } from "marked";
 import { decrypt } from "@/lib/crypto";
 import { signPayload } from "@/lib/webhook";
+import { SIGNATURE_HEADER, signature } from "@/lib/publish-signature";
 
 /** Build Guide Step 12 — "Approve & publish" actually publishes, for real, to whichever
  *  integration the tenant connected during onboarding (Step 4). WordPress: REST API post
@@ -32,7 +33,7 @@ export async function publishContentItem(
   const webhook = integrations?.find((i) => i.type === "webhook");
 
   if (wp) return publishToWordPress(wp.encrypted_credentials as any, item);
-  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, item, "publish");
+  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, tenantId, item, "publish");
   return { ok: false, error: "No connected publishing destination (WordPress or webhook) — add one in Connect (/app/connect) first." };
 }
 
@@ -69,7 +70,7 @@ export async function unpublishContentItem(
     }
     return unpublishFromWordPress(wp.encrypted_credentials as any, wpPostId);
   }
-  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, { ...item, body: null }, "unpublish");
+  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, tenantId, { ...item, body: null }, "unpublish");
   return { ok: false, error: "No connected publishing destination (WordPress or webhook) found — nothing to unpublish from." };
 }
 
@@ -115,16 +116,22 @@ async function unpublishFromWordPress(
 }
 
 async function deliverWebhook(
-  creds: { url: string; secret: string },
+  creds: { url: string; secret?: string },
+  tenantId: string,
   item: { id: string; title: string | null; body: string | null; type: string },
   action: "publish" | "unpublish"
 ): Promise<PublishResult> {
   try {
-    const secret = decrypt(creds.secret);
-    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, body: item.body, action });
+    const secret = creds.secret ? decrypt(creds.secret) : null;
+    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, body: item.body, action, account: tenantId, sentAt: new Date().toISOString() });
     const res = await fetch(creds.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) },
+      headers: {
+        "Content-Type": "application/json",
+        [SIGNATURE_HEADER]: signature(payload),
+        // Websites connected with a secret (the earlier way) still check this one.
+        ...(secret ? { "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) } : {}),
+      },
       body: payload,
     });
     if (!res.ok) return { ok: false, error: `Webhook delivery failed (${res.status}): ${(await res.text().catch(() => "")).slice(0, 300)}` };

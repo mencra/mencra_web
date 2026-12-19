@@ -8,29 +8,26 @@ import SiteConnect from "@/components/SiteConnect";
 
 const HOW: [string, string][] = [
   ["MenCra writes", "You order an article, or your schedule prepares one."],
-  ["It is sent to your site", "When it is published, MenCra sends it to one address on your website, signed with your secret."],
+  ["It is sent to your site", "When it is published, MenCra sends it to your website, signed so it cannot be faked."],
   ["Your site shows it", "Your website checks the signature, saves the article and displays it in your own design."],
 ];
 
 const NEED = [
-  "A website you can add code to (Next.js, Node, PHP or anything that accepts a POST request).",
-  "Access to its environment variables or server settings, to save the secret.",
-  "A way to deploy the change. Your address must be public: localhost will not work.",
-  "About 15 minutes. An AI coding tool or your developer can do the code part.",
+  "A website whose code can be changed: by you, your developer or the AI tool you built it with.",
+  "It must be online. An address on your own computer (localhost) will not work.",
 ];
 
 const SENDS: [string, string, string][] = [
-  ["Connection test", `{"type":"ping","sentAt":"…"}`, "Reply 200 and change nothing."],
+  ["Connection test", `{"type":"ping"}`, "Reply 200 and change nothing."],
   ["New or updated article", `{"id","type":"article","title","body","images"}`, "Save it under that id. The body is Markdown."],
   ["Remove an article", `{"id","action":"unpublish","body":null}`, "Remove or hide the article with that id."],
 ];
 
 const HELP: [string, string][] = [
-  ["The test says 401", "The secret on your website is not the one from step 1. Copy it again, save it as MENCRA_WEBHOOK_SECRET and redeploy."],
-  ["The test says 404", "Nothing is at that address. Check the spelling and that the new file is live on your website."],
-  ["The test says 500 or another code", "Your code ran and failed. Look at your website’s server logs; a missing environment variable is the usual cause."],
-  ["It could not reach the endpoint", "The address must be public and start with https://. A firewall or bot protection can also block the request."],
-  ["I lost the secret", "Press “Make a new one” in step 1, then update the value on your website."],
+  ["The test says 401", "The key or account ID in your website’s code is not the one in step 1. Copy it again and deploy."],
+  ["The test says the endpoint is not there", "The new code is not live yet. Deploy your website, then press Test and connect again."],
+  ["The test says 500 or another code", "Your code ran and failed. Ask your developer to look at the website’s server logs."],
+  ["It could not reach the website", "The address must be public and start with https://. A firewall or bot protection can also block the request."],
   ["My site is WordPress", "You do not need any code. Use the WordPress card on the Connect page."],
 ];
 
@@ -46,7 +43,7 @@ export default function CustomWebsiteGuide() {
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <Link href="/dashboard/connect" className="cw-back">← Back to Connect</Link>
       <h1>Connect your custom website</h1>
-      <p className="cw-lead">Add one small endpoint to your website and MenCra can publish articles to it. Follow the steps in order.</p>
+      <p className="cw-lead">Two steps: hand one prompt to whoever looks after your website, then type your address.</p>
       {connected && <p className="cw-ok" role="status">Your website is connected. The steps below are only needed if you want to change it.</p>}
 
       <div className="cw-three">
@@ -67,7 +64,7 @@ export default function CustomWebsiteGuide() {
 
       <section className="cw-box">
         <h2>What MenCra sends to your website</h2>
-        <p>Every request is a POST with a JSON body. The header <code>X-MenCra-Signature</code> holds <code>sha256=</code> followed by the HMAC-SHA256 of the raw body, made with your secret.</p>
+        <p>Every request is a POST with a JSON body. The header <code>X-MenCra-Signature-Ed25519</code> is MenCra’s signature of the raw body. Your website checks it with a public key, and checks that the account ID is yours.</p>
         {SENDS.map(([name, body, todo]) => (
           <div key={name} className="cw-row"><b>{name}</b><code>{body}</code><span>{todo}</span></div>
         ))}

@@ -6,6 +6,8 @@ import { decrypt, encrypt } from "@/lib/crypto";
 import { generateWebhookSecret, signPayload } from "@/lib/webhook";
 import { enqueueAgentJob } from "@/lib/agent-jobs";
 import { resolveWebsiteUrl } from "@/lib/website-url";
+import { SIGNATURE_HEADER, signature } from "@/lib/publish-signature";
+import { ENDPOINT_PATH } from "@/lib/site-connect";
 
 /** Everything the Connect page (/app/connect) talks to.
  *
@@ -115,32 +117,32 @@ export async function POST(request: NextRequest) {
 
     credentials = { siteUrl, username, appPassword: encrypt(appPassword) };
   } else if (type === "webhook") {
-    const url = normalizeUrl(body?.url);
-    if (!url) return NextResponse.json({ ok: false, error: "Enter a valid https:// URL." }, { status: 400 });
+    let url = normalizeUrl(body?.url);
+    if (!url) return NextResponse.json({ ok: false, error: "Enter your website address." }, { status: 400 });
+    // Just the website typed: the endpoint is at the address the prompt and sample code use.
+    if (new URL(url).pathname === "/") url = `${new URL(url).origin}${ENDPOINT_PATH}`;
 
-    // The test ping must be signed with the secret the customer ALREADY has on their site (from
-    // /api/integrations/secret, or the earlier connection). A secret made here would be one their
-    // site has never seen, so the signature check there could only fail.
-    const { data: existing } = await supabase
-      .from("integrations")
-      .select("encrypted_credentials")
-      .eq("tenant_id", tenantId)
-      .eq("type", "webhook")
-      .order("updated_at", { ascending: false })
-      .limit(1)
-      .maybeSingle();
-
-    const stored = (existing?.encrypted_credentials as { secret?: string } | null)?.secret;
-    if (!stored) return NextResponse.json({ ok: false, error: "First create your secret in step 1 and add it to your site." }, { status: 400 });
-
-    const ping = await pingEndpoint(url, decrypt(stored));
-    if (!ping.ok) return NextResponse.json({ ok: false, error: ping.error });
-    // Answering 200 proves nothing by itself: any address might. Only a site that holds the secret refuses a wrong one.
-    if ((await pingEndpoint(url, generateWebhookSecret())).ok) {
-      return NextResponse.json({ ok: false, error: "Your endpoint accepted a wrong signature. It must answer 401 when the signature does not match, so only your website can be connected." });
+    const ping = (account: string) => JSON.stringify({ type: "ping", account, sentAt: new Date().toISOString() });
+    const signed = (payload: string) => ({ [SIGNATURE_HEADER]: signature(payload) });
+    const mine = ping(tenantId);
+    const result = await send(url, mine, signed(mine));
+    if (result.ok) {
+      // A 200 alone proves nothing. The site must refuse a forged request, and one signed for somebody else's account.
+      const other = ping("another-account");
+      if ((await send(url, mine, { [SIGNATURE_HEADER]: Buffer.alloc(64).toString("base64") })).ok || (await send(url, other, signed(other))).ok) {
+        return NextResponse.json({ ok: false, error: "Your endpoint accepts requests it should refuse. It must check both the signature and your account ID, and answer 401 otherwise." });
+      }
+      credentials = { url };
+    } else {
+      // A website connected the earlier way checks a shared secret instead.
+      const { data: existing } = await supabase.from("integrations").select("encrypted_credentials").eq("tenant_id", tenantId).eq("type", "webhook")
+        .order("updated_at", { ascending: false }).limit(1).maybeSingle();
+      const stored = (existing?.encrypted_credentials as { secret?: string } | null)?.secret;
+      if (!stored || !(await pingEndpoint(url, decrypt(stored))).ok || (await pingEndpoint(url, generateWebhookSecret())).ok) {
+        return NextResponse.json({ ok: false, error: result.error });
+      }
+      credentials = { url, secret: stored };
     }
-
-    credentials = { url, secret: stored };
   } else {
     // Social. There is no OAuth app for X/LinkedIn/Meta yet, so the connection a customer
     // can actually make today is a relay endpoint of their own (Zapier / Make / n8n / their
@@ -217,22 +219,26 @@ function normalizeUrl(raw: unknown): string | null {
   }
 }
 
-async function pingEndpoint(url: string, secret: string): Promise<{ ok: boolean; error?: string }> {
+async function pingEndpoint(url: string, secret: string) {
   const payload = JSON.stringify({ type: "ping", sentAt: new Date().toISOString() });
+  return send(url, payload, { "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) });
+}
+
+async function send(url: string, payload: string, headers: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) },
+      headers: { "Content-Type": "application/json", ...headers },
       body: payload,
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });
     if (res.url && !sameHost(res.url, url)) return { ok: false, error: `That address forwards to ${new URL(res.url).hostname}. Use that address instead.` };
-    if (res.status === 401) return { ok: false, error: "Your website rejected the signature (401). Check that MENCRA_WEBHOOK_SECRET has the value from step 1 and that the site was redeployed." };
-    if (res.status === 404) return { ok: false, error: "Nothing was found at that address (404). Check the URL and that the new file is deployed." };
+    if (res.status === 401) return { ok: false, error: "Your website refused the test (401). Check that the key and account ID in your code are the ones shown here, and deploy again." };
+    if (res.status === 404 || res.status === 405) return { ok: false, error: "The endpoint is not on your website yet. Finish step 1, deploy, then try again." };
     if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.` };
     return { ok: true };
   } catch (e: any) {
-    return { ok: false, error: `Could not reach the endpoint (${e?.message ?? "network error"}). It must be a public URL; localhost will not work.` };
+    return { ok: false, error: `Could not reach your website (${e?.message ?? "network error"}). It must be public; localhost will not work.` };
   }
 }

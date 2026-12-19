@@ -1,5 +1,6 @@
 import crypto from "node:crypto";
 import { supabase } from "../supabase.js";
+import { SIGNATURE_HEADER, signature } from "./publishSignature.js";
 
 /** Publishing, for the half of the product that has no browser in front of it.
  *
@@ -48,7 +49,7 @@ export async function publishContentItem(
   // Same order of preference as the app, so "Approve & publish" and an automatic run always
   // land in the same place.
   if (wp) return publishToWordPress(wp.encrypted_credentials as any, item, images);
-  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, item, images);
+  if (webhook) return deliverWebhook(webhook.encrypted_credentials as any, tenantId, item, images);
   return { ok: false, error: "No connected publishing destination (WordPress or webhook) — add one in Connect (/app/connect) first." };
 }
 
@@ -182,20 +183,26 @@ function escapeRegExp(s: string): string {
 }
 
 async function deliverWebhook(
-  creds: { url: string; secret: string },
+  creds: { url: string; secret?: string },
+  tenantId: string,
   item: { id: string; title: string | null; body: string | null; type: string },
   images: PublishImage[] = []
 ): Promise<PublishResult> {
   try {
-    const secret = decrypt(creds.secret);
+    const secret = creds.secret ? decrypt(creds.secret) : null;
     // Markdown, exactly as the app sends it — the customer's own endpoint renders it, and
     // changing the shape here would break sites already parsing it. `images` is additive: an
     // endpoint written before this existed ignores an extra key; one written after it can put
     // the pictures where its own template wants them.
-    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, body: item.body, images });
+    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, body: item.body, images, account: tenantId, sentAt: new Date().toISOString() });
     const res = await fetch(creds.url, {
       method: "POST",
-      headers: { "Content-Type": "application/json", "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) },
+      headers: {
+        "Content-Type": "application/json",
+        [SIGNATURE_HEADER]: signature(payload),
+        // Websites connected with a secret (the earlier way) still check this one.
+        ...(secret ? { "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) } : {}),
+      },
       body: payload,
       signal: AbortSignal.timeout(30_000),
     });

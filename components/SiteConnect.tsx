@@ -1,7 +1,7 @@
 "use client";
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Check, CircleDashed, Copy as CopyIcon, Minus, Plus, Sparkles } from "lucide-react";
-import { aiPrompt, ENDPOINT_PATH, EXPRESS_ROUTE, NEXT_ROUTE, PHP_ROUTE } from "@/lib/site-connect";
+import { aiPrompt, expressRoute, nextRoute, phpRoute, type SiteKeys } from "@/lib/site-connect";
 
 /** Connecting a website, in one place for onboarding and the Connect page. Colours are inherited, so it sits on the
  *  light onboarding card and on the dark dashboard alike. */
@@ -57,22 +57,17 @@ export default function SiteConnect({ platform, website, connected, onConnected 
   const linked = ok || !!connected;
   const toggle = (n: number) => () => setOpen((o) => (o === n ? 0 : n));
   const base = (website ?? "").trim().replace(/\/+$/, "");
-  const [form, setForm] = useState({ siteUrl: base, username: "", appPassword: "", url: base ? `${/^https?:/.test(base) ? base : `https://${base}`}${ENDPOINT_PATH}` : "" });
-  const [secret, setSecret] = useState<string | null>(null);
-  const [has, setHas] = useState(false);
+  const [form, setForm] = useState({ siteUrl: base, username: "", appPassword: "", url: base });
+  const [keys, setKeys] = useState<SiteKeys | null>(null);
   const [way, setWay] = useState<"ai" | "manual">("ai");
   const [lang, setLang] = useState<"next" | "express" | "php">("next");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const getSecret = async (rotate = false) => {
-    setError("");
-    const r = await post("/api/integrations/secret", { rotate }).catch(() => null);
-    if (!r?.ok) return setError(r?.error ?? "Could not create the secret. Try again.");
-    setSecret(r.secret);
-    setHas(true);
-    if (r.url) setForm((f) => ({ ...f, url: r.url }));
-  };
+  useEffect(() => {
+    if (platform !== "custom") return;
+    fetch("/api/integrations/publish-key").then((r) => r.json()).then((r) => r.ok ? setKeys(r) : setError(r.error)).catch(() => setError("Could not load your setup. Reload the page."));
+  }, [platform]);
 
   const connect = async () => {
     setBusy(true);
@@ -91,7 +86,8 @@ export default function SiteConnect({ platform, website, connected, onConnected 
       <input type={type} value={form[key]} placeholder={placeholder} autoComplete="off" onChange={(e) => setForm((f) => ({ ...f, [key]: e.target.value }))} />
     </label>
   );
-  const code = lang === "next" ? NEXT_ROUTE : lang === "express" ? EXPRESS_ROUTE : PHP_ROUTE;
+  const code = !keys ? "" : lang === "next" ? nextRoute(keys) : lang === "express" ? expressRoute(keys) : phpRoute(keys);
+  const prompt = keys ? aiPrompt(keys) : "Loading…";
 
   const connectButton = (
     <>
@@ -125,21 +121,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
         </>
       ) : (
         <>
-          <Step n={1} title="Get your secret" about="It proves to your website that an article really came from MenCra." status={state(!!secret || has)} open={open === 1} onToggle={toggle(1)}>
-            {secret ? (
-              <>
-                <Snippet label="Secret" text={`MENCRA_WEBHOOK_SECRET=${secret}`} />
-                <p>Add this line to your website’s environment variables (for example in Vercel). Keep it private.</p>
-              </>
-            ) : has ? (
-              <p>This website already has a secret, which is not shown again. <button type="button" className="sc-link" onClick={() => getSecret(true)}>Make a new one</button> (then update it on your website).</p>
-            ) : (
-              <button type="button" className="sc-btn" onClick={() => getSecret()}>Show my secret</button>
-            )}
-            {error && <p className="sc-error" role="alert">{error}</p>}
-            {(secret || has) && <button type="button" className="sc-btn" onClick={() => setOpen(2)}>Next step →</button>}
-          </Step>
-          <Step n={2} title="Add the endpoint to your website" about="Articles go into the blog you already have." status={state(false, copied)} open={open === 2} onToggle={toggle(2)}>
+          <Step n={1} title="Send this to your website" about="One copy and paste. Articles go into the blog you already have. No passwords or settings to add." status={state(false, copied)} open={open === 1} onToggle={toggle(1)}>
             <div className="sc-seg">
               <button type="button" aria-pressed={way === "ai"} onClick={() => setWay("ai")}>✦ AI-assisted</button>
               <button type="button" aria-pressed={way === "manual"} onClick={() => setWay("manual")}>&lt;/&gt; Manual</button>
@@ -147,8 +129,8 @@ export default function SiteConnect({ platform, website, connected, onConnected 
             <p className="sc-note">📝 <b>Choose your existing blog.</b> Articles must be saved where your blog posts already are, so they show on the same blog page. Do not make a second blog.</p>
             {way === "ai" ? (
               <>
-                <p>Copy this prompt into Claude Code, Cursor or another AI coding tool inside your website’s project, or send it to your developer. Then deploy.</p>
-                <Snippet label={<i className="sc-badge"><Sparkles size={13} /> AI prompt</i>} text={aiPrompt()} onCopy={() => setCopied(true)} />
+                <p>Copy this and give it to your developer, or paste it into the AI tool you built your site with (Claude Code, Cursor, Lovable, Bolt…).</p>
+                <Snippet label={<i className="sc-badge"><Sparkles size={13} /> AI prompt</i>} text={prompt} onCopy={() => setCopied(true)} />
               </>
             ) : (
               <>
@@ -159,14 +141,14 @@ export default function SiteConnect({ platform, website, connected, onConnected 
                 <ol className="sc-how">
                   <li>Find where your <b>existing blog posts</b> are saved (database, CMS or files).</li>
                   <li>In the TODO lines, save MenCra’s article <b>in that same place</b>, so it appears on your current blog page.</li>
-                  <li>Set the secret and deploy. No blog yet? Make a <b>/blog</b> page first.</li>
+                  <li>Deploy. No blog yet? Make a <b>/blog</b> page first.</li>
                 </ol>
               </>
             )}
-            <button type="button" className="sc-btn" onClick={() => setOpen(3)}>I have deployed it →</button>
+            <button type="button" className="sc-btn" onClick={() => setOpen(2)}>It is done →</button>
           </Step>
-          <Step n={3} title="Test and connect" about="MenCra sends a test to your website and checks the answer." status={state(false)} open={open === 3} onToggle={toggle(3)}>
-            {input("url", "Endpoint address", `https://yourbusiness.com${ENDPOINT_PATH}`)}
+          <Step n={2} title="Connect" about="Type your website address. MenCra checks it and you are done." status={state(false)} open={open === 2} onToggle={toggle(2)}>
+            {input("url", "Website address", "yourbusiness.com")}
             {connectButton}
           </Step>
         </>
