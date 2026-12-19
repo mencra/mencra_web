@@ -108,24 +108,23 @@ export function elapsed(fromIso: string, now: number): string {
   return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60}m` : `${m}:${String(s % 60).padStart(2, "0")}`;
 }
 
-/** What the panel shows: everything still going, plus what it watched finish a moment ago. A job
- *  that was already finished when the page opened is not news and is not shown. */
-export function mergeActivity(
-  previous: Map<string, { item: ActivityItem; finishedAt: number | null }>,
-  incoming: ActivityItem[],
-  now: number,
-  keepMs = 12_000
-): Map<string, { item: ActivityItem; finishedAt: number | null }> {
-  const next = new Map<string, { item: ActivityItem; finishedAt: number | null }>();
-  for (const item of incoming) {
-    const before = previous.get(item.id);
-    const finished = item.status === "done" || item.status === "failed";
-    if (!finished) next.set(item.id, { item, finishedAt: null });
-    else if (before) {
-      const finishedAt = before.finishedAt ?? now;
-      // A failure stays a minute: it is the one thing a person has to read.
-      if (now - finishedAt < (item.status === "failed" ? 60_000 : keepMs)) next.set(item.id, { item, finishedAt });
-    }
+const isActive = (i: ActivityItem) => i.status === "running" || i.status === "queued";
+/** How long before the first job still going a finished one may have started and still count as the same run. */
+const SAME_RUN_MS = 15 * 60_000;
+
+/** What the progress card shows: everything still going, plus what finished as part of the same run. Finished rows
+ *  stay until the card is closed or a new run starts. A job finished long ago, with nothing going, is not news. */
+export function keepRun(previous: ActivityItem[], incoming: ActivityItem[]): ActivityItem[] {
+  const active = incoming.filter(isActive);
+  const known = new Set(previous.map((i) => i.id));
+  // The last run is over and a new job has started: begin a fresh list.
+  const fresh = previous.length > 0 && !previous.some(isActive) && active.some((i) => !known.has(i.id));
+  const next = new Map(fresh ? [] : previous.map((i) => [i.id, i] as const));
+  const since = active.length ? Math.min(...active.map((i) => Date.parse(i.startedAt))) - SAME_RUN_MS : null;
+  const listed = new Set(incoming.map((i) => i.id));
+  next.forEach((i, id) => { if (isActive(i) && !listed.has(id)) next.delete(id); });
+  for (const i of incoming) {
+    if (isActive(i) || next.has(i.id) || (since != null && Date.parse(i.startedAt) >= since)) next.set(i.id, i);
   }
-  return next;
+  return Array.from(next.values()).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
 }

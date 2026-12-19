@@ -1,7 +1,7 @@
 /** Run: npx tsx --test lib/activity.test.ts */
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { elapsed, mergeActivity, shapeBroadcast, shapeJob, type JobRow } from "./activity";
+import { elapsed, keepRun, shapeBroadcast, shapeJob, type JobRow } from "./activity";
 
 const NOW = Date.parse("2026-12-16T12:00:00Z");
 const ago = (s: number) => new Date(NOW - s * 1000).toISOString();
@@ -21,14 +21,18 @@ test("silent runs are called stuck, and ancient ones are not shown", () => {
   assert.equal(shapeJob(row({ agent: "newbot" }), NOW)!.title, "Newbot");
 });
 
-test("only work that was watched running is announced as finished, then leaves", () => {
-  const running = shapeJob(row(), NOW)!;
-  const finished = shapeJob(row({ status: "success" }), NOW)!;
-  assert.equal(mergeActivity(new Map(), [finished], NOW).size, 0);
-  const a = mergeActivity(new Map(), [running], NOW);
-  const b = mergeActivity(a, [finished], NOW + 1000);
-  assert.equal(b.get("j1")!.item.status, "done");
-  assert.equal(mergeActivity(b, [finished], NOW + 20_000).size, 0);
+test("finished agents stay with the run; old finished work alone is not shown", () => {
+  const writer = shapeJob(row({ id: "w", agent: "writer" }), NOW)!;
+  const planned = shapeJob(row({ id: "b", agent: "boss", status: "success", created_at: ago(120) }), NOW)!;
+  const old = shapeJob(row({ id: "o", status: "success", created_at: ago(2 * 3600) }), NOW)!;
+  assert.deepEqual(keepRun([], [planned, old]), []);
+  const a = keepRun([], [writer, planned, old]);
+  assert.deepEqual(a.map((i) => i.id), ["b", "w"]);
+  const b = keepRun(a, [{ ...writer, status: "done" }, planned]);
+  assert.deepEqual(b.map((i) => i.status), ["done", "done"]);
+  // A new run replaces the finished one.
+  const later = { ...writer, id: "n", startedAt: new Date(NOW + 3_600_000).toISOString() };
+  assert.deepEqual(keepRun(b, [later, planned]).map((i) => i.id), ["n"]);
 });
 
 test("broadcasts and elapsed time", () => {

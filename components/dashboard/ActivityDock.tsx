@@ -1,21 +1,22 @@
 "use client";
 import Link from "next/link";
 import { useEffect, useRef, useState } from "react";
-import { elapsed, mergeActivity, type ActivityItem } from "@/lib/activity";
+import { ChevronDown, X } from "lucide-react";
+import { keepRun, type ActivityItem } from "@/lib/activity";
+import { AgentRow } from "./agent-ui";
 
-/** The background-work panel at the bottom of every dashboard page: which agent is working, on
- *  what, how far, and for how long. Hidden when nothing is running. */
+/** The progress card in the bottom corner of every dashboard page: each agent of the current run, finished ones
+ *  included. It opens when a job starts and stays until closed. */
 
 const BUSY_MS = 3500;
 const IDLE_MS = 10_000;
-const DOT: Record<ActivityItem["status"], string> = { queued: "#a1a1b5", running: "#6366f1", done: "#22c55e", failed: "#f87171", stalled: "#fbbf24" };
 
 export default function ActivityDock() {
-  const [entries, setEntries] = useState<ActivityItem[]>([]);
-  const [open, setOpen] = useState(false);
-  const known = useRef(new Set<string>());
+  const [items, setItems] = useState<ActivityItem[]>([]);
+  const [small, setSmall] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const seen = useRef(new Map<string, { item: ActivityItem; finishedAt: number | null }>());
+  const run = useRef<ActivityItem[]>([]);
+  const closed = useRef(new Set<string>());
 
   useEffect(() => {
     let alive = true;
@@ -24,18 +25,16 @@ export default function ActivityDock() {
       clearTimeout(timer);
       // Nothing is read while the tab is in the background.
       if (document.hidden) return;
-      let busy = seen.current.size > 0;
       try {
         const d = await fetch("/api/dashboard/activity", { cache: "no-store" }).then((r) => r.json());
         if (alive && d.ok) {
-          seen.current = mergeActivity(seen.current, d.items, Date.now());
-          setEntries(Array.from(seen.current.values()).map((e) => e.item));
-          busy = seen.current.size > 0;
+          run.current = keepRun(run.current, (d.items as ActivityItem[]).filter((i) => !closed.current.has(i.id)));
+          setItems(run.current);
         }
       } catch {
         // A failed poll keeps what is on screen; the next one tries again.
       }
-      if (alive) timer = setTimeout(poll, busy ? BUSY_MS : IDLE_MS);
+      if (alive) timer = setTimeout(poll, run.current.some((i) => i.status === "running" || i.status === "queued") ? BUSY_MS : IDLE_MS);
     };
     const wake = () => { void poll(); };
     void poll();
@@ -43,73 +42,63 @@ export default function ActivityDock() {
     return () => { alive = false; clearTimeout(timer); document.removeEventListener("visibilitychange", wake); };
   }, []);
 
-  const working = entries.filter((e) => e.status === "running" || e.status === "queued");
-  // Opens by itself when a job we have not seen starts; closing it keeps it closed until the next new one.
+  const working = items.filter((i) => i.status === "running" || i.status === "queued").length;
   useEffect(() => {
-    const fresh = working.filter((e) => !known.current.has(e.id));
-    fresh.forEach((e) => known.current.add(e.id));
-    if (fresh.length) setOpen(true);
-  }, [working]);
-  const finished = entries.filter((e) => e.status === "done").length;
-  useEffect(() => {
-    if (!working.length) return;
+    if (!working) return;
     const t = setInterval(() => setNow(Date.now()), 1000);
     return () => clearInterval(t);
-  }, [working.length]);
+  }, [working]);
 
-  if (!entries.length || !open) return null;
-  const heading = working.length ? `${working.length} agent task${working.length === 1 ? "" : "s"} running` : "Agent work";
+  if (!items.length) return null;
+  const done = items.filter((i) => i.status === "done").length;
+  const problems = items.filter((i) => i.status === "failed" || i.status === "stalled").length;
+  const close = () => {
+    items.forEach((i) => closed.current.add(i.id));
+    run.current = [];
+    setItems([]);
+  };
+  const last = [...items].reverse().find((i) => i.status === "done");
+  const turn = (done / items.length) * 360;
 
   return (
-    <div className="adock" role="status" aria-live="polite">
-      <div className="adock-head">
-        {working.length > 0 && <span className="adock-spin" aria-hidden />}
-        <b>{heading}<small>{finished} of {entries.length} finished</small></b>
-        <button type="button" onClick={() => setOpen(false)} aria-label="Close">×</button>
-      </div>
-      <ul>
-        {entries.map((e) => (
-          <li key={e.id}>
-            <Link href={e.href}>
-              <div className="adock-top">
-                <i style={{ background: DOT[e.status] }} />
-                <b>{e.title}</b>
-                <span>{e.percent != null && e.status !== "done" ? `${e.percent}% · ` : ""}{e.status === "running" ? elapsed(e.startedAt, now) : e.status === "queued" ? "Waiting" : e.status === "done" ? "Done" : e.status === "failed" ? "Failed" : "Stuck"}</span>
-              </div>
-              <p>{e.label}{e.total && e.done != null && e.status === "running" ? ` (${e.done}/${e.total})` : ""}</p>
-              <div className={`adock-bar ${e.percent == null && e.status === "running" ? "moving" : ""}`}>
-                <i style={{ width: e.percent != null ? `${e.percent}%` : e.status === "running" ? "35%" : "0%", background: DOT[e.status] }} />
-              </div>
-            </Link>
-          </li>
-        ))}
-      </ul>
-      <style>{`
-        .adock{position:fixed;left:16px;bottom:16px;z-index:60;width:min(320px,calc(100vw - 32px));border-radius:16px;overflow:hidden;
-          background:#fff;color:#0f1015;box-shadow:0 2px 6px rgba(14,19,24,.1),0 12px 36px rgba(14,19,24,.28);font-size:12.5px;animation:adock-in .45s cubic-bezier(.16,1,.3,1)}
-        .adock-head{display:flex;align-items:center;gap:10px;padding:12px 12px 10px 14px}
-        .adock-head b{flex:1;font-size:13.5px}
-        .adock-head small{display:block;font-weight:500;font-size:11.5px;color:#6b7280;margin-top:1px}
-        .adock-head button{width:28px;height:28px;border:0;border-radius:50%;background:transparent;color:#4b5563;font-size:19px;line-height:1;cursor:pointer}
-        .adock-head button:hover{background:#f1f2f4}
-        .adock-spin{width:12px;height:12px;border-radius:50%;border:2px solid rgba(139,92,246,.3);border-top-color:#8b5cf6;animation:adock-turn .8s linear infinite}
-        @keyframes adock-turn{to{transform:rotate(360deg)}}
-        .adock ul{list-style:none;margin:0;padding:0;max-height:min(34vh,200px);overflow-y:auto}
-        .adock li{border-top:1px solid rgba(128,128,160,.18)}
-        .adock li a{display:block;padding:9px 14px 11px;color:inherit;text-decoration:none}
-        .adock li a:hover{background:rgba(139,92,246,.08)}
-        .adock-top{display:flex;align-items:center;gap:8px}
-        .adock-top i{width:7px;height:7px;border-radius:50%;flex:none}
-        .adock-top b{flex:1;min-width:0}
-        .adock-top span{opacity:.65;font-variant-numeric:tabular-nums;white-space:nowrap}
-        .adock p{margin:3px 0 7px 15px;opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-        .adock-bar{height:4px;margin-left:15px;border-radius:99px;background:rgba(128,128,160,.22);overflow:hidden}
-        .adock-bar i{display:block;height:100%;border-radius:99px;transition:width .5s ease}
-        .adock-bar.moving i{animation:adock-slide 1.3s ease-in-out infinite}
-        @keyframes adock-slide{0%{transform:translateX(-100%)}100%{transform:translateX(290%)}}
-        @keyframes adock-in{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
-        @media (prefers-reduced-motion:reduce){.adock,.adock-spin,.adock-bar.moving i{animation:none}}
-      `}</style>
-    </div>
+    <aside className="adock" role="status" aria-live="polite">
+      <header>
+        <span className="adock-ring" style={{ background: `conic-gradient(${working || problems ? "#6a5af0" : "#16a34a"} ${turn}deg, rgba(128,128,160,.25) 0)` }} aria-hidden><i>{done}/{items.length}</i></span>
+        <span className="adock-title">
+          <b>{working ? "Your team is working" : problems ? "Finished with a problem" : "All done"}</b>
+          <small>{done} of {items.length} finished{problems ? ` · ${problems} need${problems === 1 ? "s" : ""} a look` : ""}</small>
+        </span>
+        <button type="button" onClick={() => setSmall((s) => !s)} aria-label={small ? "Show details" : "Minimise"} aria-expanded={!small}><ChevronDown size={17} style={{ transform: small ? "rotate(180deg)" : "none", transition: "transform .2s ease" }} /></button>
+        <button type="button" onClick={close} aria-label="Close"><X size={16} /></button>
+      </header>
+      {!small && (
+        <>
+          <div className="adock-list">
+            {items.map((i) => <AgentRow key={i.id} item={i} now={now} />)}
+          </div>
+          {!working && last && <Link className="adock-cta" href={last.href} onClick={close}>Review the result</Link>}
+        </>
+      )}
+      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+    </aside>
   );
 }
+
+const CSS = `
+.adock{position:fixed;left:16px;bottom:16px;z-index:60;width:min(344px,calc(100vw - 32px));border-radius:18px;overflow:hidden;background:#17171f;color:#f4f4f8;border:1px solid rgba(255,255,255,.09);box-shadow:0 2px 8px rgba(0,0,0,.25),0 18px 48px rgba(0,0,0,.45);animation:adock-in .45s cubic-bezier(.16,1,.3,1)}
+.light .adock{background:#fff;color:#0f1015;border-color:#e6e7ec;box-shadow:0 2px 6px rgba(14,19,24,.08),0 18px 48px rgba(14,19,24,.2)}
+.adock header{display:flex;align-items:center;gap:11px;padding:13px 10px 12px 14px}
+.adock-ring{display:flex;align-items:center;justify-content:center;width:36px;height:36px;border-radius:50%;flex:none;transition:background .4s ease}
+.adock-ring i{display:flex;align-items:center;justify-content:center;width:29px;height:29px;border-radius:50%;background:#17171f;font-style:normal;font-size:10.5px;font-weight:800}
+.light .adock-ring i{background:#fff}
+.adock-title{flex:1;min-width:0}
+.adock-title b{display:block;font-size:14px;line-height:1.3}
+.adock-title small{display:block;font-size:11.5px;opacity:.6}
+.adock header button{display:flex;align-items:center;justify-content:center;width:30px;height:30px;border:0;border-radius:50%;background:transparent;color:inherit;opacity:.7;cursor:pointer}
+.adock header button:hover{opacity:1;background:rgba(128,128,160,.18)}
+.adock-list{max-height:min(44vh,280px);overflow-y:auto;padding:4px 6px 8px;border-top:1px solid rgba(128,128,160,.18)}
+.adock-cta{display:block;margin:0 12px 12px;padding:10px;border-radius:10px;text-align:center;font-size:13px;font-weight:700;background:#6a5af0;color:#fff;text-decoration:none}
+.adock-cta:hover{background:#5848e0}
+@keyframes adock-in{from{opacity:0;transform:translateY(24px) scale(.98)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.adock{animation:none}}
+`;
