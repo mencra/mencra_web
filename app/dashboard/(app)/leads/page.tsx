@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import LeadsSection from "@/components/dashboard/LeadsSection";
+import WebsiteGate from "@/components/dashboard/WebsiteGate";
+import { lacksWebsite } from "@/lib/website-gate";
 import { getRequestContext } from "@/lib/supabase/request";
 import { loadLeadsBoard } from "@/lib/leads-board";
 
@@ -10,6 +12,7 @@ export const metadata: Metadata = { title: "Leads — MenCra" };
  *  simply loads them itself, exactly as before. */
 export default async function DashboardLeadsPage() {
   const { supabase, tenantId } = await getRequestContext();
+  if (tenantId && (await lacksWebsite(supabase, tenantId))) return <WebsiteGate what="Leads" />;
   let initialBoard: { leads: any[]; gen: any } | null = null;
   if (tenantId) {
     try {

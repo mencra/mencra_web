@@ -58,6 +58,18 @@ export class LeadsAgent extends Agent {
       loadActiveProfile(tenantId),
     ]);
 
+    // No lead search for a workspace without a website (owner 2026-12-19), even when the order says who to look for.
+    if (tenant && !String(tenant.website_url ?? "").trim()) {
+      return {
+        leads: [],
+        found: 0,
+        needs: ["website"],
+        question: "Add your website first, then I can find leads for you. Open Leads in the menu and enter the address.",
+        sent: false as const,
+        note: "No search was run — no website yet.",
+      };
+    }
+
     // ── 0 · make sure we know WHO buys (high-quality-leads plan — EASY, owner 2026-10-02) ───
     // No blocking "confirm first" gate. For an Auto run we need a buyer profile so discovery hunts
     // buyers, not the client's own trade — but if one isn't there we DRAFT it from the Site Brain

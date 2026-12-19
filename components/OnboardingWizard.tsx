@@ -140,7 +140,7 @@ export default function OnboardingWizard() {
         { k: "Goals", v: "More enquiries and inbound leads" },
       ]);
       act(noSite ? "saved your business." : `finished studying <b>${site}</b> and built the team memory.`, "MenCra");
-      setStep(noSite ? 3 : 2);
+      setStep(noSite ? 4 : 2);
     } catch {
       setSaveError("Couldn't reach the server — try again in a moment.");
     } finally {
@@ -370,7 +370,7 @@ export default function OnboardingWizard() {
             <div className="ob-done">
               <span className="ob-donecheck"><Check size={28} strokeWidth={3} /></span>
               <h1 className="ob-h1">You&apos;re all set</h1>
-              <p className="ob-sub">{noSite ? "Add your website any time from Connect. Until then the team knows only what you told us." : "Your team is getting to work, and the dashboard shows each step. No message is sent until you switch messaging on."}</p>
+              <p className="ob-sub">{noSite ? "Leads, WhatsApp and Email open once you add your website. Until then the team can chat with you about your business." : "Your team is getting to work, and the dashboard shows each step. No message is sent until you switch messaging on."}</p>
               <ul className="ob-list">
                 {[
                   [!noSite, noSite ? "Website: not added yet" : "Website added"],

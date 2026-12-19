@@ -44,7 +44,7 @@ export default function SetupNotice() {
     <div className="sn" role="status">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <span>
-        {s.website ? "Publishing is not connected, so articles cannot go to your website yet." : "Add your website so leads and articles fit your business."}{" "}
+        {s.website ? "Publishing is not connected, so articles cannot go to your website yet." : "Add your website to open Leads, WhatsApp and Email."}{" "}
         <Link href={href}>{s.website ? "Connect" : "Add website"} →</Link>
       </span>
       <button type="button" onClick={close} aria-label="Close">×</button>

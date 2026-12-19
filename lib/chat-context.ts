@@ -73,7 +73,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
     if (tenant.name) facts.push(`account/login name (NOT necessarily the business or site name)=${tenant.name}`);
     const website = resolvedUrl ?? (tenant.website_url as string | null);
     if (website) facts.push(`website=${website}`);
-    else facts.push("website=NOT CONNECTED. Say this plainly whenever the question touches their website, audit or publishing, and tell them to add it on the Connect page (/dashboard/connect). Never describe, guess or invent anything about their website.");
+    else facts.push("website=NOT CONNECTED. Say this plainly whenever the question touches their website, leads, WhatsApp, email, audit or publishing: leads, WhatsApp and email stay closed until a website is added (the Leads page has the field), and publishing is connected on the Connect page (/dashboard/connect). Never describe, guess or invent anything about their website.");
 
     if (profile) {
       if (profile.what_they_do) facts.push(`what they do=${profile.what_they_do}`);

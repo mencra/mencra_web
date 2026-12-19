@@ -1,5 +1,7 @@
 import type { Metadata } from "next";
 import WhatsAppSection from "@/components/dashboard/WhatsAppSection";
+import WebsiteGate from "@/components/dashboard/WebsiteGate";
+import { lacksWebsite } from "@/lib/website-gate";
 import { getRequestContext } from "@/lib/supabase/request";
 import { loadChats } from "@/lib/whatsapp-chats";
 
@@ -11,6 +13,7 @@ export const metadata: Metadata = { title: "WhatsApp — MenCra" };
  *  slow, and a page must not wait on it. The browser still asks the agent server for the live answer right after load and corrects the screen if it differs. */
 export default async function DashboardWhatsAppPage({ searchParams }: { searchParams?: { lead?: string } }) {
   const { supabase, tenantId } = await getRequestContext();
+  if (tenantId && (await lacksWebsite(supabase, tenantId))) return <WebsiteGate what="WhatsApp" />;
   let initial: { chats: { items: any[]; inbox: any[] } | null; session: { status: string; phone: string | null } | null } | null = null;
   if (tenantId) {
     try {
