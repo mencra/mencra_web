@@ -1189,3 +1189,12 @@ test("manage_schedule with repeats=false is placed as a ONE-OFF order with the c
   const real = planFromToolCall("manage_schedule", { repeats: true, kind: "article", frequency: "daily" }, { message: "roz article", registry: REGISTRY, tz: "Asia/Kolkata" });
   assert.equal(real.action, "manage_schedule");
 });
+
+test("an English message is never acknowledged in Hinglish, even if the model writes one", async () => {
+  const s = stub({
+    tool: { name: "find_keywords", args: { topic: "ISO 27701", spoken_reply: "Theek hai, main aapke liye keywords dhoond raha hoon." } },
+  });
+  const t = await turn("ok find a keyword for ISO 27701", s.deps);
+
+  assert.doesNotMatch(order(t).text, /theek|aapke|raha/i);
+});

@@ -5035,7 +5035,7 @@ export default function MrLxwaDashboard({
                 send();
               }
             }}
-            placeholder={chatBusy ? "Replying…" : "Message, or type / for ideas"}
+            placeholder={chatBusy ? "Replying…" : "Message…"}
             disabled={chatBusy}
             rows={1}
             className="lx-11 lx-scroll w-full resize-none bg-transparent py-1.5 disabled:opacity-60"

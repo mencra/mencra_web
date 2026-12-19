@@ -21,7 +21,7 @@ import type { SystemEventPayload } from "@/lib/chat-events";
 import type { BrainRegistry, BrainResult, BrainTaskCreated, BrainIntent } from "@/lib/brain";
 import { BRAIN_UNREACHABLE } from "@/lib/brain";
 import { ANSWER_QUESTION, capabilitiesPrompt, enabledActions, isOrderTool, ORDER_TOOL_KIND } from "@/lib/chat-tools";
-import { ackLine, CONFIDENCE_FLOOR, type IntentPlan } from "@/lib/chat-brain-intent";
+import { ackLine, looksHinglish, CONFIDENCE_FLOOR, type IntentPlan } from "@/lib/chat-brain-intent";
 import { CONFIRM_SLOT, resolveFollowUp, type ConversationState, type FollowUp, type PendingIntent, type StateResult } from "@/lib/chat-conversation";
 import { describeWhen, parseWhen } from "@/lib/when";
 import { mightBeAnOrder } from "@/lib/chat-classify";
@@ -554,7 +554,8 @@ async function placeOrder(
   // above the composer still owns "is it still running".
   const found = enabledActions(registry).get(intent.action);
   return {
-    text: intent.reply ?? (found ? ackLine(found, intent.params, input.message) : ""),
+    // The model sometimes follows the earlier Hinglish of a thread and answers an English message in it; that is never sent.
+      text: intent.reply && (looksHinglish(input.message) || !looksHinglish(intent.reply)) ? intent.reply : (found ? ackLine(found, intent.params, input.message) : ""),
     agentId: room,
     jobId: created.task_id,
     label: created.echo || intent.echo || null,
