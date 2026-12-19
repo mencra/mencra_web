@@ -1,5 +1,6 @@
 "use client";
 import { useMeetingSetup, MeetingSetupBanner, googleOk, type MeetingSetup } from "./whatsapp/MeetingSetup";
+import SendingInfo from "./whatsapp/SendingInfo";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useMounted } from "./leads/shared";
 import { useStore } from "@/lib/store";
@@ -931,6 +932,13 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
                 Approved leads that have not had a first message yet. They move to Chats once it is sent.
               </p>
             )}
+            {/* The wide screen shows this beside the list; a phone has no room there, so it sits above the waiting leads. */}
+            {tab === "waiting" && (
+              <details className="md:hidden" style={{ borderBottom: `1px solid ${WA.divider}`, background: "#f0f2f5" }}>
+                <summary className="cursor-pointer px-4 py-2.5 text-[12.5px] font-semibold" style={{ color: WA.green }}>When will they be messaged?</summary>
+                <SendingInfo />
+              </details>
+            )}
             {visible.length === 0 ? (
               <div className="p-5"><p className="text-[13px]" style={{ color: WA.sub }}>{tab === "unread" ? "No unread chats." : tab === "waiting" ? "No lead is waiting for a first message." : tab === "nowa" ? "Every lead here is reachable on WhatsApp." : q ? "No chats match your search." : "No chats yet. Approve a lead and send the first message, or start a New chat."}</p></div>
             ) : visible.map((l) => {
@@ -972,12 +980,10 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
           {active ? (
             <Chat lead={active} online={online} knownWa={onWa[active.id]} onSent={loadList} onBack={() => setActive(null)} onDeleted={() => { setActive(null); loadList(); }} toast={toast} />
           ) : (
-            <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center" style={{ background: "#f0f2f5" }}>
-              <span className="grid h-16 w-16 place-items-center rounded-full" style={{ background: "#e7f6ec" }}>
-                <svg width="30" height="30" viewBox="0 0 24 24" fill="none" aria-hidden><path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" stroke={WA.green} strokeWidth="1.7" strokeLinejoin="round" /></svg>
-              </span>
+            <div className="wa-scroll h-full overflow-y-auto py-4 text-center" style={{ background: "#f0f2f5" }}>
               <h2 className="text-[20px] font-light" style={{ color: WA.text }}>Mr. WhatsApp</h2>
-              <p className="max-w-xs text-[13.5px] leading-relaxed" style={{ color: WA.sub }}>Select a chat from the list to read the conversation and reply. Nothing is sent until you, or the AI within its limits, send it.</p>
+              <p className="mx-auto max-w-xs px-4 text-[13.5px] leading-relaxed" style={{ color: WA.sub }}>Select a chat from the list to read the conversation and reply.</p>
+              <SendingInfo />
             </div>
           )}
         </div>

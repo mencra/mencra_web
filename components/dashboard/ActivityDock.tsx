@@ -91,6 +91,10 @@ const CSS = `
 .adock-bar button:hover{opacity:1;background:rgba(128,128,160,.18)}
 .adock-count{flex:1;font-size:11px;padding-left:6px}
 .adock-list{max-height:min(36vh,200px);overflow-y:auto;padding:4px;border-bottom:1px solid rgba(128,128,160,.18)}
+.adock-list{scrollbar-width:thin;scrollbar-color:rgba(128,128,160,.4) transparent}
+.adock-list::-webkit-scrollbar{width:4px}
+.adock-list::-webkit-scrollbar-thumb{background:rgba(128,128,160,.4);border-radius:99px}
+.adock-list::-webkit-scrollbar-track,.adock-list::-webkit-scrollbar-button{display:none}
 .adock .ag{gap:8px;padding:4px 6px;border-radius:8px}
 .adock .ag-ico{width:24px;height:24px;border-radius:7px}
 .adock .ag-ico svg{width:13px;height:13px}
