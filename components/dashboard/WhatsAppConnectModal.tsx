@@ -1,5 +1,5 @@
 "use client";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
 import { useStore } from "@/lib/store";
 
@@ -43,7 +43,7 @@ export default function WhatsAppConnectModal({
 
   useEffect(() => {
     if (status?.qr) {
-      QRCode.toDataURL(status.qr, { width: 260, margin: 1, color: { dark: "#0b0b12", light: "#ffffff" } })
+      QRCode.toDataURL(status.qr, { width: 528, margin: 1, errorCorrectionLevel: "H", color: { dark: "#111b21", light: "#ffffff" } })
         .then(setQrDataUrl)
         .catch(() => setQrDataUrl(""));
     } else setQrDataUrl("");
@@ -77,75 +77,98 @@ export default function WhatsAppConnectModal({
     }
   };
 
+  // Like WhatsApp Web, the code appears by itself: opening this window asks for it once. A failure leaves a reload button.
+  const asked = useRef(false);
+  useEffect(() => {
+    if (!open) { asked.current = false; return; }
+    if (asked.current || !status) return;
+    if (status.status === "disconnected" || status.status === "logged_out") { asked.current = true; void startConnect(); }
+  }, [open, status]);
+
   if (!open) return null;
 
   const st = status?.status ?? "disconnected";
   const pairing = st === "pairing";
   const connected = st === "connected";
 
+  const logo = (size: number) => (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" aria-hidden>
+      <path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" stroke="currentColor" strokeWidth="1.7" strokeLinejoin="round" />
+      <path d="M9 8.5c-.5 3 3.500 7 6.500 6.500l.700-1.400-2-1-.900 1c-1-.400-2.200-1.600-2.600-2.600l1-.900-1-2z" fill="currentColor" />
+    </svg>
+  );
+  const strong = { fontWeight: 600 } as const;
+  const steps = [
+    <>Open <b style={strong}>WhatsApp</b> on your phone</>,
+    <>On Android tap <b style={strong}>Menu ⋮</b>. On iPhone tap <b style={strong}>Settings</b></>,
+    <>Tap <b style={strong}>Linked devices</b>, then <b style={strong}>Link a device</b></>,
+    <>Scan the QR code to confirm</>,
+  ];
+
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-center justify-center p-4"
-      style={{ background: "rgba(0,0,0,.6)", backdropFilter: "blur(4px)" }}
-      onClick={onClose}
-    >
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3" style={{ background: "rgba(11,20,26,.72)" }} onClick={onClose}>
       <div
-        className="lx-card w-full max-w-md rounded-3xl p-7"
-        style={{ border: "1px solid var(--lx-border)", boxShadow: "0 24px 64px rgba(0,0,0,.5)" }}
+        role="dialog" aria-modal="true" aria-label="Link your WhatsApp"
+        className="relative max-h-full w-full max-w-[860px] overflow-y-auto rounded-3xl bg-white"
+        style={{ color: "#111b21", colorScheme: "light", boxShadow: "0 24px 64px rgba(0,0,0,.4)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        {/* header */}
-        <div className="mb-4 flex items-start justify-between gap-3">
-          <div>
-            <h2 className="text-base font-bold">Link your WhatsApp</h2>
-            <p className="lx-11 lx-mut mt-1">Same as WhatsApp Web — scan once and stay linked.</p>
-          </div>
-          <button className="lx-mut rounded-full p-1.5 hover:opacity-70" style={{ background: "var(--lx-in)" }} onClick={onClose} aria-label="Close">
-            <svg width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
-          </button>
-        </div>
+        <button className="absolute right-4 top-4 rounded-full p-2 hover:bg-[#f0f2f5]" style={{ color: "#54656f" }} onClick={onClose} aria-label="Close">
+          <svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
+        </button>
 
         {connected ? (
-          <div className="flex flex-col items-center gap-3 py-6 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full" style={{ background: "var(--lx-green)" }}>
-              <svg width="26" height="26" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#04120a" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
+            <div className="flex h-16 w-16 items-center justify-center rounded-full text-white" style={{ background: "#25d366" }}>
+              <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>
-            <b className="lx-13">Connected{status?.phone ? ` · ${status.phone}` : ""}</b>
-            <p className="lx-11 lx-mut">Mr. WhatsApp is linked. You can close this.</p>
-            <button className="lx-grad lx-12 mt-1 rounded-full px-5 py-2.5 font-semibold" onClick={onClose}>Done</button>
+            <h2 className="text-[22px] font-light">Connected{status?.phone ? ` · ${status.phone}` : ""}</h2>
+            <p className="text-[13px]" style={{ color: "#667781" }}>Mr. WhatsApp is linked. You can close this.</p>
+            <button className="mt-2 rounded-full px-8 py-2.5 text-[14px] font-semibold text-white" style={{ background: "#008069" }} onClick={onClose}>Done</button>
           </div>
         ) : (
           <>
-            {/* steps */}
-            <ol className="lx-11 lx-mut mb-4 space-y-1.5">
-              <li>1. Open <b style={{ color: "var(--lx-text)" }}>WhatsApp</b> on your phone</li>
-              <li>2. <b style={{ color: "var(--lx-text)" }}>Settings → Linked devices → Link a device</b></li>
-              <li>3. Scan the code below</li>
-            </ol>
+            <div className="flex flex-col-reverse items-center gap-8 px-6 pb-8 pt-14 md:flex-row md:items-start md:justify-between md:px-12">
+              <div className="min-w-0 flex-1">
+                <h2 className="text-[28px] font-light leading-tight">Steps to log in</h2>
+                <ol className="mt-7 space-y-5 text-[16px]">
+                  {steps.map((step, i) => (
+                    <li key={i} className="flex items-start gap-4">
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px]" style={{ border: "1.5px solid #111b21" }}>{i + 1}</span>
+                      <span className="leading-7">{step}</span>
+                    </li>
+                  ))}
+                </ol>
+              </div>
 
-            <div className="mx-auto flex h-[260px] w-[260px] items-center justify-center rounded-2xl" style={{ background: "#fff", border: "1px solid var(--lx-border)" }}>
-              {pairing && qrDataUrl ? (
-                // eslint-disable-next-line @next/next/no-img-element
-                <img src={qrDataUrl} alt="WhatsApp pairing QR" width={244} height={244} />
-              ) : pairing ? (
-                <span className="lx-11" style={{ color: "#0b0b12" }}>Generating code…</span>
-              ) : st === "banned" ? (
-                <span className="lx-11 px-4 text-center" style={{ color: "#b91c1c" }}>WhatsApp has blocked this number. Try a different one.</span>
-              ) : (
-                <span className="lx-11" style={{ color: "#0b0b12" }}>Press connect to get a code</span>
-              )}
+              <div className="relative flex h-[264px] w-[264px] shrink-0 items-center justify-center">
+                {pairing && qrDataUrl ? (
+                  <>
+                    {/* eslint-disable-next-line @next/next/no-img-element */}
+                    <img src={qrDataUrl} alt="WhatsApp pairing QR code" width={264} height={264} />
+                    <span className="absolute flex h-14 w-14 items-center justify-center rounded-full bg-white" style={{ color: "#111b21" }}>{logo(38)}</span>
+                  </>
+                ) : (
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-4 rounded-2xl px-5 text-center text-[13px]" style={{ background: "#f7f8fa", color: "#667781" }}>
+                    {st === "banned" ? (
+                      <span style={{ color: "#b91c1c" }}>WhatsApp has blocked this number. Try a different one.</span>
+                    ) : connecting || pairing || !status ? (
+                      <>
+                        <span className="h-9 w-9 animate-spin rounded-full" style={{ border: "3px solid #d9dee1", borderTopColor: "#008069" }} />
+                        Getting your code…
+                      </>
+                    ) : (
+                      <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#008069" }} onClick={startConnect}>
+                        {st === "logged_out" ? "Reconnect" : "Show QR code"}
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
             </div>
-
-            {st !== "banned" && (
-              <button
-                className="lx-grad lx-12 mx-auto mt-5 block rounded-full px-6 py-2.5 font-semibold disabled:opacity-60"
-                onClick={startConnect}
-                disabled={connecting || pairing}
-              >
-                {connecting ? "Starting…" : pairing ? "Waiting for scan…" : st === "logged_out" ? "Reconnect" : "Connect WhatsApp"}
-              </button>
-            )}
-            <p className="lx-10 lx-mut mt-3 text-center">The code refreshes every few seconds until you scan.</p>
+            <p className="px-6 py-4 text-center text-[12.5px]" style={{ borderTop: "1px solid #e9edef", color: "#667781" }}>
+              Keep this window open while you scan. The code refreshes by itself.
+            </p>
           </>
         )}
       </div>
