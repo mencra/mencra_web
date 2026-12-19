@@ -587,7 +587,7 @@ function normalizeUrl(url: string): string {
 }
 
 const NO_BUSINESS_SENTENCE =
-  "I did not write it yet, because I don't know your business and the article would be generic. Add your website, or say what you sell in two lines, at mencra.com/onboarding, then ask me again.";
+  "I did not write it yet, because I don't know your business and the article would be generic. Connect your website (the Leads page has the steps), then ask me again.";
 
 // ── what the user is told when a duplicate stops the article (§25.5) ────────────────────────
 

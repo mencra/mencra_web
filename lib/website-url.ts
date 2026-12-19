@@ -10,7 +10,7 @@ import { normalizeSiteUrl } from "./crawl";
  *  crawler.ts) reads — so a tenant could show "WordPress: Connected" on the Connect page
  *  forever while Site Brain kept saying "we haven't read your site yet" and Memory kept
  *  saying "no site connected". Onboarding's own "paste your website" step
- *  (app/api/onboarding/site/route.ts) writes this column directly and never had the bug.
+ *  (app/api/site/verify/route.ts) writes this column directly and never had the bug.
  *
  *  Call this instead of reading `tenants.website_url` raw anywhere a missing value should be
  *  recovered from an already-connected integration rather than treated as "nothing to do
@@ -21,7 +21,7 @@ import { normalizeSiteUrl } from "./crawl";
  *  of the second fix here (2026-09-18). This used to return `tenants.website_url` whenever it
  *  held anything at all, so the recovery below only ever ran for an EMPTY column. Found live:
  *  a tenant typed "s.com" into onboarding after connecting WordPress —
- *  app/api/onboarding/site/route.ts writes that column unconditionally — and from then on the
+ *  app/api/site/verify/route.ts writes that column unconditionally — and from then on the
  *  whole product answered questions about `https://s.com`, a site nobody had ever crawled,
  *  while all 156 crawled pages and every published article belonged to wca-global.com. Chat
  *  was not hallucinating the wrong site name; it was faithfully reporting a column that had

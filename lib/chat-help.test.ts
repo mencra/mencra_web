@@ -9,7 +9,7 @@ test("a new user's question is recognised in both languages", () => {
 });
 
 test("the guide matches the language and the setup, and errors carry no status code", () => {
-  assert.match(setupGuide("kiya karna ha", null), /apni website ka address/);
+  assert.match(setupGuide("kiya karna ha", null), /apni website connect/);
   assert.match(setupGuide("what should I do", "https://a.com"), /website is added/);
   assert.doesNotMatch(teamDown("write an article") + teamDown("kiya hua"), /\b[45]\d\d\b/);
 });

@@ -34,8 +34,8 @@ export default function SetupNotice() {
   }, []);
 
   if (closed || !s || (s.website && s.publishing)) return null;
-  // With no website yet, the guided steps are where one is added; they are closed to an account that has finished them.
-  const href = !s.website && !s.onboarded ? "/onboarding" : "/dashboard/connect";
+  // With no website yet: the guided setup, or for an account past it, the same steps on the Leads page.
+  const href = s.website ? "/dashboard/connect" : s.onboarded ? "/dashboard/leads" : "/onboarding";
   const close = () => {
     setClosed(true);
     try { localStorage.setItem(CLOSED_KEY, "1"); } catch { /* storage blocked: it closes for this visit */ }
@@ -44,8 +44,8 @@ export default function SetupNotice() {
     <div className="sn" role="status">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <span>
-        {s.website ? "Publishing is not connected, so articles cannot go to your website yet." : "Add your website to open Leads, WhatsApp and Email."}{" "}
-        <Link href={href}>{s.website ? "Connect" : "Add website"} →</Link>
+        {s.website ? "Publishing is not connected, so articles cannot go to your website yet." : "Connect your website to open Leads, WhatsApp and Email."}{" "}
+        <Link href={href}>Connect →</Link>
       </span>
       <button type="button" onClick={close} aria-label="Close">×</button>
     </div>

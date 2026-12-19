@@ -13,11 +13,11 @@ export function setupGuide(q: string, website: string | null): string {
   if (roman(q)) {
     return website
       ? "Aap ki website add ho chuki hai. Ab ye karein:\n1. **Site Brain** mein check karein ke team ne aap ka business sahi samjha.\n2. **Connect** se publishing jodein (WordPress ya custom website).\n3. Messaging chahiye to **WhatsApp** page par number link karein.\n4. Yahan likhein: **find me leads** ya **write an article**."
-      : "Shuru karne ke liye:\n1. **Leads** page kholein aur apni website ka address dein. Is ke baghair leads, WhatsApp aur email band rehte hain.\n2. Phir **WhatsApp** page par number link karein.\n3. Phir likhein: **find me leads**.";
+      : "Shuru karne ke liye:\n1. **Leads** page kholein aur apni website connect karein. Is ke baghair leads, WhatsApp aur email band rehte hain.\n2. Phir **WhatsApp** page par number link karein.\n3. Phir likhein: **find me leads**.";
   }
   return website
     ? "Your website is added. Next:\n1. Check in **Site Brain** that the team understood your business.\n2. Connect publishing from **Connect** (WordPress or a custom website).\n3. To message leads, link your number on the **WhatsApp** page.\n4. Then type **find me leads** or **write an article**."
-    : "To get started:\n1. Open the **Leads** page and enter your website address. Leads, WhatsApp and Email stay closed until then.\n2. Then link your number on the **WhatsApp** page.\n3. Then type **find me leads**.";
+    : "To get started:\n1. Open the **Leads** page and connect your website. Leads, WhatsApp and Email stay closed until then.\n2. Then link your number on the **WhatsApp** page.\n3. Then type **find me leads**.";
 }
 
 /** Our side failed: said plainly, with what to do, and never with a status code. */

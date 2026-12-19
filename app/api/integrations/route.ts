@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { sameHost } from "@/lib/site-verify";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
 import { decrypt, encrypt } from "@/lib/crypto";
@@ -99,6 +100,11 @@ export async function POST(request: NextRequest) {
             : `WordPress answered ${res.status}. A security plugin may be blocking the REST API.`,
         });
       }
+      // A real WordPress answers with the signed-in user. A page that says 200 to everything does not.
+      const me = await res.json().catch(() => null);
+      if (!sameHost(res.url || siteUrl, siteUrl) || typeof me?.id !== "number") {
+        return NextResponse.json({ ok: false, error: "That address did not answer as your WordPress site. Check the address (use the one you see in your browser)." });
+      }
     } catch (e: any) {
       return NextResponse.json({ ok: false, error: `Could not reach the site: ${e?.message ?? "network error"}` });
     }
@@ -125,6 +131,10 @@ export async function POST(request: NextRequest) {
 
     const ping = await pingEndpoint(url, decrypt(stored));
     if (!ping.ok) return NextResponse.json({ ok: false, error: ping.error });
+    // Answering 200 proves nothing by itself: any address might. Only a site that holds the secret refuses a wrong one.
+    if ((await pingEndpoint(url, generateWebhookSecret())).ok) {
+      return NextResponse.json({ ok: false, error: "Your endpoint accepted a wrong signature. It must answer 401 when the signature does not match, so only your website can be connected." });
+    }
 
     credentials = { url, secret: stored };
   } else {
@@ -213,6 +223,7 @@ async function pingEndpoint(url: string, secret: string): Promise<{ ok: boolean;
       cache: "no-store",
       signal: AbortSignal.timeout(12000),
     });
+    if (res.url && !sameHost(res.url, url)) return { ok: false, error: `That address forwards to ${new URL(res.url).hostname}. Use that address instead.` };
     if (res.status === 401) return { ok: false, error: "Your website rejected the signature (401). Check that MENCRA_WEBHOOK_SECRET has the value from step 1 and that the site was redeployed." };
     if (res.status === 404) return { ok: false, error: "Nothing was found at that address (404). Check the URL and that the new file is deployed." };
     if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.` };
