@@ -21,6 +21,7 @@ export async function GET(request: NextRequest) {
   const res = NextResponse.redirect(
     gmailConsentUrl(process.env.GOOGLE_CLIENT_ID!, redirectUri(request.nextUrl.origin), state, request.nextUrl.searchParams.get("replies") === "1")
   );
+  res.cookies.set("g_from", request.nextUrl.searchParams.get("from") === "onboarding" ? "onboarding" : "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 });
   res.cookies.set("g_mail_state", state, {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",

@@ -23,6 +23,7 @@ export async function GET(request: NextRequest) {
   const includeGbp = request.nextUrl.searchParams.get("gbp") === "1";
 
   const res = NextResponse.redirect(consentUrl(request.nextUrl.origin, state, includeGbp));
+  res.cookies.set("g_from", request.nextUrl.searchParams.get("from") === "onboarding" ? "onboarding" : "", { httpOnly: true, sameSite: "lax", path: "/", maxAge: 600 });
   res.cookies.set("g_oauth_state", state, {
     httpOnly: true,
     secure: request.nextUrl.protocol === "https:",

@@ -1,7 +1,9 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
-import { exchangeCode, loadGoogle, packCreds, saveGoogle } from "@/lib/google";
+import { exchangeCode, listGa4Properties, listSearchConsoleSites, loadGoogle, packCreds, saveGoogle } from "@/lib/google";
+import { sameHost } from "@/lib/site-verify";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import { encrypt } from "@/lib/crypto";
 import { SCOPE_GMAIL_SEND } from "@/lib/email/gmail";
 import { loadMailbox, saveMailbox } from "@/lib/email/mailbox";
@@ -16,7 +18,8 @@ export async function GET(request: NextRequest) {
   const returned = request.nextUrl.searchParams.get("state");
   const isMail = !!returned && returned === request.cookies.get("g_mail_state")?.value;
   const cookieName = isMail ? "g_mail_state" : "g_oauth_state";
-  const back = (status: string) => NextResponse.redirect(new URL(`/dashboard/connect?${isMail ? "email" : "google"}=${status}`, request.url));
+  const home = request.cookies.get("g_from")?.value === "onboarding" ? "/onboarding?step=apps&" : "/dashboard/connect?";
+  const back = (status: string) => NextResponse.redirect(new URL(`${home}${isMail ? "email" : "google"}=${status}`, request.url));
 
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId(supabase);
@@ -66,7 +69,9 @@ export async function GET(request: NextRequest) {
     const email = readEmailFromIdToken(token.id_token);
     const scopes = (token.scope ?? "").split(" ").filter(Boolean);
 
-    await saveGoogle(supabase, tenantId, packCreds(token.refresh_token, scopes, email, existing ?? undefined));
+    const creds = packCreds(token.refresh_token, scopes, email, existing ?? undefined);
+    // Pick this website's own Search Console entry (and the only Analytics property), so nothing has to be chosen by hand.
+    await saveGoogle(supabase, tenantId, { ...creds, ...(await pickForSite(supabase, tenantId, token.access_token, creds)) });
 
     const res = back("connected");
     res.cookies.set("g_oauth_state", "", { path: "/", maxAge: 0 });
@@ -75,6 +80,24 @@ export async function GET(request: NextRequest) {
     console.error("[google/callback] token exchange failed:", e?.message);
     return back("error");
   }
+}
+
+async function pickForSite(supabase: SupabaseClient, tenantId: string, access: string, creds: { gscSiteUrl?: string | null; ga4PropertyId?: string | null }) {
+  const picked: { gscSiteUrl?: string; ga4PropertyId?: string } = {};
+  const { data } = await supabase.from("tenants").select("website_url").eq("id", tenantId).maybeSingle();
+  const website = data?.website_url as string | undefined;
+  if (website && !creds.gscSiteUrl) {
+    const sites = await listSearchConsoleSites(access).catch(() => []);
+    const match = sites.find((s) => {
+      try { return sameHost(s.siteUrl.replace(/^sc-domain:/, "https://"), website); } catch { return false; }
+    });
+    if (match) picked.gscSiteUrl = match.siteUrl;
+  }
+  if (!creds.ga4PropertyId) {
+    const properties = await listGa4Properties(access).catch(() => []);
+    if (properties.length === 1) picked.ga4PropertyId = properties[0].property;
+  }
+  return picked;
 }
 
 /** The id_token is a JWT from Google over TLS in a request we initiated, and it is used

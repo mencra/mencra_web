@@ -87,7 +87,7 @@ export async function POST(request: NextRequest) {
     // Verify BEFORE saving. A row saved as `connected` is a promise the publisher relies on.
     const auth = Buffer.from(`${username}:${appPassword}`).toString("base64");
     try {
-      const res = await fetch(`${siteUrl}/wp-json/wp/v2/users/me`, {
+      const res = await fetch(`${siteUrl}/wp-json/wp/v2/users/me?context=edit`, {
         headers: { Authorization: `Basic ${auth}` },
         cache: "no-store",
         signal: AbortSignal.timeout(12000),
@@ -104,6 +104,10 @@ export async function POST(request: NextRequest) {
       const me = await res.json().catch(() => null);
       if (!sameHost(res.url || siteUrl, siteUrl) || typeof me?.id !== "number") {
         return NextResponse.json({ ok: false, error: "That address did not answer as your WordPress site. Check the address (use the one you see in your browser)." });
+      }
+      // Anyone can register on some sites. Only an account that may publish can connect one.
+      if (!me.capabilities?.publish_posts) {
+        return NextResponse.json({ ok: false, error: "This WordPress user cannot publish posts. Use an Administrator, Editor or Author account." });
       }
     } catch (e: any) {
       return NextResponse.json({ ok: false, error: `Could not reach the site: ${e?.message ?? "network error"}` });

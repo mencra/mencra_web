@@ -87,6 +87,7 @@ export default function SiteConnect({ platform, website, onConnected }: { platfo
           )}
 
           <h4><i>2</i> Add the endpoint to your website</h4>
+          <p className="sc-note">📝 <b>Choose your existing blog.</b> Articles must be saved where your blog posts already are, so they show on the same blog page. Do not make a second blog.</p>
           <div className="sc-tabs">
             <button type="button" aria-pressed={way === "ai"} onClick={() => setWay("ai")}>With an AI tool</button>
             <button type="button" aria-pressed={way === "manual"} onClick={() => setWay("manual")}>Manually</button>
@@ -102,7 +103,11 @@ export default function SiteConnect({ platform, website, onConnected }: { platfo
                 {(["next", "express", "php"] as const).map((l) => <button key={l} type="button" aria-pressed={lang === l} onClick={() => setLang(l)}>{l === "next" ? "Next.js" : l === "express" ? "Node / Express" : "PHP"}</button>)}
               </div>
               <div className="sc-code"><pre>{code}</pre><Copy text={code} label="Copy code" /></div>
-              <p>Fill in the two TODO lines with how your website stores articles, set the secret and deploy.</p>
+              <ol className="sc-how">
+                <li>Find where your <b>existing blog posts</b> are saved (database, CMS or files).</li>
+                <li>In the TODO lines, save MenCra’s article <b>in that same place</b>, so it appears on your current blog page.</li>
+                <li>Set the secret and deploy. No blog yet? Make a <b>/blog</b> page first.</li>
+              </ol>
             </>
           )}
 
@@ -136,6 +141,7 @@ const CSS = `
 .sc-tabs button{border:1.5px solid rgba(128,128,160,.35);background:transparent;color:inherit;border-radius:99px;padding:7px 16px;font:inherit;font-size:13px;font-weight:600;cursor:pointer}
 .sc-tabs button[aria-pressed="true"]{border-color:#6a5af0;background:rgba(106,90,240,.14)}
 .sc-tabs.small button{padding:4px 12px;font-size:12px}
+.sc-note{opacity:1!important;border:1.5px solid rgba(106,90,240,.45);background:rgba(106,90,240,.09);border-radius:12px;padding:10px 12px}
 .sc-error{color:#dc2626;opacity:1!important;font-weight:600}
 .sc-main{margin-top:8px;height:48px;border-radius:99px;border:0;background:#6a5af0;color:#fff;font:inherit;font-size:15px;font-weight:700;cursor:pointer}
 .sc-main:disabled{opacity:.45;cursor:not-allowed}

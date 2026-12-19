@@ -11,7 +11,7 @@ import OnboardingWizard from "@/components/OnboardingWizard";
  *  Anyone who genuinely wants to change those answers edits them in the app instead. */
 export const dynamic = "force-dynamic";
 
-export default async function Page() {
+export default async function Page({ searchParams }: { searchParams: { step?: string } }) {
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId(supabase);
 
@@ -20,7 +20,8 @@ export default async function Page() {
     // Only bounce on a definite yes — mirroring the /app gate, which only redirects on a
     // definite no. A failed read leaves the wizard reachable rather than trapping the user
     // between two redirects.
-    if (!error && data?.onboarded === true) redirect("/dashboard");
+    // ?step=apps is the way back from Google's consent screen, after the website step has already finished the setup.
+    if (!error && data?.onboarded === true && searchParams.step !== "apps") redirect("/dashboard");
   }
 
   return <OnboardingWizard />;

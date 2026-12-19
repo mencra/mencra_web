@@ -19,7 +19,11 @@ Reply with status 200 when the request was handled, 401 when the signature does 
 export function aiPrompt(): string {
   return `Add an endpoint to my website so that MenCra (mencra.com) can publish articles to it.
 
-First look at this project: its framework, how blog posts or pages are stored and how they are rendered. Use what is already there. If there is no blog yet, add a simple /blog list page and /blog/[slug] page in the site's existing design.
+IMPORTANT: publish into the blog my website ALREADY has.
+1. First find my existing blog / posts / articles section: its list page, its single-post page, and where the posts are stored (database, CMS or files).
+2. Save every MenCra article in that SAME place, so it appears in the same list, with the same design and the same URL pattern as my other posts.
+3. Do NOT create a second blog or a new section beside it. If you find more than one candidate (for example /blog and /news), ask me which one to use before writing code.
+4. Only if the site has no blog at all, add a /blog list page and /blog/[slug] page in the site's existing design.
 
 Endpoint: POST ${ENDPOINT_PATH}
 
@@ -29,9 +33,9 @@ Requirements:
 - Verify the signature on the RAW body, with a constant-time comparison, before doing anything else.
 - Read the secret from the environment variable MENCRA_WEBHOOK_SECRET. Never write it in the code. Add it to .env.example with an empty value; I will set the real value myself.
 - "ping": reply 200 and change nothing.
-- New article: convert the markdown to safe HTML (no raw HTML or scripts), make a slug from the title, save it under the given "id" (the same id again updates the same article), and add it to the sitemap.
+- New article: convert the markdown to safe HTML (no raw HTML or scripts), make a slug from the title, save it with my existing blog posts under the given "id" (the same id again updates the same article), and add it to the sitemap.
 - "unpublish": remove or hide the article with that id.
-- Keep the change small and tell me which files you changed and what I must set before deploying.`;
+- Keep the change small and tell me which files you changed, which blog page the articles will appear on, and what I must set before deploying.`;
 }
 
 export const NEXT_ROUTE = `// app${ENDPOINT_PATH}/route.ts
@@ -53,7 +57,8 @@ export async function POST(req: Request) {
   if (data.action === "unpublish") {
     // TODO: delete or hide the article with data.id
   } else {
-    // TODO: save data.id, data.title, data.body (markdown) and data.images in your database or CMS
+    // TODO: save data.id, data.title, data.body (markdown) and data.images in the SAME place your existing
+    // blog posts are stored, so the article shows on your current blog page
   }
   return new Response("ok");
 }`;
@@ -68,7 +73,8 @@ app.post("${ENDPOINT_PATH}", express.raw({ type: "application/json" }), (req, re
 
   const data = JSON.parse(req.body);
   if (data.type !== "ping") {
-    // TODO: save the article, or remove it when data.action === "unpublish"
+    // TODO: save the article where your existing blog posts are stored (same blog page),
+    // or remove it when data.action === "unpublish"
   }
   res.sendStatus(200);
 });`;
@@ -80,6 +86,7 @@ if (!hash_equals($expected, $_SERVER['HTTP_X_MENCRA_SIGNATURE'] ?? '')) { http_r
 
 $data = json_decode($raw, true);
 if (($data['type'] ?? '') !== 'ping') {
-    // TODO: save the article, or remove it when $data['action'] === 'unpublish'
+    // TODO: save the article where your existing blog posts are stored (same blog page),
+    // or remove it when $data['action'] === 'unpublish'
 }
 echo 'ok';`;
