@@ -1,4 +1,5 @@
 "use client";
+import { celebrateWebsite } from "@/lib/celebrate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -292,6 +293,7 @@ export default function ConnectSection() {
       setModalCard(null);
       setEditing(false);
       setForm({});
+      if (card.type === "wordpress") celebrateWebsite();
       toast(`${card.name} connected.`);
       await load();
     } catch (e: any) {

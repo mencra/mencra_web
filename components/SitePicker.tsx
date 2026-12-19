@@ -1,4 +1,5 @@
 "use client";
+import { celebrateWebsite } from "@/lib/celebrate";
 import { useEffect, useState } from "react";
 import { ChevronRight, Code2, Globe, Store } from "lucide-react";
 import SiteConnect from "@/components/SiteConnect";
@@ -55,6 +56,7 @@ function MetaTag({ website, onConnected }: { website?: string; onConnected: () =
       .then((x) => x.json()).catch(() => null);
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "Could not check your website. Try again.");
+    celebrateWebsite();
     onConnected();
   };
   return (

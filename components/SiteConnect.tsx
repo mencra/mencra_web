@@ -1,4 +1,5 @@
 "use client";
+import { celebrateWebsite } from "@/lib/celebrate";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, CircleDashed, Copy as CopyIcon, Minus, Plus, Sparkles } from "lucide-react";
 import type { LogEntry } from "@/lib/connection-log";
@@ -83,6 +84,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
     setBusy(false);
     if (!r?.ok) return setError(r?.error ?? "Could not connect. Try again.");
     setOk(true);
+    celebrateWebsite();
     onConnected();
   };
 
