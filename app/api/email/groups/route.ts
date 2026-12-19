@@ -32,9 +32,9 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => ({}));
   return withTenant(async (admin, tenantId) => {
     if (body?.groupId) {
-      if (!isUuid(body.groupId)) return bad("Group nahi mila.");
+      if (!isUuid(body.groupId)) return bad("Group not found.");
       const own = await admin.from("email_groups").select("id").eq("id", body.groupId).eq("tenant_id", tenantId).maybeSingle();
-      if (!own.data) return bad("Group nahi mila.", 404);
+      if (!own.data) return bad("Group not found.", 404);
       const ids = (Array.isArray(body.add) ? body.add : []).filter(isUuid).slice(0, 500);
       // Only this workspace's own leads can be put in a group.
       const mine = await admin.from("leads").select("id").eq("tenant_id", tenantId).in("id", ids);
@@ -47,7 +47,7 @@ export async function POST(request: NextRequest) {
       return good({ added: rows.length });
     }
     const name = oneLine(String(body?.name ?? "")).slice(0, 60);
-    if (!name) return bad("Group ka naam likhein.");
+    if (!name) return bad("Give the group a name.");
     const { data, error } = await admin.from("email_groups").insert({ tenant_id: tenantId, name }).select("id").single();
     if (error) throw new Error(error.message);
     return good({ id: data.id });
@@ -57,7 +57,7 @@ export async function POST(request: NextRequest) {
 export async function DELETE(request: NextRequest) {
   const id = request.nextUrl.searchParams.get("id");
   return withTenant(async (admin, tenantId) => {
-    if (!isUuid(id)) return bad("Group nahi mila.");
+    if (!isUuid(id)) return bad("Group not found.");
     const { error } = await admin.from("email_groups").delete().eq("id", id).eq("tenant_id", tenantId);
     if (error) throw new Error(error.message);
     return good();

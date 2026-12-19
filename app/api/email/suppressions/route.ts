@@ -18,7 +18,7 @@ const bad = (error: string) => NextResponse.json({ ok: false, error }, { status:
 function failed(e: any) {
   const msg = String(e?.message ?? "");
   const missing = /email_suppressions/.test(msg) && /does not exist|schema cache|not find/i.test(msg);
-  return NextResponse.json({ ok: false, error: missing ? "Database migration 046 abhi apply nahi hui." : msg || "Kuch galat ho gaya." }, { status: 500 });
+  return NextResponse.json({ ok: false, error: missing ? "Database migration 046 has not been applied yet." : msg || "Something went wrong." }, { status: 500 });
 }
 
 export async function GET() {
@@ -36,7 +36,7 @@ export async function POST(request: NextRequest) {
   if (!tenantId) return notSignedIn();
   const body = await request.json().catch(() => ({}));
   const email = normalizeEmail(body?.email);
-  if (!email) return bad("Sahi email address likhein.");
+  if (!email) return bad("Enter a valid email address.");
   const reason = REASONS.includes(body?.reason) ? (body.reason as SuppressionReason) : "manual";
   try {
     await suppress(createAdminClient(), tenantId, email, reason);
@@ -50,10 +50,10 @@ export async function DELETE(request: NextRequest) {
   const tenantId = await tenant();
   if (!tenantId) return notSignedIn();
   const email = normalizeEmail(request.nextUrl.searchParams.get("email"));
-  if (!email) return bad("Sahi email address likhein.");
+  if (!email) return bad("Enter a valid email address.");
   try {
     const removed = await unsuppress(createAdminClient(), tenantId, email);
-    return removed ? NextResponse.json({ ok: true }) : bad("Isko hata nahi sakte: is insaan ne khud band karne ko kaha tha.");
+    return removed ? NextResponse.json({ ok: true }) : bad("This can't be removed: the person asked to stop themselves.");
   } catch (e) {
     return failed(e);
   }

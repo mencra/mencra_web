@@ -49,7 +49,7 @@ export { NETWORKS, LIMIT, LABEL, readNetworks };
 /** §7.7's promise, kept as one constant rather than a string written fresh at the return site
  *  — so the test that asserts nothing here auto-posts is asserting the exact words shipped. */
 export const NO_AUTOPOST_NOTE =
-  "Ye posts kahin auto-post nahi honge — Meta App Review abhi pending hai. Approve karke text copy kar lo aur khud paste kar do.";
+  "These posts are not posted automatically because Meta app review is pending. Approve, copy the text and paste it yourself.";
 
 export class SocialAgent extends Agent {
   type = "social";
@@ -63,7 +63,7 @@ export class SocialAgent extends Agent {
 
     const article = await loadArticle(tenantId, d);
     if (!article) {
-      const question = "Social posts ke liye article hi nahi mila — pehle ek article likh lo, phir uske liye social post banaunga.";
+      const question = "No article was found for social posts. Write an article first and I'll make posts for it.";
       ctx.log(question, "warn");
       return { drafted: false, question, posts: [] };
     }

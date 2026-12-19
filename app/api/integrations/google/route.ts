@@ -44,7 +44,7 @@ export async function GET() {
   } catch (e: any) {
     // The refresh token is dead (revoked, or the Google account password changed).
     // Say exactly that — "reconnect" is the only fix and the user can't guess it.
-    return NextResponse.json({ ...base, tokenError: e?.message ?? "Google refresh failed — reconnect karo." });
+    return NextResponse.json({ ...base, tokenError: e?.message ?? "Google refresh failed. Please reconnect." });
   }
 
   const has = (s: string) => (creds.scopes ?? []).includes(s);
@@ -56,7 +56,7 @@ export async function GET() {
     has(SCOPE_GBP)
       ? listGbpLocations(token).catch((e) => ({
           error: isPermissionError(e.message)
-            ? "Google ne is project ko Business Profile API access nahi diya hai — Google se access request approve karana padta hai."
+            ? "Google has not given this project Business Profile API access. The access request has to be approved by Google."
             : e.message,
         }))
       : Promise.resolve([]),
@@ -83,7 +83,7 @@ export async function PATCH(request: NextRequest) {
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
 
   const creds = await loadGoogle(supabase, tenantId);
-  if (!creds) return NextResponse.json({ ok: false, error: "Google connected nahi hai." }, { status: 400 });
+  if (!creds) return NextResponse.json({ ok: false, error: "Google is not connected." }, { status: 400 });
 
   const body = await request.json().catch(() => ({}));
   const next = {

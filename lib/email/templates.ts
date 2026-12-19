@@ -46,14 +46,14 @@ export function templateProblem(t: { name?: unknown; subject?: unknown; body?: u
   const name = String(t.name ?? "").trim();
   const subject = String(t.subject ?? "").trim();
   const body = String(t.body ?? "").trim();
-  if (!name || name.length > 60) return "Template ka naam likhein (60 characters tak).";
-  if (!subject || subject.length > 150) return `"${name}": subject likhein (150 characters tak).`;
-  if (body.length < 20 || body.length > 3000) return `"${name}": email 20 se 3000 characters ke beech honi chahiye.`;
+  if (!name || name.length > 60) return "Give the template a name (up to 60 characters).";
+  if (!subject || subject.length > 150) return `"${name}": add a subject (up to 150 characters).`;
+  if (body.length < 20 || body.length > 3000) return `"${name}": the email must be 20 to 3000 characters.`;
   for (const text of [subject, body]) {
     for (const m of Array.from(text.matchAll(TOKEN))) {
-      if (!(VARIABLES as readonly string[]).includes(m[1])) return `"${name}": {{${m[1]}}} koi variable nahi hai. Ye use karein: ${VARIABLES.map((v) => `{{${v}}}`).join(" ")}`;
+      if (!(VARIABLES as readonly string[]).includes(m[1])) return `"${name}": {{${m[1]}}} is not a variable. Use: ${VARIABLES.map((v) => `{{${v}}}`).join(" ")}`;
     }
-    if (/\{\{|\}\}/.test(text.replace(TOKEN, ""))) return `"${name}": {{ }} adhoora hai.`;
+    if (/\{\{|\}\}/.test(text.replace(TOKEN, ""))) return `"${name}": an unfinished {{ }}.`;
   }
   return null;
 }

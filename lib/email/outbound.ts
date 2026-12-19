@@ -97,7 +97,7 @@ export async function composeFirst(
     sender_name: box.senderName || box.companyName || "",
     my_company: box.companyName ?? "",
   });
-  if (r.ok === false) return { ok: false, reason: r.missing === "offer" ? "“What you offer” khali hai." : r.missing === "my_company" ? "Company name khali hai." : "Lead ka company naam nahi hai." };
+  if (r.ok === false) return { ok: false, reason: r.missing === "offer" ? "“What you offer” is empty." : r.missing === "my_company" ? "Company name is empty." : "This lead has no company name." };
   return { ok: true, templateId: template.id, subject: r.subject, text: r.text };
 }
 
@@ -132,8 +132,8 @@ export async function sendFirstEmail(
     .select("id")
     .single();
   if (claim.error || !claim.data) {
-    if (claim.error?.code === "23505") return { kind: "skipped", reason: "Is lead ko email pehle hi ja chuki hai." };
-    return { kind: "stopped", reason: claim.error?.message ?? "Send record nahi bana.", mailFault: false };
+    if (claim.error?.code === "23505") return { kind: "skipped", reason: "This lead has already been emailed." };
+    return { kind: "stopped", reason: claim.error?.message ?? "The send record could not be saved.", mailFault: false };
   }
   const row = (patch: Record<string, unknown>) => admin.from("email_messages").update(patch).eq("id", (claim.data as { id: string }).id);
   const release = () => admin.from("email_messages").delete().eq("id", (claim.data as { id: string }).id);
@@ -195,17 +195,17 @@ export async function sendNext(
 
   const settings = await loadSettings(admin, tenantId);
   if (!deps.manual) {
-    if (!settings.auto_send) return idle("Auto-send band hai.");
-    if (!insideSendingHours(settings, now)) return idle("Bhejne ke ghante nahi hain.");
-    if (settings.last_error_at && now - Date.parse(settings.last_error_at) < ERROR_BACKOFF_MS) return idle("Pichli ghalti ke baad ruka hua hai.");
+    if (!settings.auto_send) return idle("Automatic sending is off.");
+    if (!insideSendingHours(settings, now)) return idle("Outside sending hours.");
+    if (settings.last_error_at && now - Date.parse(settings.last_error_at) < ERROR_BACKOFF_MS) return idle("Paused after the last error.");
   }
   const box = await loadMailbox(admin, tenantId);
-  if (!box) return idle("Email connected nahi hai.");
+  if (!box) return idle("Email is not connected.");
   const templates = activeTemplates(settings);
-  if (!templates.length) return idle("Koi template chalu nahi hai.");
+  if (!templates.length) return idle("No template is switched on.");
 
   const state = await sendingState(admin, tenantId, settings, now);
-  if (state.sentToday >= state.cap) return idle(`Aaj ki limit poori (${state.cap}).`);
+  if (state.sentToday >= state.cap) return idle(`Today's limit is used up (${state.cap}).`);
   if (!deps.manual && state.lastSentMs && now - state.lastSentMs < minGapMinutes(settings, state.cap) * 60_000) return idle("Do email ke beech waqfa.");
 
   const remember = async (outcome: Outcome) => {
@@ -233,5 +233,5 @@ export async function sendNext(
     if (outcome.kind === "skipped") { skipped = outcome.reason; continue; }
     return remember(outcome);
   }
-  return idle(skipped || "Email ke liye koi approved lead baaki nahi.");
+  return idle(skipped || "No approved lead is waiting for an email.");
 }

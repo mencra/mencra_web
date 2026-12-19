@@ -53,8 +53,8 @@ test("sends the message base64url encoded", async () => {
 });
 
 test("Google's errors become something the owner can act on", async () => {
-  assert.match(explainGmailError(403, "Gmail API has not been used in project 1 before or it is disabled."), /enable/);
-  assert.match(explainGmailError(400, "invalid_grant"), /dobara connect/);
+  assert.match(explainGmailError(403, "Gmail API has not been used in project 1 before or it is disabled."), /Enable/);
+  assert.match(explainGmailError(400, "invalid_grant"), /again/);
   assert.match(explainGmailError(403, "Request had insufficient authentication scopes."), /tick/);
   const fake = (async () => new Response(JSON.stringify({ error: { message: "User-rate limit exceeded" } }), { status: 429 })) as unknown as typeof fetch;
   await assert.rejects(gmailSend("tok", base, fake), /limit/);

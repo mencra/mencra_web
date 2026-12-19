@@ -217,5 +217,5 @@ test("keywords are read from a list, from Mr. Keyword's output, or from the blue
 
 test("no draft at all is an error with a sentence, never a score on nothing", async () => {
   const { ctx } = fakeCtx();
-  await assert.rejects(() => new SeoAgent().run(job({}), ctx as any), /article hi nahi mila/);
+  await assert.rejects(() => new SeoAgent().run(job({}), ctx as any), /No article was found/);
 });

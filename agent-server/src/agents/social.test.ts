@@ -79,7 +79,7 @@ test("no article means a question, not a crash — and no network call is attemp
 test("the note is explicit that nothing is auto-posted", () => {
   // Static, not model-derived — the promise §7.7 makes must hold whatever the model answers
   // with, so it cannot be a sentence the model has any part in writing.
-  assert.match(NO_AUTOPOST_NOTE, /auto-post nahi/);
+  assert.match(NO_AUTOPOST_NOTE, /not posted automatically/);
 });
 
 /* ---------------------------------------------------------------- readNetworks ------------ */

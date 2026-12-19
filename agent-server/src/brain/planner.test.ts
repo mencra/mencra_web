@@ -6,7 +6,7 @@
  *    • TODAY — the manifests we actually ship (`MANIFESTS` + `STUB_AGENTS` + `NOT_YET_ROUTED`).
  *      Mr. SEO is a stub and Mr. Publish has no adapter, so several rows can only be
  *      satisfied as an honest refusal. Those refusals ARE the test:
- *      the planner must say "Mr. SEO abhi available nahi hai", not invent a step.
+ *      the planner must say "Mr. SEO is not available right now", not invent a step.
  *
  *    • PLAN_WORLD — the same manifests with Mr. SEO and Mr. Publish live and publish also
  *      needing images, i.e. exactly the registry drawn in §5.5's mermaid
@@ -203,7 +203,7 @@ test("row 4 · with Mr. SEO down, publishing is refused in one sentence before a
   assert.deepEqual(res.failure, { kind: "agent_unhealthy", agent_id: "seo", required: true });
   assert.equal(
     res.message,
-    "Mr. SEO abhi available nahi hai, aur publish ke liye SEO check zaroori hai — isliye ye order abhi nahi chal sakta.",
+    "Mr. SEO is not available right now, and publish needs SEO check, so this order can't run yet.",
   );
 });
 
@@ -279,7 +279,7 @@ test("with_story · an article order asks once, in words, before anything is pla
   const res = failed(plan({ ...intent("write_article", {}), params: { topic: "solar" } }, TODAY));
   assert.deepEqual(res.failure, { kind: "missing_slots", slots: ["with_story"] });
   // The user sees a question, never a field name.
-  assert.match(res.message, /Web Story bhi bana doon/);
+  assert.match(res.message, /Should I make a Web Story/);
   assert.doesNotMatch(res.message, /with_story/);
 });
 
@@ -334,8 +334,8 @@ test("'sirf keywords do' with no topic also gets MenCra's pick, same as an artic
 test("a required slot the model could not fill (not 'topic') → missing_slots, one readable sentence", () => {
   const res = failed(plan(intent("find_leads", {}), TODAY));
   assert.deepEqual(res.failure, { kind: "missing_slots", slots: ["query"] });
-  assert.match(res.message, /Ek cheez batani baaki hai: query/);
-  assert.match(res.message, /guess nahi karunga/);
+  assert.match(res.message, /One thing is still needed: query/);
+  assert.match(res.message, /won't guess/);
 });
 
 test("optional slots are not asked for", () => {
@@ -357,7 +357,7 @@ test("a target whose own agent is a stub → agent_unhealthy, named", () => {
   const stubbed = buildRegistry(MANIFESTS, { stubs: new Set(["social"]), notRouted: new Set() });
   const res = failed(plan(intent("draft_social", { article: {} }), stubbed));
   assert.deepEqual(res.failure, { kind: "agent_unhealthy", agent_id: "social", required: true });
-  assert.match(res.message, /^Miss Social abhi available nahi hai/);
+  assert.match(res.message, /^Miss Social is not available right now/);
 });
 
 // make_images was the real-world example of an optional provider here until 2026-09-13, when
@@ -459,7 +459,7 @@ test("a need nobody provides → no_provider, naming the need and the step that 
   const res = failed(plan(intent("do_orphan", {}), reg));
 
   assert.deepEqual(res.failure, { kind: "no_provider", need: "moon_dust", forStep: "do_orphan" });
-  assert.match(res.message, /moon_dust kaun banata hai/);
+  assert.match(res.message, /to make moon_dust/);
 });
 
 test("a cycle in the manifests is a value, not a hang", () => {
@@ -488,7 +488,7 @@ test("a cycle in the manifests is a value, not a hang", () => {
 
   assert.equal(res.failure.kind, "cycle");
   assert.ok(res.failure.kind === "cycle" && res.failure.involved.includes("act_aa"));
-  assert.match(res.message, /gol chakkar/);
+  assert.match(res.message, /waiting on each other/);
 });
 
 // ══ input threading ══════════════════════════════════════════════════════════════════════

@@ -448,3 +448,14 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .person .more i{font-style:normal}
 .v3 .person .more:hover,.v3 .person .more:focus-visible{background:var(--c);color:#fff}
 .v3 #product .screens picture.far{display:none}
+
+/* phones: the eight agent cards sit side by side and are swiped, so the page is not eight screens of cards */
+.v3 .swipehint{display:none}
+@media (max-width:700px){
+.v3 .pad{padding-block:44px}
+.v3 .swipehint{display:block;text-align:center;font-size:13px;color:var(--muted);margin:-16px 0 14px}
+.v3 .rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;margin-inline:-12px;padding:0 12px 12px;scroll-padding-inline:12px;-webkit-overflow-scrolling:touch}
+.v3 .rail .feature{flex:0 0 88%;scroll-snap-align:start;margin-bottom:0;min-height:0;grid-template-rows:auto 1fr;align-content:start}
+.v3 .rail .feature .txt{padding:24px 18px;gap:16px}
+.v3 .rail .picture.framed{min-height:220px;margin:0 12px 12px}
+}

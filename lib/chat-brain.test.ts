@@ -526,7 +526,7 @@ test('"nahi, rehne do" cancels the pending order and nothing else', async () => 
 
   assert.equal(s.rec.legacy.length, 0, "the publish never ran");
   assert.equal(s.rec.cancelled.length, 0, "and no booking was touched — this is the regression");
-  assert.match(order(t).text, /nahi kiya/i);
+  assert.match(order(t).text, /didn't do it/i);
   assert.equal(order(t).event?.kind, "info");
 });
 

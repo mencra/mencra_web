@@ -368,7 +368,7 @@ export async function onStepDone(taskId: string, tenantId: string, stepId: strin
           ? (output as any).reason
           : typeof (output as any).summary === "string"
             ? (output as any).summary
-            : "Kaam nahi hua — koi wajah nahi di gayi.";
+            : "The work failed and no reason was given.";
       await db.from("task_steps").update({ output: output ?? null }).eq("id", stepId);
       await failStep(step, tenantId, reason, { retryable: false });
       return;
@@ -457,7 +457,7 @@ async function maybeFinish(taskId: string, tenantId: string, steps: any[]): Prom
 
   if (pending.length) {
     const blocked = pending.map((s) => `${s.agent_id}.${s.action}`).join(", ");
-    const message = `Ye order aage nahi badh sakta — ${blocked} ko jo chahiye wo kabhi ready nahi hoga.`;
+    const message = `This order can't continue: what ${blocked} needs will never be ready.`;
     await db.from("tasks").update({ status: "needs_attention", error: message }).eq("id", taskId);
     emit({ type: "task_failed", task_id: taskId, tenant_id: tenantId, at: iso(now()), message });
     return;

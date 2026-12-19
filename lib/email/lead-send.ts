@@ -65,7 +65,7 @@ async function planRoom(admin: SupabaseClient, tenantId: string, leadId: string)
     const fresh = ids.filter((id) => !known.has(id));
     // This email's own record is already written, so today's list includes the lead if it is new.
     if (!fresh.includes(leadId) || fresh.length <= allowed) return null;
-    return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Aaj ke ${allowed} naye email leads poore ho gaye (plan limit). Kal phir jayenge.`;
+    return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Today's ${allowed} new email leads are used up (plan limit). Sending continues tomorrow.`;
   } catch {
     return null;
   }
@@ -88,28 +88,28 @@ export async function sendToLead(
 ): Promise<LeadSendResult> {
   const no = (code: BlockCode, reason: string, retry = false): LeadSendResult => ({ ok: false, code, reason, retry });
 
-  if (!box.companyName || !box.postalAddress) return no("footer_incomplete", "Company name aur business address bharein (Connect → Email).");
-  if (!opts.baseUrl) return no("no_public_url", "Unsubscribe link ke liye public https address nahi mila (APP_PUBLIC_URL).");
+  if (!box.companyName || !box.postalAddress) return no("footer_incomplete", "Add your company name and business address (Connect → Email).");
+  if (!opts.baseUrl) return no("no_public_url", "No public https address for the unsubscribe link (APP_PUBLIC_URL).");
 
   const lead = await admin.from("leads").select("id, email, opt_out, stage").eq("id", mail.leadId).eq("tenant_id", tenantId).maybeSingle();
-  if (lead.error) return no("check_failed", "Lead check nahi ho payi.", true);
-  if (!lead.data) return no("no_lead", "Lead nahi mili.");
+  if (lead.error) return no("check_failed", "Could not check the lead.", true);
+  if (!lead.data) return no("no_lead", "Lead not found.");
   const row = lead.data as { email: string | null; opt_out: boolean | null; stage: string | null };
   const to = normalizeEmail(row.email);
-  if (!to) return no("no_address", "Lead ka email address sahi nahi hai.");
-  if (ROLE.test(to)) return no("role_address", "Ye kisi insaan ka address nahi hai (no-reply / postmaster).");
-  if (row.opt_out || row.stage === "opted_out") return no("opted_out", "Is lead ne message band karne ko kaha hai.");
+  if (!to) return no("no_address", "This lead's email address is not valid.");
+  if (ROLE.test(to)) return no("role_address", "This is not a person's address (no-reply / postmaster).");
+  if (row.opt_out || row.stage === "opted_out") return no("opted_out", "This lead asked not to be messaged.");
 
   const domain = await mailDomain(to, opts.resolveMx);
-  if (domain === "dead") return no("dead_domain", "Is email ka domain mail leta hi nahi (bounce hoga).");
-  if (domain === "unknown") return no("check_failed", "Email domain abhi check nahi ho paya.", true);
+  if (domain === "dead") return no("dead_domain", "This email's domain does not accept mail (it would bounce).");
+  if (domain === "unknown") return no("check_failed", "Could not check the email domain right now.", true);
 
   // Last thing before sending: someone may have unsubscribed a second ago.
   try {
-    if (await isSuppressed(admin, tenantId, to)) return no("suppressed", "Ye address 'do not email' list mein hai.");
+    if (await isSuppressed(admin, tenantId, to)) return no("suppressed", "This address is on the do-not-email list.");
   } catch (e: any) {
     console.error("[email] suppression check failed (is migration 046 applied?):", e?.message);
-    return no("check_failed", "'Do not email' list check nahi ho payi, isliye email nahi bheji.", true);
+    return no("check_failed", "The do-not-email list could not be checked, so nothing was sent.", true);
   }
 
   const room = await planRoom(admin, tenantId, mail.leadId);

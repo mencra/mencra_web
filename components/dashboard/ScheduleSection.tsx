@@ -682,7 +682,7 @@ function Tasks({ orders, now, tz, tf, setTf, q, setQ, onCancel, cancelling }: an
           );
         }) : <Empty icon="robot" title="No tasks found" desc="Try another filter, or ask MenCra in Chat." />}
       </div>
-      <div className="tip"><Ic n="robot" z={22} /><div><b>Need something done later?</b><small>Tell MenCra in Chat, e.g. “30 min baad ye article publish kar do” or “kal 9 baje isko publish karna”.</small></div></div>
+      <div className="tip"><Ic n="robot" z={22} /><div><b>Need something done later?</b><small>Tell MenCra in Chat, e.g. “publish this article in 30 minutes” or “publish it tomorrow at 9 am”.</small></div></div>
     </>
   );
 }

@@ -102,6 +102,7 @@ import {
   BellRing,
   Mail,
   FileBarChart,
+  Sparkles,
 } from "lucide-react";
 
 /* ========================================================================== */
@@ -418,6 +419,18 @@ const plural = (kind: string, n: number) => (n === 1 ? kind : kind.endsWith("s")
  *  from `echo`'s own quoted phrase, never re-invented) folded in where it matters. An action id
  *  not yet in the map (a new agent registers, this file hasn't been updated) never breaks: it
  *  falls back to the echo's own first segment, capitalised — still real, just not tailored. */
+/** What the chat can really do, as short starters. Picking one fills the box; nothing is sent until the user presses Send. */
+const CHAT_COMMANDS: [string, string][] = [
+  ["Find leads", "Find new leads for my business"],
+  ["Write article", "Write an article about "],
+  ["Keywords", "Find keywords for "],
+  ["Site audit", "Audit my website"],
+  ["Make image", "Make an image of "],
+  ["Schedule", "Write and publish an article every day at 9 am"],
+  ["My leads", "How many leads do I have and who replied?"],
+  ["Connections", "What is connected to my account?"],
+];
+
 const TASK_TITLES: Record<string, (subject: string | null) => string> = {
   crawl_site: () => "Crawling Your Site",
   build_site_profile: () => "Site Analysis",
@@ -3447,6 +3460,15 @@ export default function MrLxwaDashboard({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const [cmdOpen, setCmdOpen] = useState(false);
+  // Typing "/" opens the same list as the button, the way chat apps usually do it.
+  const showCmds = cmdOpen || msg === "/";
+  const pickCmd = (text: string) => {
+    setMsg(text);
+    setCmdOpen(false);
+    msgInputRef.current?.focus();
+  };
+
   const send = () => {
     const t = msg.trim();
     if (!t || chatBusy) return;
@@ -4980,6 +5002,25 @@ export default function MrLxwaDashboard({
           icon buttons either side so the row reads as one deliberate unit instead
           of mismatched pieces */}
       <div className="px-3 pb-3 pt-1">
+        {showCmds && (
+          <div role="menu" aria-label="What you can do from chat" className="lx-scroll mb-2 max-h-[260px] overflow-y-auto rounded-xl p-1"
+            style={{ border: "1px solid var(--lx-border)", background: "var(--lx-card, var(--lx-bg))" }}>
+            <p className="lx-10 px-2 py-1 font-semibold opacity-60">What you can do from chat</p>
+            {CHAT_COMMANDS.map(([label, text]) => (
+              <button key={label} type="button" role="menuitem" onClick={() => pickCmd(text)}
+                className="flex w-full items-baseline justify-between gap-2 rounded-lg px-2 py-1.5 text-left hover:bg-white/10"
+                style={{ border: "none", background: "transparent", color: "var(--lx-text)", cursor: "pointer" }}>
+                <span className="lx-11 shrink-0 font-semibold">{label}</span>
+                <span className="lx-10 truncate opacity-60">{text}</span>
+              </button>
+            ))}
+          </div>
+        )}
+        <button type="button" onClick={() => setCmdOpen((o) => !o)} aria-expanded={showCmds}
+          className="lx-10 mb-1.5 inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-semibold"
+          style={{ border: "1px solid var(--lx-border)", background: "transparent", color: "var(--lx-text)", cursor: "pointer" }}>
+          <Sparkles size={11} /> What can I do here?
+        </button>
         <div className="lx-chat-in flex items-end gap-1 px-2 py-1">
           <button className="lx-icobtn shrink-0" style={{ border: "none", background: "transparent" }} aria-label="Voice input">
             <Mic size={15} />
@@ -4994,7 +5035,7 @@ export default function MrLxwaDashboard({
                 send();
               }
             }}
-            placeholder={chatBusy ? "Replying…" : "Message…"}
+            placeholder={chatBusy ? "Replying…" : "Message, or type / for ideas"}
             disabled={chatBusy}
             rows={1}
             className="lx-11 lx-scroll w-full resize-none bg-transparent py-1.5 disabled:opacity-60"

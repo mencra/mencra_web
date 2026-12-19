@@ -209,9 +209,9 @@ function blueprintFromKeywords(keywords: unknown): string | null {
 /** Why a step cannot run at all, in a sentence a person can read. Checked before anything is
  *  queued, so "Mr. SEO abhi available nahi hai" arrives instead of a job that dies quietly. */
 export function unavailableReason(agentId: string): string | null {
-  if (STUB_AGENTS.has(agentId)) return `${agentId} abhi asli kaam nahi karta — ye Phase 2/3 me aayega.`;
-  if (NOT_YET_ROUTED.has(agentId)) return `${agentId} ke liye abhi koi worker nahi hai — ye agle phase me judega.`;
-  if (!AGENT_TYPES.includes(agentId as AgentType)) return `${agentId} naam ka koi agent chal hi nahi raha.`;
+  if (STUB_AGENTS.has(agentId)) return `${agentId} does not do real work yet.`;
+  if (NOT_YET_ROUTED.has(agentId)) return `${agentId} is not available yet.`;
+  if (!AGENT_TYPES.includes(agentId as AgentType)) return `There is no running agent called ${agentId}.`;
   return null;
 }
 

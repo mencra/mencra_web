@@ -49,7 +49,7 @@ export async function POST(request: NextRequest) {
   }
 
   const creds = await loadGoogle(supabase, tenantId);
-  if (!creds) return NextResponse.json({ ok: false, error: "Google connected nahi hai." }, { status: 400 });
+  if (!creds) return NextResponse.json({ ok: false, error: "Google is not connected." }, { status: 400 });
 
   if (body?.force !== true) {
     const { data: recent } = await supabase
@@ -60,7 +60,7 @@ export async function POST(request: NextRequest) {
       .limit(1)
       .maybeSingle();
     if (recent?.captured_at && Date.now() - Date.parse(recent.captured_at) < MIN_INTERVAL_MS) {
-      return NextResponse.json({ ok: true, skipped: true, reason: "6 ghante se kam purana data hai.", lastSync: recent.captured_at });
+      return NextResponse.json({ ok: true, skipped: true, reason: "The data is less than 6 hours old.", lastSync: recent.captured_at });
     }
   }
 
@@ -143,7 +143,7 @@ export async function POST(request: NextRequest) {
       counts.locations = chosen.length;
     } catch (e: any) {
       errors.gbp = isPermissionError(e?.message ?? "")
-        ? "Business Profile API abhi is Google Cloud project ke liye approve nahi hui."
+        ? "The Business Profile API is not approved for this Google Cloud project yet."
         : e?.message ?? "Business Profile read failed.";
     }
   }
@@ -155,7 +155,7 @@ export async function POST(request: NextRequest) {
     errors: Object.keys(errors).length ? errors : undefined,
     period: { start, end },
     lastSync: capturedAt,
-    note: nothing ? "Google se koi row nahi aayi — property/site select kiya hai ya nahi, wo check karo." : undefined,
+    note: nothing ? "Google returned no rows. Check that a property or site is selected." : undefined,
   });
 }
 

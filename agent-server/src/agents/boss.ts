@@ -173,7 +173,7 @@ async function planTopics(
     return {
       ok: false,
       dropped: checked.dropped,
-      reason: `Jitne topic plan hue the (${checked.dropped.length}), wo sab aapke paas pehle se hain — isliye kuch naya shuru nahi kiya. Neeche har ek ka page diya hai; unhe update karwao, ya mujhe koi naya subject batao.`,
+      reason: `You already have all ${checked.dropped.length} planned topics, so nothing new was started. Each page is listed below; update them or give me a new subject.`,
     };
   }
 
@@ -315,7 +315,7 @@ export async function dropDuplicateTopics(
         topic: t.topic,
         status: "exists",
         url: null,
-        reason: `"${t.topic}" isi plan me pehle se hai — ek hi cheez do baar shuru karne ka koi matlab nahi.`,
+        reason: `"${t.topic}" is already in this plan, so it is not started twice.`,
       });
       continue;
     }

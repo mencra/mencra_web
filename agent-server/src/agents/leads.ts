@@ -164,7 +164,7 @@ export class LeadsAgent extends Agent {
         capped: true,
         daily_cap: dc.cap,
         sent: false as const,
-        note: `Aaj ka leads limit (${dc.cap}) pura ho gaya — kal naye leads aa sakte hain, ya plan upgrade karo. Aaj ${dc.used} leads ban chuke hain.`,
+        note: `Today's lead limit (${dc.cap}) is used up; ${dc.used} leads were made today. More can be found tomorrow, or upgrade your plan.`,
       };
     }
     if (dc.remaining !== null && icp.count > dc.remaining) {

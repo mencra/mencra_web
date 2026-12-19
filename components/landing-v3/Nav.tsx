@@ -5,7 +5,7 @@ import { Logo } from "@/components/landing-v2/Logo";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
 import { SERVICES } from "@/lib/services";
 
-const LINKS: [string, string][] = [["AI team", "/#agents"], ["How it works", "/#leads"], ["Services", "/services"], ["Pricing", "/pricing"], ["Blog", "/blog"], ["About", "/about"], ["FAQ", "/faq"]];
+const LINKS: [string, string][] = [["Services", "/services"], ["Pricing", "/pricing"], ["Blog", "/blog"], ["About", "/about"], ["FAQ", "/faq"]];
 
 export function Nav() {
   const [open, setOpen] = useState(false);

@@ -37,8 +37,8 @@ export async function claimAndSend(admin: SupabaseClient, tenantId: string, box:
     .select("id")
     .single();
   if (claim.error || !claim.data) {
-    if (claim.error?.code === "23505") return { kind: "skipped", reason: "Ye email is lead ko pehle hi ja chuki hai." };
-    return { kind: "stopped", reason: claim.error?.message ?? "Send record nahi bana.", mailFault: false };
+    if (claim.error?.code === "23505") return { kind: "skipped", reason: "This email was already sent to this lead." };
+    return { kind: "stopped", reason: claim.error?.message ?? "The send record could not be saved.", mailFault: false };
   }
   const id = (claim.data as { id: string }).id;
 

@@ -40,7 +40,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
 
   const payload = await request.json().catch(() => ({} as any));
   const instruction = String(payload?.instruction ?? "").trim().slice(0, MAX_INSTRUCTION);
-  if (!instruction) return NextResponse.json({ ok: false, error: "Kya badalna hai, wo likho." }, { status: 400 });
+  if (!instruction) return NextResponse.json({ ok: false, error: "Write what should change." }, { status: 400 });
 
   // The body being edited comes from the client, so an unsaved revision can be refined again
   // without saving first. Falls back to the stored copy when the client doesn't send one.

@@ -759,19 +759,19 @@ export function gscOpportunityFor(
  *  It is shown to a business owner, so it says what to do next rather than what was null. */
 export function profileNote(profile: SiteProfile | null | undefined, thin: boolean, fit: FitOutcome): string {
   if (!profile) {
-    return "Aapki site ka profile abhi nahi bana — ye keywords sirf topic se nikale gaye hain. Site crawl + analysis chalao, phir ye keywords aapki site ke hisaab se aayenge.";
+    return "Your site profile is not built yet, so these keywords come from the topic only. Run a site crawl and analysis to match them to your site.";
   }
   if (thin) {
-    return "Site profile to hai, par usme abhi itna kuch nahi ki keywords ko site se match kiya ja sake. Crawl dobara chalao ya Settings → Site Brain me apna business bhar do.";
+    return "Your site profile does not have enough in it to match keywords to your site. Run the crawl again or describe your business in Site Brain.";
   }
   if (!fit.available) {
-    return `Site profile padha gaya, par fit score nahi nikal saka${fit.error ? ` (${fit.error})` : ""} — keywords poore dikhaye ja rahe hain, ek bhi hataya nahi gaya.`;
+    return `Your site profile was read, but a fit score could not be worked out${fit.error ? ` (${fit.error})` : ""}. All keywords are shown; none were removed.`;
   }
   const dropped = fit.dropped.length;
   return (
-    `Aapki site ka profile padh kar ${fit.scored} keyword check kiye` +
-    (dropped ? `, aur ${dropped} jo aapke business ke baare me nahi the wo hata diye.` : ` — sabhi aapke business se match karte hain.`) +
-    (fit.capped ? ` (Baaki keywords is run me score nahi hue, hataye bhi nahi gaye.)` : "")
+    `Checked ${fit.scored} keywords against your site profile` +
+    (dropped ? `, and ${dropped} that were not about your business were removed.` : `. All of them match your business.`) +
+    (fit.capped ? ` (The rest were not scored in this run and were not removed.)` : "")
   );
 }
 

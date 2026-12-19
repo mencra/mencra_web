@@ -193,9 +193,9 @@ export default function Workspace({ tenantId }: { tenantId: string | null }) {
           example:
         </p>
         <ul className="ws-examples">
-          <li>solar panels pe ek article likho</li>
+          <li>write an article about solar panels</li>
           <li>ISO 27001 ke liye keywords nikalo</li>
-          <li>kal subah 9 baje ek article publish kar do</li>
+          <li>publish an article tomorrow at 9 am</li>
         </ul>
         <p className="mut xs">
           Every step the team takes then appears here, as it happens, and stays as a recording you can replay.

@@ -30,7 +30,7 @@ export async function POST(request: NextRequest) {
     } else {
       template = [...BUILTIN_TEMPLATES, ...settings.custom_templates].find((t) => t.id === body?.templateId);
     }
-    if (!template) return bad("Template nahi mila.");
+    if (!template) return bad("Template not found.");
 
     const next = (await loadAudience(admin, tenantId)).ready[0];
     const lead = next ?? { name: "Sample Trading LLC", company: "Sample Trading LLC", designation: null, observation: null };

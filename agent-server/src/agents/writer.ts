@@ -590,13 +590,13 @@ function normalizeUrl(url: string): string {
 export function duplicateSentence(verdict: DuplicateVerdict): string {
   if (verdict.status === "in_progress") {
     const what = verdict.label ? `"${verdict.label}"` : "ek job";
-    return `Ye topic abhi likha ja raha hai — ${what} already chal raha hai (${verdict.source === "tasks" ? "task" : "job"} ${verdict.task_id}). Maine dobara shuru nahi kiya. Usi ke poora hone ka intezaar karo.`;
+    return `This topic is being written now: ${what} is already running (${verdict.source === "tasks" ? "task" : "job"} ${verdict.task_id}). I did not start it again; wait for that one to finish.`;
   }
   if (verdict.status === "exists") {
     const name = verdict.title ? `"${verdict.title}"` : `"${verdict.slug}"`;
-    const where = verdict.where === "site_pages" ? "aapki website par pehle se maujood hai" : "aapke content me pehle se maujood hai";
+    const where = verdict.where === "site_pages" ? "already exists on your website" : "already exists in your content";
     const link = verdict.url ? ` — ${verdict.url}` : "";
-    return `${name} ${where}${link}. Maine dobara nahi likha, warna aapki hi do pages aapas me compete karte. Do raaste hain: usi page ko update karwao, ya isi topic ka koi naya angle chuno.`;
+    return `${name} ${where}${link}. I did not write it again, or two of your own pages would compete. Either update that page, or pick a new angle on the topic.`;
   }
   return "";
 }

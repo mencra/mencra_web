@@ -217,7 +217,7 @@ export default function ArticleReview({ item, editable, id }: { item: Item; edit
           ) : (
             <>
               <p className="rv-note">
-                Plain English ya Hinglish. Har change sirf yahan dikhega — <b>Save</b> dabane tak kuch likha nahi jaata.
+                Write in your own words. Changes show only here; nothing is saved until you press <b>Save</b>.
               </p>
 
               <div className="rv-chat">

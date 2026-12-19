@@ -51,7 +51,7 @@ test("every built-in template renders without leftovers, with or without the AI 
 
 test("a typo in a custom template is caught before it can be sent", () => {
   assert.match(templateProblem({ name: "x", subject: "Hi {{compny}}", body: "A body that is long enough." })!, /\{\{compny\}\}/);
-  assert.match(templateProblem({ name: "x", subject: "Hi", body: "A body with {{company that never closes" })!, /adhoora/);
+  assert.match(templateProblem({ name: "x", subject: "Hi", body: "A body with {{company that never closes" })!, /unfinished/);
   assert.equal(normalizeSettings({ custom_templates: [{ id: "custom-1", name: "bad", subject: "{{nope}}", body: "long enough body here....." }] }).custom_templates.length, 0);
 });
 

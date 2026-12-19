@@ -334,13 +334,13 @@ test("fit and GSC opportunity stay separable — a keyword can have one and not 
 
 test("the note tells a business owner what happened and what to do about it", async () => {
   const none = profileNote(null, true, { kept: [], dropped: [], scored: 0, capped: false, available: false, error: null });
-  assert.match(none, /Site crawl \+ analysis chalao/);
+  assert.match(none, /Run a site crawl and analysis/);
 
   const thin = profileNote(emptyProfile(), true, { kept: [], dropped: [], scored: 0, capped: false, available: false, error: null });
-  assert.match(thin, /Settings → Site Brain/);
+  assert.match(thin, /in Site Brain/);
 
   const fit = await scoreFitAgainstSite(related("diabetes diet plan", "crypto tax"), healthSite(), { embedFn: fakeEmbed });
   const used = profileNote(healthSite(), false, fit);
-  assert.match(used, /2 keyword check kiye/);
-  assert.match(used, /1 jo aapke business ke baare me nahi the wo hata diye/);
+  assert.match(used, /Checked 2 keywords/);
+  assert.match(used, /1 that were not about your business were removed/);
 });

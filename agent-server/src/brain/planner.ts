@@ -428,10 +428,10 @@ function unknownActionMessage(action: string, registry: Registry): string {
     .filter((id) => id !== action && tokens.some((t) => id.includes(t)))
     .sort()
     .slice(0, 2);
-  const base = `"${action}" jaisa koi kaam abhi team ke paas nahi hai, isliye main ye nahi kar sakta.`;
-  if (near.length === 0) return `${base} Jab ye agent ban jaayega, main khud bataunga.`;
+  const base = `The team has no job called "${action}", so I can't do that.`;
+  if (near.length === 0) return `${base} That is not available yet.`;
   const list = near.map((id) => `${id} (${agentName(registry, registry.actions.get(id)!.agent_id)})`).join(" ya ");
-  return `${base} Shayad aap ${list} chahte the?`;
+  return `${base} Did you mean ${list}?`;
 }
 
 /** A slot the user can be asked about in words rather than by its field name. A field with no
@@ -441,7 +441,7 @@ const SLOT_QUESTION: Record<string, string> = {
   // MASTER_PLAN §19.4.6. Asked once, while the order is being taken, so the answer costs
   // nothing later: a story reuses the article's own pictures and only makes two of its own.
   with_story:
-    "Iska Web Story bhi bana doon? (Google Discover me alag carousel milta hai — article ki apni images reuse hoti hain, sirf 2 nayi banti hain.) Haan ya nahi.",
+    "Should I make a Web Story for this too? (It reuses the article's images and adds only 2 new ones.) Yes or no.",
 };
 
 /** "Say yes and you also get X." A boolean param on the ORDER, mapped to an action that is
@@ -457,22 +457,22 @@ function missingSlotsMessage(slots: string[]): string {
 
   const list = slots.map((s) => SLOT_QUESTION[s] ?? s).join(", ");
   return slots.length === 1
-    ? `Ek cheez batani baaki hai: ${list}. Bina uske main guess nahi karunga — bata dijiye, main turant shuru kar deta hoon.`
-    : `Ye cheezein batani baaki hain: ${list}. Bina inke main guess nahi karunga — bata dijiye, main turant shuru kar deta hoon.`;
+    ? `One thing is still needed: ${list}. I won't guess it; tell me and I'll start right away.`
+    : `These are still needed: ${list}. I won't guess them; tell me and I'll start right away.`;
 }
 
 function noProviderMessage(need: string, forAction: RegisteredAction | null): string {
   const what = noun(need);
   const forWhat = forAction ? noun(forAction.spec.provides) : "ye kaam";
-  return `${what} kaun banata hai, ye kisi agent ne register hi nahi kiya — isliye ${forWhat} ka plan nahi ban sakta. Ye hamari taraf ki kami hai, aapki nahi.`;
+  return `No agent is set up to make ${what}, so ${forWhat} can't be planned. That is a gap on our side, not yours.`;
 }
 
 function unhealthyMessage(registry: Registry, entry: RegisteredAction, forAction: RegisteredAction | null): string {
   const who = agentName(registry, entry.agent_id);
   if (!forAction) {
-    return `${who} abhi available nahi hai, isliye ${noun(entry.spec.provides)} abhi nahi ho sakta. Wo ready hote hi main aapko bata dunga.`;
+    return `${who} is not available right now, so ${noun(entry.spec.provides)} can't be done yet.`;
   }
-  return `${who} abhi available nahi hai, aur ${noun(forAction.spec.provides)} ke liye ${noun(entry.spec.provides)} zaroori hai — isliye ye order abhi nahi chal sakta.`;
+  return `${who} is not available right now, and ${noun(forAction.spec.provides)} needs ${noun(entry.spec.provides)}, so this order can't run yet.`;
 }
 
 function skipMessage(registry: Registry, entry: RegisteredAction): string {
@@ -483,5 +483,5 @@ function skipMessage(registry: Registry, entry: RegisteredAction): string {
 }
 
 function cycleMessage(involved: string[]): string {
-  return `Manifests me ek gol chakkar hai (${involved.join(" → ")}) — ek doosre ka intezaar kar rahe hain. Ye hamari galti hai, aapki nahi; theek hone tak ye plan nahi ban sakta.`;
+  return `Two steps are waiting on each other (${involved.join(" → ")}). This is our fault, not yours; this plan can't be made until it is fixed.`;
 }

@@ -80,7 +80,7 @@ export async function POST(request: NextRequest) {
     const username = String(body?.username ?? "").trim();
     const appPassword = String(body?.appPassword ?? "");
     if (!siteUrl || !username || !appPassword) {
-      return NextResponse.json({ ok: false, error: "Site URL, username aur application password — teeno chahiye." }, { status: 400 });
+      return NextResponse.json({ ok: false, error: "Site URL, username and application password are all required." }, { status: 400 });
     }
 
     // Verify BEFORE saving. A row saved as `connected` is a promise the publisher relies on.
@@ -95,12 +95,12 @@ export async function POST(request: NextRequest) {
         return NextResponse.json({
           ok: false,
           error: res.status === 401
-            ? "WordPress ne login reject kiya — application password (spaces ke saath paste karo) aur username dobara check karo."
-            : `WordPress ne ${res.status} diya. REST API blocked ho sakti hai (security plugin).`,
+            ? "WordPress rejected the login. Check the username and application password (paste it with its spaces)."
+            : `WordPress answered ${res.status}. A security plugin may be blocking the REST API.`,
         });
       }
     } catch (e: any) {
-      return NextResponse.json({ ok: false, error: `Site tak pahunch nahi paye: ${e?.message ?? "network error"}` });
+      return NextResponse.json({ ok: false, error: `Could not reach the site: ${e?.message ?? "network error"}` });
     }
 
     credentials = { siteUrl, username, appPassword: encrypt(appPassword) };
@@ -121,7 +121,7 @@ export async function POST(request: NextRequest) {
       .maybeSingle();
 
     const stored = (existing?.encrypted_credentials as { secret?: string } | null)?.secret;
-    if (!stored) return NextResponse.json({ ok: false, error: "Pehle step 1 mein apna secret banao aur site par lagao." }, { status: 400 });
+    if (!stored) return NextResponse.json({ ok: false, error: "First create your secret in step 1 and add it to your site." }, { status: 400 });
 
     const ping = await pingEndpoint(url, decrypt(stored));
     if (!ping.ok) return NextResponse.json({ ok: false, error: ping.error });
@@ -132,7 +132,7 @@ export async function POST(request: NextRequest) {
     // can actually make today is a relay endpoint of their own (Zapier / Make / n8n / their
     // own route). The URL is verified the same way the site webhook is.
     const relayUrl = normalizeUrl(body?.relayUrl);
-    if (!relayUrl) return NextResponse.json({ ok: false, error: "Apna Zapier/Make/n8n webhook URL do (https://)." }, { status: 400 });
+    if (!relayUrl) return NextResponse.json({ ok: false, error: "Enter your Zapier/Make/n8n webhook URL (https://)." }, { status: 400 });
 
     const secret = generateWebhookSecret();
     const ping = await pingEndpoint(relayUrl, secret);
@@ -218,6 +218,6 @@ async function pingEndpoint(url: string, secret: string): Promise<{ ok: boolean;
     if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.` };
     return { ok: true };
   } catch (e: any) {
-    return { ok: false, error: `Endpoint tak pahunch nahi paye (${e?.message ?? "network error"}). Public URL hona chahiye — localhost nahi chalega.` };
+    return { ok: false, error: `Could not reach the endpoint (${e?.message ?? "network error"}). It must be a public URL; localhost will not work.` };
   }
 }

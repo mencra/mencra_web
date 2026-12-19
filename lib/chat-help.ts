@@ -7,7 +7,7 @@ const HELP = /\b(what (should|do|can) i do|what now|what next|how (do|can) i (st
 export const asksWhatToDo = (q: string) => q.trim().length < 140 && HELP.test(q);
 
 /** Roman Urdu / Hinglish when the question was written that way, otherwise English. */
-const roman = (q: string) => /\b(kiya|kya|kaise|kese|karu|karun|karna|krna|kru|mujhe|mujh|hai|ha|ab|nahi|karo|bhai|yar)\b/i.test(q);
+const roman = (q: string) => /\b(kiya|kya|kaise|kese|karu|karun|karna|krna|kru|mujhe|mujh|hai|nahi|karo|bhai|yar)\b/i.test(q);
 
 export function setupGuide(q: string, website: string | null): string {
   if (roman(q)) {

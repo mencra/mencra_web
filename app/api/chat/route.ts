@@ -672,13 +672,13 @@ async function rejectDraft(supabase: SupabaseClient, tenantId: string): Promise<
 async function unpublishOrder(supabase: SupabaseClient, tenantId: string): Promise<OrderResult> {
   const item = await findLatestPublished(supabase, tenantId);
   if (!item) {
-    return nothingStarted(`Koi article abhi live nahi hai jise hataya ja sake.`);
+    return nothingStarted(`No article is live right now, so there is nothing to remove.`);
   }
   const name = item.title ? `**"${item.title}"**` : "your latest published article";
 
   const result = await unpublishContent(supabase, tenantId, item.id);
   if (result.ok) {
-    return nothingStarted(`Hata diya — ${name} ab live nahi hai. Chaho to dobara publish kar sakte ho.`, {
+    return nothingStarted(`Removed. ${name} is no longer live. You can publish it again if you want.`, {
       kind: "done",
       title: "Unpublished",
       detail: item.title ?? undefined,
@@ -687,8 +687,8 @@ async function unpublishOrder(supabase: SupabaseClient, tenantId: string): Promi
     });
   }
   return nothingStarted(
-    `${name} hata nahi paya: **${result.error}**. Ye abhi bhi live hai.`,
-    { kind: "failed", title: "Hata nahi paya", detail: result.error, agent: "publish", task_id: item.id }
+    `I couldn't remove ${name}: **${result.error}**. It is still live.`,
+    { kind: "failed", title: "Not removed", detail: result.error, agent: "publish", task_id: item.id }
   );
 }
 

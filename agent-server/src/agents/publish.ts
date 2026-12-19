@@ -36,8 +36,8 @@ export class PublishAgent extends Agent {
 
     if (!itemId) {
       throw new Error(
-        "Publish ke liye ye nahi pata chala ki kaunsa article publish karna hai. " +
-          "(Koi content_item_id nahi mila — writer step ka output isme aana chahiye tha.)",
+        "I could not tell which article to publish. " +
+          "(No article was passed from the writing step.)",
       );
     }
 
@@ -51,8 +51,8 @@ export class PublishAgent extends Agent {
       .eq("tenant_id", tenantId)
       .maybeSingle();
 
-    if (error) throw new Error(`Draft nahi padha ja saka: ${error.message}`);
-    if (!item) throw new Error("Wo draft mila hi nahi — shayad delete ho gaya.");
+    if (error) throw new Error(`Could not read the draft: ${error.message}`);
+    if (!item) throw new Error("That draft was not found. It may have been deleted.");
 
     // ── Guard 2: already live ────────────────────────────────────────────────────────────
     const existingUrl = (item.meta as any)?.publishedUrl ?? null;
@@ -66,17 +66,17 @@ export class PublishAgent extends Agent {
     if (gate && gate.passed === false) {
       const why = Array.isArray(gate.reasons) && gate.reasons.length ? gate.reasons.join("; ") : "quality gate failed";
       throw new Error(
-        `Ye draft quality gate pass nahi kar paya, isliye live nahi kiya: ${why}. ` +
-          `Pehle isse theek karwa lo — publish wapas lena mushkil hota hai.`,
+        `This draft did not pass the quality check, so it was not published: ${why}. ` +
+          `Get it fixed first; publishing is hard to take back.`,
       );
     }
     const seo = (job.data as any).seo_passed ?? (job.data as any).seoPassed;
     if (seo && seo.passed === false) {
       const issues = Array.isArray(seo.issues) ? seo.issues.length : 0;
-      throw new Error(`SEO check pass nahi hua (${issues} issue). Live kuch nahi kiya gaya.`);
+      throw new Error(`The SEO check did not pass (${issues} issue). Nothing was published.`);
     }
 
-    if (!item.body?.trim()) throw new Error("Draft khaali hai — publish karne ko kuch nahi.");
+    if (!item.body?.trim()) throw new Error("The draft is empty, so there is nothing to publish.");
 
     // ── Guard 4: real images actually exist ─────────────────────────────────────────────
     // documnet/Article_Writing_Rules.md section 5, forced (owner, 2026-09-13: "images ko bhi
@@ -96,8 +96,8 @@ export class PublishAgent extends Agent {
     const realCount = countRealImages(madeImages);
     if (realCount < floor) {
       throw new Error(
-        `Is article ke paas sirf ${realCount} real image(s) hain, kam se kam ${floor} chahiye ` +
-          `(${wordCount} words, ${sectionCount} section). Pehle Mr. Image se images banwao ya redo karwao, phir publish karo.`,
+        `This article has only ${realCount} real image(s); at least ${floor} are needed ` +
+          `(${wordCount} words, ${sectionCount} sections). Ask Mr. Image to make or redo them, then publish.`,
       );
     }
 
@@ -123,7 +123,7 @@ export class PublishAgent extends Agent {
       // The failure text comes from publish.ts, which knows whether it was credentials, the
       // site being down, or WordPress refusing the post. Passing it through unchanged is the
       // difference between a user fixing it and a user filing a ticket.
-      throw new Error(result.error ?? "Publish fail ho gaya, aur wajah nahi mili.");
+      throw new Error(result.error ?? "Publishing failed and no reason was given.");
     }
 
     // ── Guard 3: verify, do not trust ───────────────────────────────────────────────────
@@ -178,21 +178,21 @@ function resolveItemId(data: AgentJobData): string | null {
  *  returned rather than swallowed — "live, verified" and "live, could not check" are two
  *  different sentences and users deserve the right one. */
 async function verifyLive(url: string | undefined, title: string | null): Promise<{ verified: boolean; note: string | null }> {
-  if (!url) return { verified: false, note: "WordPress ne koi URL wapas nahi diya, isliye check nahi kar paye." };
+  if (!url) return { verified: false, note: "WordPress returned no URL, so the page could not be checked." };
   try {
     const res = await fetch(url, {
       headers: { "User-Agent": "MenCraBot/1.0 (+https://mencra.com; verifying a page we just published)" },
       signal: AbortSignal.timeout(15_000),
       redirect: "follow",
     });
-    if (!res.ok) return { verified: false, note: `Page abhi ${res.status} de raha hai — ho sakta hai cache thoda time le.` };
+    if (!res.ok) return { verified: false, note: `The page answers ${res.status} right now; the cache may need a little time.` };
     const html = await res.text();
     if (title && !html.toLowerCase().includes(title.slice(0, 40).toLowerCase())) {
-      return { verified: false, note: "Page khula par usme article ka title nahi mila — theme ya cache dekh lo." };
+      return { verified: false, note: "The page opened but the article title was not on it. Check the theme or cache." };
     }
     return { verified: true, note: null };
   } catch (e: any) {
-    return { verified: false, note: `Page check nahi ho paya (${e?.message ?? "network error"}) — publish ho chuka hai.` };
+    return { verified: false, note: `The page could not be checked (${e?.message ?? "network error"}). It has been published.` };
   }
 }
 

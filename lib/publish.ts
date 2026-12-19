@@ -63,8 +63,8 @@ export async function unpublishContentItem(
       return {
         ok: false,
         error:
-          "Ye WordPress post ID ke bina publish hua tha (isse pehle ka), isliye chat se seedha hata nahi sakta. " +
-          "WordPress me khud jaake is post ko draft/trash karo.",
+          "This was published without a saved WordPress post ID, so it can't be removed from the chat. " +
+          "Open WordPress and move the post to draft or trash.",
       };
     }
     return unpublishFromWordPress(wp.encrypted_credentials as any, wpPostId);

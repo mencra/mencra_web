@@ -303,5 +303,5 @@ test("a plan whose remaining steps can never run says so instead of hanging in r
   await onStepDone(task_id, TENANT, h.stepFor("keyword")!.id, {});
 
   assert.equal(h.task().status, "needs_attention");
-  assert.match(h.task().error, /aage nahi badh sakta/);
+  assert.match(h.task().error, /can't continue/);
 });

@@ -50,7 +50,7 @@ export async function saveMailbox(supabase: SupabaseClient, tenantId: string, bo
     })
     .select("id")
     .single();
-  if (error || !data) throw new Error(error?.message ?? "Mailbox save nahi hua.");
+  if (error || !data) throw new Error(error?.message ?? "The mailbox was not saved.");
   await supabase.from("integrations").delete().eq("tenant_id", tenantId).eq("type", MAILBOX_TYPE).neq("id", data.id);
 }
 

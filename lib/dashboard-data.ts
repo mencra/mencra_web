@@ -386,7 +386,7 @@ function describeJob(jobAgent: string, status: string, detail: any): { summary: 
     // a draft — without this branch the receipt below would happily report a quality-gated
     // article waiting for approval, which is a lie about work that never happened.
     if (detail.written === false) {
-      return { summary: String(detail.reason ?? "Kuch nahi likha gaya."), items: [] };
+      return { summary: String(detail.reason ?? "Nothing was written."), items: [] };
     }
     const gate = detail.qualityGate ?? {};
     const title = detail.title ?? detail.topic ?? "the draft";

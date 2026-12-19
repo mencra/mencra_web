@@ -6,7 +6,7 @@ import { generateWebhookSecret, signPayload } from "@/lib/webhook";
 export async function POST(request: Request) {
   const { url } = await request.json();
   if (!url || !/^https?:\/\//.test(url)) {
-    return NextResponse.json({ ok: false, error: "Ek valid URL do (https:// se shuru)." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Enter a valid URL (starting with https://)." }, { status: 400 });
   }
 
   const secret = generateWebhookSecret();
@@ -21,10 +21,10 @@ export async function POST(request: Request) {
       cache: "no-store",
     });
     if (!res.ok) {
-      return NextResponse.json({ ok: false, error: `Tumhare endpoint ne ${res.status} return kiya — 200 expected hai.` });
+      return NextResponse.json({ ok: false, error: `Your endpoint returned ${res.status}; 200 was expected.` });
     }
     return NextResponse.json({ ok: true });
   } catch (e: any) {
-    return NextResponse.json({ ok: false, error: `Endpoint tak pahunch nahi paye (${e.message ?? "network error"}). URL check karo, aur ye public/live hona chahiye (localhost nahi chalega).` });
+    return NextResponse.json({ ok: false, error: `Could not reach the endpoint (${e.message ?? "network error"}). Check the URL; it must be public (localhost will not work).` });
   }
 }

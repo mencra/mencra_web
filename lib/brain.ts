@@ -121,7 +121,7 @@ export type BrainResult<T> = {
 
 /** The sentence for "the brain did not answer". Exported so the chat and the tests use the
  *  same words, and so it can be found by grep the day it needs translating. */
-export const BRAIN_UNREACHABLE = "Team abhi reachable nahi hai. Kuch shuru nahi hua, thodi der baad dobara likhein.";
+export const BRAIN_UNREACHABLE = "The team can't be reached right now. Nothing was started; please try again in a few minutes.";
 
 /* ── The HTTP plumbing ───────────────────────────────────────────────────────────────── */
 

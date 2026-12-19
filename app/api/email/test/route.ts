@@ -15,9 +15,9 @@ export async function POST() {
 
   try {
     const box = await loadMailbox(supabase, tenantId);
-    if (!box) return NextResponse.json({ ok: false, error: "Pehle email connect karein." }, { status: 400 });
+    if (!box) return NextResponse.json({ ok: false, error: "Connect your email first." }, { status: 400 });
     if (box.lastTestAt && Date.now() - Date.parse(box.lastTestAt) < WAIT_MS) {
-      return NextResponse.json({ ok: false, error: "Test email abhi bheji hai. 30 second baad dobara try karein." }, { status: 429 });
+      return NextResponse.json({ ok: false, error: "A test email was just sent. Try again in 30 seconds." }, { status: 429 });
     }
 
     await sendFromMailbox(box, {
@@ -39,6 +39,6 @@ export async function POST() {
     return NextResponse.json({ ok: true, to: box.email });
   } catch (e: any) {
     console.error("[email/test] failed:", e?.message);
-    return NextResponse.json({ ok: false, error: e?.message ?? "Test email nahi gayi." }, { status: 502 });
+    return NextResponse.json({ ok: false, error: e?.message ?? "The test email was not sent." }, { status: 502 });
   }
 }

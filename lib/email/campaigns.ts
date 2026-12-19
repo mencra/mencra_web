@@ -109,7 +109,7 @@ export const campaignTemplate = (c: { name: string; subject: string; body: strin
 export function campaignProblem(c: { name?: unknown; subject?: unknown; body?: unknown }): string | null {
   const p = templateProblem(c);
   if (p) return p;
-  return /\{\{\s*observation\s*\}\}/.test(`${c.subject} ${c.body}`) ? "Broadcast mein {{observation}} use nahi ho sakta." : null;
+  return /\{\{\s*observation\s*\}\}/.test(`${c.subject} ${c.body}`) ? "{{observation}} can't be used in a broadcast." : null;
 }
 
 export function renderCampaign(c: { name: string; subject: string; body: string }, lead: Pick<CampaignLead, "name" | "company" | "designation">, settings: EmailSettings, box: Pick<Mailbox, "senderName" | "companyName">) {
@@ -149,9 +149,9 @@ export async function tickCampaign(admin: SupabaseClient, tenantId: string, box:
     if (error) throw new Error(error.message);
     const to = normalizeEmail((lead as any)?.email);
     // They may have written to us since the broadcast was started.
-    if (!lead || !to || (lead as any).replied_at || (lead as any).needs_attention) { await mark("skipped", "Is lead se baat chal rahi hai ya address nahi"); continue; }
+    if (!lead || !to || (lead as any).replied_at || (lead as any).needs_attention) { await mark("skipped", "Already in conversation with this lead, or no address"); continue; }
     const mail = renderCampaign(campaign, lead as any, settings, box);
-    if (mail.ok === false) { await mark("skipped", `${mail.missing} khali hai`); continue; }
+    if (mail.ok === false) { await mark("skipped", `${mail.missing} is empty`); continue; }
     const r = await claimAndSend(admin, tenantId, box, { leadId: lead_id, to, step: campaign.step, subject: mail.subject, text: mail.text, templateId: "campaign" }, deps);
     if (r.kind === "stopped") {
       console.warn(`[email] campaign ${campaign.id} paused for now: ${r.reason}`);

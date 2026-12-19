@@ -106,6 +106,8 @@ export default function Landing() {
         <div className="wrap pad">
           <h2 className="mid center">What each AI agent does for your business</h2>
           <p className="lead" style={{ maxWidth: 620, marginBottom: 32 }}>Lead generation, WhatsApp and email outreach, keyword research, article writing, SEO checks and website audits, each handled by its own agent.</p>
+          <p className="swipehint">Swipe to see each agent →</p>
+          <div className="rail">
           {FEATURES.map((f) => (
             <section key={f.id} id={f.id} className="feature" style={{ "--bg": f.colors[0], "--fg": f.colors[1], "--accent": f.colors[2] } as CSSProperties}>
               <div className="txt">
@@ -121,6 +123,7 @@ export default function Landing() {
               <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} sizes="(max-width: 900px) 90vw, 500px" className="shot" /></div>
             </section>
           ))}
+          </div>
         </div>
 
         <section className="wrap" id="audit">

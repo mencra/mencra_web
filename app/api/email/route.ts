@@ -14,7 +14,7 @@ async function signedIn() {
 }
 
 const notSignedIn = () => NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
-const failed = (e: any) => NextResponse.json({ ok: false, error: e?.message ?? "Kuch galat ho gaya." }, { status: 500 });
+const failed = (e: any) => NextResponse.json({ ok: false, error: e?.message ?? "Something went wrong." }, { status: 500 });
 
 export async function GET() {
   const { supabase, tenantId } = await signedIn();
@@ -41,7 +41,7 @@ export async function PATCH(request: NextRequest) {
   if (!tenantId) return notSignedIn();
   try {
     const box = await loadMailbox(supabase, tenantId);
-    if (!box) return NextResponse.json({ ok: false, error: "Email connected nahi hai." }, { status: 400 });
+    if (!box) return NextResponse.json({ ok: false, error: "Email is not connected." }, { status: 400 });
     const body = await request.json().catch(() => ({}));
     // Only the fields that were sent change; "" clears one.
     const field = (v: unknown, current: string | null | undefined, max: number) =>

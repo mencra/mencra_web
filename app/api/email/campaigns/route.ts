@@ -43,11 +43,11 @@ export async function POST(request: NextRequest) {
         const lead = people[0] ?? { name: "Sample Trading LLC", company: "Sample Trading LLC", designation: null };
         const who = { senderName: box?.senderName ?? null, companyName: box?.companyName ?? "Your Company", postalAddress: box?.postalAddress ?? "Your business address" };
         const mail = renderCampaign(draft, lead, settings, who);
-        if (mail.ok === false) return bad(mail.missing === "offer" ? "Pehle “What you offer” likhein." : `${mail.missing} khali hai.`);
+        if (mail.ok === false) return bad(mail.missing === "offer" ? "Fill in “What you offer” first." : `${mail.missing} is empty.`);
         const cap = todaysCap(settings, Date.now() - 30 * 86_400_000, Date.now());
         return good({ count: people.length, days: Math.ceil(people.length / Math.max(1, cap)), subject: mail.subject, text: `${mail.text}\n\n${footerFor(who, "[unsubscribe link]")}` });
       }
-      if (body.consent !== true) return bad("Pehle tick karein ki in logon ko email karne ki wajah aapke paas hai.");
+      if (body.consent !== true) return bad("First tick that you have a reason to email these people.");
       const last = await admin.from("email_campaigns").select("step").eq("tenant_id", tenantId).order("step", { ascending: false }).limit(1);
       if (last.error) throw new Error(last.error.message);
       const step = Math.max(999, last.data?.[0]?.step ?? 999) + 1;
@@ -60,24 +60,24 @@ export async function POST(request: NextRequest) {
       return good({ id: data.id });
     }
 
-    if (!isUuid(body?.id)) return bad("Broadcast nahi mila.");
+    if (!isUuid(body?.id)) return bad("Broadcast not found.");
     const found = await admin.from("email_campaigns").select("id, groups, include_whatsapp, consent, status").eq("id", body.id).eq("tenant_id", tenantId).maybeSingle();
     if (found.error) throw new Error(found.error.message);
     const c = found.data as { id: string; groups: unknown; include_whatsapp: boolean; consent: boolean; status: string } | null;
-    if (!c) return bad("Broadcast nahi mila.", 404);
+    if (!c) return bad("Broadcast not found.", 404);
     const move = (from: string[], status: string, extra: Record<string, unknown> = {}) =>
       admin.from("email_campaigns").update({ status, ...extra }).eq("id", c.id).eq("tenant_id", tenantId).in("status", from).select("id");
 
     if (body.action === "start") {
-      if (!box) return bad("Pehle email connect karein.");
-      if (!box.companyName || !box.postalAddress) return bad("Company name aur business address bharein (Connect → Email).");
-      if (!c.consent) return bad("Consent tick nahi hai.");
+      if (!box) return bad("Connect your email first.");
+      if (!box.companyName || !box.postalAddress) return bad("Add your company name and business address (Connect → Email).");
+      if (!c.consent) return bad("The consent box is not ticked.");
       const people = await resolveRecipients(admin, tenantId, cleanGroups(c.groups), c.include_whatsapp);
-      if (!people.length) return bad("In groups mein bhejne layak koi lead nahi hai.");
+      if (!people.length) return bad("No lead in these groups can be emailed.");
       // Whoever flips the status first owns the start; a double click does nothing.
       const claimed = await move(["draft"], "sending", { started_at: new Date().toISOString(), total: people.length });
       if (claimed.error) throw new Error(claimed.error.message);
-      if (!claimed.data?.length) return bad("Ye broadcast pehle hi start ho chuka hai.", 409);
+      if (!claimed.data?.length) return bad("This broadcast has already started.", 409);
       for (let i = 0; i < people.length; i += 500) {
         const { error } = await admin
           .from("email_campaign_recipients")
@@ -95,6 +95,6 @@ export async function POST(request: NextRequest) {
     if (!m) return bad("Unknown action.");
     const r = await move(m[0], m[1]);
     if (r.error) throw new Error(r.error.message);
-    return r.data?.length ? good() : bad("Is broadcast pe ye abhi nahi ho sakta.", 409);
+    return r.data?.length ? good() : bad("That can't be done to this broadcast now.", 409);
   });
 }

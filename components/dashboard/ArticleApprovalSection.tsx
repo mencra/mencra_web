@@ -256,7 +256,7 @@ export default function ArticleApprovalSection({
   };
   const applyLink = () => {
     const url = linkUrl.trim();
-    if (!/^(https?:\/\/|\/)/.test(url)) { toast("Link https:// se ya / se shuru hona chahiye.", "info"); return; }
+    if (!/^(https?:\/\/|\/)/.test(url)) { toast("The link must start with https:// or /.", "info"); return; }
     exec("createLink", url);
     setLinkUrl("");
     setLinkOpen(false);

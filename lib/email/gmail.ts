@@ -33,18 +33,18 @@ export class MailNotSent extends Error {}
 /** Turns Google's wording into the one thing the owner can do about it. */
 export function explainGmailError(status: number, message: string): string {
   if (/invalid_grant|expired or revoked/i.test(message)) {
-    return "Google ki permission khatam ho gayi hai. Email dobara connect karein.";
+    return "Google permission has expired. Connect your email again.";
   }
   if (/has not been used|is disabled|SERVICE_DISABLED/i.test(message)) {
-    return "Google Cloud project mein Gmail API band hai. Google Cloud console mein 'Gmail API' enable karein, 2-3 minute baad dobara try karein.";
+    return "The Gmail API is off in the Google Cloud project. Enable it in the Google Cloud console and try again in 2-3 minutes.";
   }
   if (/insufficient.*scope|insufficient permission/i.test(message)) {
-    return "Email bhejne ki permission nahi mili. Dobara connect karein aur 'Send email' wala box tick rakhein.";
+    return "Permission to send was not given. Connect again and keep the 'Send email' box ticked.";
   }
   if (status === 429 || /rate limit|quota/i.test(message)) {
-    return "Gmail ki bhejne ki limit poori ho gayi. Kuch der baad try karein.";
+    return "Gmail's sending limit is reached. Try again later.";
   }
-  return `Gmail ne email nahi bheji: ${message || `error ${status}`}`;
+  return `Gmail did not send the email: ${message || `error ${status}`}`;
 }
 
 export async function gmailSend(

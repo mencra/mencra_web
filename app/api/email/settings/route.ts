@@ -53,7 +53,7 @@ export async function PUT(request: NextRequest) {
 
   // A broken custom template is refused out loud, never silently dropped.
   if (Array.isArray(body?.custom_templates)) {
-    if (body.custom_templates.length > MAX_CUSTOM_TEMPLATES) return bad(`Zyada se zyada ${MAX_CUSTOM_TEMPLATES} custom templates.`);
+    if (body.custom_templates.length > MAX_CUSTOM_TEMPLATES) return bad(`At most ${MAX_CUSTOM_TEMPLATES} custom templates.`);
     for (const t of body.custom_templates) {
       const problem = templateProblem(t ?? {});
       if (problem) return bad(problem);
@@ -67,10 +67,10 @@ export async function PUT(request: NextRequest) {
     const next: EmailSettings = normalizeSettings({ ...current, ...body, last_error: null, last_error_at: null });
     if (next.auto_send || next.auto_reply) {
       const box = await loadMailbox(admin, tenantId);
-      if (!box) return bad("Pehle Connect page se email connect karein.");
-      if (!box.companyName || !box.postalAddress) return bad("Auto-send se pehle company name aur business address bharein (Connect → Email).");
-      if (!next.offer) return bad("Automatic sending ya replies se pehle “What you offer” likhein.");
-      if (!activeTemplates(next).length) return bad("Kam se kam ek template chalu karein.");
+      if (!box) return bad("Connect your email from the Connect page first.");
+      if (!box.companyName || !box.postalAddress) return bad("Before auto-send, add your company name and business address (Connect → Email).");
+      if (!next.offer) return bad("Fill in “What you offer” before turning on automatic sending or replies.");
+      if (!activeTemplates(next).length) return bad("Switch on at least one template.");
     }
     await saveSettings(admin, tenantId, next);
     return NextResponse.json({ ok: true, settings: next });

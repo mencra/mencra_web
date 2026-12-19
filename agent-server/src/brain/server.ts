@@ -72,8 +72,8 @@ export async function startBrain(): Promise<Registry> {
         const usage = await dailyUsage(tenantId, agentId as any);
         if (!usage.over) return null;
         return usage.runaway
-          ? `Safety guard tripped — ${agentId} ne pichhle ghante me ${usage.runaway.usedThisHour} jobs shuru kiye (limit ${usage.runaway.limit}). Kuch nahi chala.`
-          : `Aaj ki limit poori — ${agentId} ${usage.used} baar chal chuka hai (${usage.plan} plan ki limit ${usage.cap}). Kuch nahi chala, koi credit kharch nahi hua.`;
+          ? `Safety guard tripped: ${agentId} started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). Nothing ran.`
+          : `Today's limit is used up: ${agentId} has run ${usage.used} times (${usage.plan} plan limit ${usage.cap}). Nothing ran and nothing was charged.`;
       } catch (e: any) {
         // A cap check that cannot run is a budget guard failing open, not a gate.
         console.error("[brain] cap check failed, allowing:", e?.message);
@@ -205,7 +205,7 @@ export function mountBrain(app: Express): void {
     const action = reg.actions.get(intent.action);
     if (!action) {
       return res.status(400).json({
-        error: `"${intent.action}" naam ka koi kaam registered nahi hai.`,
+        error: `There is no job called "${intent.action}".`,
         available: enabledActions(reg).map((a) => a.spec.id),
       });
     }

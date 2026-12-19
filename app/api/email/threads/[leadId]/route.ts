@@ -13,7 +13,7 @@ type Params = { params: { leadId: string } };
 
 export async function GET(_request: NextRequest, { params }: Params) {
   return withTenant(async (admin, tenantId) => {
-    if (!isUuid(params.leadId)) return bad("Lead nahi mili.", 404);
+    if (!isUuid(params.leadId)) return bad("Lead not found.", 404);
     const [out, inn] = await Promise.all([
       admin.from("email_messages").select("step, subject, body, status, error, created_at").eq("tenant_id", tenantId).eq("lead_id", params.leadId).order("created_at").limit(50),
       admin.from("email_inbound").select("from_email, subject, body, action, created_at").eq("tenant_id", tenantId).eq("lead_id", params.leadId).order("created_at").limit(50),
@@ -31,10 +31,10 @@ export async function GET(_request: NextRequest, { params }: Params) {
 export async function POST(request: NextRequest, { params }: Params) {
   const body = await request.json().catch(() => ({}));
   return withTenant(async (admin, tenantId) => {
-    if (!isUuid(params.leadId)) return bad("Lead nahi mili.", 404);
+    if (!isUuid(params.leadId)) return bad("Lead not found.", 404);
     const lead = await admin.from("leads").select("id, email, stage").eq("id", params.leadId).eq("tenant_id", tenantId).maybeSingle();
     if (lead.error) throw new Error(lead.error.message);
-    if (!lead.data) return bad("Lead nahi mili.", 404);
+    if (!lead.data) return bad("Lead not found.", 404);
     const settle = (extra: Record<string, unknown> = {}) =>
       admin.from("leads").update({ needs_attention: false, needs_attention_reason: null, updated_at: new Date().toISOString(), ...extra }).eq("id", params.leadId).eq("tenant_id", tenantId);
 
@@ -45,11 +45,11 @@ export async function POST(request: NextRequest, { params }: Params) {
     }
 
     const text = String(body?.text ?? "").trim().slice(0, 5000);
-    if (text.length < 2) return bad("Jawab likhein.");
+    if (text.length < 2) return bad("Write your reply.");
     const box = await loadMailbox(admin, tenantId);
-    if (!box) return bad("Email connected nahi hai.");
+    if (!box) return bad("Email is not connected.");
     const to = normalizeEmail(lead.data.email);
-    if (!to) return bad("Is lead ka email sahi nahi hai.");
+    if (!to) return bad("This lead's email is not valid.");
 
     const [out, inn] = await Promise.all([
       admin.from("email_messages").select("step, subject, thread_id").eq("tenant_id", tenantId).eq("lead_id", params.leadId).order("created_at", { ascending: false }).limit(50),

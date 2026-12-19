@@ -248,9 +248,9 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
       if (!res.ok) {
         return {
           handled: true,
-          order: nothingStarted(`Theek hai — nahi karta. (${res.error})`, {
+          order: nothingStarted(`Okay, I won't. (${res.error})`, {
             kind: "info",
-            title: "Nahi kiya",
+            title: "Not done",
             detail: follow.pending.echo || undefined,
           }),
           action: follow.pending.action,
@@ -259,9 +259,9 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
     }
     return {
       handled: true,
-      order: nothingStarted("Theek hai — nahi kiya. Aur kuch nahi badla.", {
+      order: nothingStarted("Okay, I didn't do it. Nothing else changed.", {
         kind: "info",
-        title: "Nahi kiya",
+        title: "Not done",
         detail: follow.pending.echo || undefined,
       }),
       action: follow.pending.action,
@@ -294,7 +294,7 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
       handled: true,
       order: nothingStarted(reg.error ?? BRAIN_UNREACHABLE, {
         kind: "failed",
-        title: "Kuch shuru nahi hua",
+        title: "Nothing was started",
         detail: reg.error ?? BRAIN_UNREACHABLE,
       }),
       action: "brain_unreachable",
@@ -317,8 +317,8 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
       return {
         handled: true,
         order: nothingStarted(
-          `Ye ek cheez mujhe aap se chahiye — apni marzi se chun ke galat kaam shuru karna isse bura hai. ` +
-            `${humanSlot(follow.slot)} ek line me bata do.`
+          `I need one thing from you, because starting the wrong work on a guess would be worse. ` +
+            `${humanSlot(follow.slot)} in one line, please.`
         ),
         action: pending.action,
       };
@@ -380,10 +380,10 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
       slot,
       state?.turn_no ?? 0
     );
-    const ask = `${humanSlot(slot)}? Ek line me bata do aur main team ko bhej deta hun.`;
+    const ask = `${humanSlot(slot)}? Tell me in one line and I'll send it to the team.`;
     return {
       handled: true,
-      order: nothingStarted(saved.ok ? ask : `${ask} (Pichhli baat yaad nahi rakh paunga — poora order ek message me likh dena.)`),
+      order: nothingStarted(saved.ok ? ask : `${ask} (I won't be able to remember this, so write the whole order in one message.)`),
       action: routed.action,
     };
   }
@@ -404,10 +404,10 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
       CONFIRM_SLOT,
       state?.turn_no ?? 0
     );
-    const ask = `Main pakka nahi hun — aapka matlab ye hai? **${routed.echo}** — "haan" bolo to shuru karta hun.`;
+    const ask = `I'm not sure. Do you mean this? **${routed.echo}** Say "yes" and I'll start.`;
     return {
       handled: true,
-      order: nothingStarted(saved.ok ? ask : `${ask} (Ye sawaal yaad nahi rahega — order poora dobara likh dena.)`),
+      order: nothingStarted(saved.ok ? ask : `${ask} (I won't remember this question, so write the full order again.)`),
       action: routed.action,
     };
   }
@@ -426,12 +426,12 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
     const last = await deps.lastSuccessfulRun(input.tenantId, reusable.agent);
     if (last && now.getTime() - last.getTime() < reusable.windowMs) {
       const days = Math.max(0, Math.round((now.getTime() - last.getTime()) / 86_400_000));
-      const when = days === 0 ? "aaj hi" : days === 1 ? "kal" : `${days} din pehle`;
+      const when = days === 0 ? "earlier today" : days === 1 ? "yesterday" : `${days} days ago`;
       return {
         handled: true,
         order: nothingStarted(
-          `${reusable.noun} ${when} ho chuka hai — wahi latest data use ho raha hai, paisa aur time bacha ke dobara nahi kar raha. ` +
-            `Agar zaroor abhi dobara karna hai to "phir se karo" bol dena.`,
+          `${reusable.noun} was already done ${when}, so I'm using that data instead of spending time on it again. ` +
+            `If you want it done again now, say "do it again".`,
           { kind: "info", title: "Already up to date", detail: routed.echo || undefined }
         ),
         action: routed.action,
@@ -478,19 +478,19 @@ async function placeOrder(
     // The brain's own sentence, unedited. It is already written for a customer, and rewriting
     // it here would put the same message in two places and let them drift.
     const why = res.error ?? BRAIN_UNREACHABLE;
-    return nothingStarted(why, { kind: "failed", title: "Kuch shuru nahi hua", detail: why });
+    return nothingStarted(why, { kind: "failed", title: "Nothing was started", detail: why });
   }
 
   const created = res.data;
   const room = roomOf(registry, intent.action);
   const eta = etaText(created.estimated_seconds);
-  const lands = intent.delivery === "publish" ? "Seedha site pe live jaayega." : "Approvals me aayega.";
+  const lands = intent.delivery === "publish" ? "It will go straight to your live site." : "It will appear in Approvals.";
 
   if (created.duplicate) {
     // The double-click guard did its job: the same order in the same minute is ONE task.
-    return nothingStarted("Wahi order pehle se lag chuka hai — dobara shuru nahi kiya.", {
+    return nothingStarted("That order is already in. I didn't start it twice.", {
       kind: "info",
-      title: "Pehle se lag chuka hai",
+      title: "Already ordered",
       detail: created.echo || intent.echo || undefined,
       task_id: created.task_id,
     });
@@ -507,12 +507,12 @@ async function placeOrder(
       // in `awaiting_confirm` forever and the user would believe it was booked. Take it back.
       await deps.cancelTask(created.task_id, input.tenantId);
       return nothingStarted(
-        `Ye kaam wapas nahi liya ja sakta, isliye pehle poochhna zaroori tha — par aapka jawab yaad rakhne ki jagah nahi mili, ` +
-          `to maine kuch shuru nahi kiya. Dobara bhejiye.${saved.missingTable ? " (Dev: migration 017 chalao.)" : ""}`,
-        { kind: "failed", title: "Kuch shuru nahi hua", detail: saved.error }
+        `This can't be undone, so I had to ask first, but I couldn't save your answer, ` +
+          `so I started nothing. Please send it again.`,
+        { kind: "failed", title: "Nothing was started", detail: saved.error }
       );
     }
-    return nothingStarted("Ek baar confirm kar dijiye.", {
+    return nothingStarted("Please confirm once.", {
       // §10 rule 2. The card asks the question and carries the two answers; the sentence next
       // to it stays out of the way, because a second voice only muddies an irreversible
       // decision — and the card is the half with evidence behind it.
@@ -522,8 +522,8 @@ async function placeOrder(
       task_id: created.task_id,
       agent: room ?? undefined,
       actions: [
-        { label: "Haan, karo", action: "confirm", payload: { text: "haan, kar do" } },
-        { label: "Nahi", action: "cancel", payload: { text: "nahi, rehne do" } },
+        { label: "Yes, do it", action: "confirm", payload: { text: "yes, do it" } },
+        { label: "No", action: "cancel", payload: { text: "no, leave it" } },
       ],
     });
   }
@@ -531,7 +531,7 @@ async function placeOrder(
   if (created.status === "scheduled" && intent.when) {
     const at = describeWhen(new Date(intent.when.at), input.tz, now);
     return nothingStarted(
-      `Theek hai — ${at} pe shuru hoga. Abhi kuch nahi chal raha.`,
+      `Okay, it will start at ${at}. Nothing is running yet.`,
       {
         // §10 rules 4 and 5: what, when (in their zone), where it lands, and the way out.
         kind: "booked",
@@ -582,10 +582,10 @@ async function runPending(
     const res = await deps.confirmTask(pending.task_id, input.tenantId);
     if (!res.ok) {
       const why = res.error ?? BRAIN_UNREACHABLE;
-      return nothingStarted(why, { kind: "failed", title: "Shuru nahi hua", detail: why, task_id: pending.task_id });
+      return nothingStarted(why, { kind: "failed", title: "Not started", detail: why, task_id: pending.task_id });
     }
     return {
-      text: "Chalu kar diya.",
+      text: "Started.",
       agentId: null,
       jobId: pending.task_id,
       label: pending.echo || null,
@@ -613,12 +613,12 @@ async function runPending(
     const reg = await deps.getRegistry();
     if (!reg.ok || !reg.data) {
       const why = reg.error ?? BRAIN_UNREACHABLE;
-      return nothingStarted(why, { kind: "failed", title: "Kuch shuru nahi hua", detail: why });
+      return nothingStarted(why, { kind: "failed", title: "Nothing was started", detail: why });
     }
     return placeOrder(pending.intent, reg.data, input, deps, now);
   }
 
-  return nothingStarted("Wo order ab yaad nahi raha — dobara bata dijiye, main turant laga deta hun.");
+  return nothingStarted("I no longer have that order. Tell me again and I'll start it right away.");
 }
 
 /** The echo for an order the OLD path will carry out. Same card, same buttons, same expiry —
@@ -631,9 +631,9 @@ async function askToConfirmLegacy(
 ): Promise<OrderResult> {
   const echo =
     legacy.kind === "publish"
-      ? "Ye article abhi aapki live site pe daal dun?"
+      ? "Publish this article on your live site now?"
       : legacy.kind === "unpublish"
-        ? "Ye article abhi live site se hata dun?"
+        ? "Remove this article from your live site now?"
         : "Saare booked orders cancel kar dun?";
 
   const saved = await deps.state.save(
@@ -643,19 +643,19 @@ async function askToConfirmLegacy(
   );
   if (!saved.ok) {
     return nothingStarted(
-      `Ye wapas nahi liya ja sakta, isliye pehle poochhna tha — par aapka jawab yaad rakhne ki jagah nahi mili, to maine kuch nahi kiya.` +
-        `${saved.missingTable ? " (Dev: migration 017 chalao.)" : ""}`,
-      { kind: "failed", title: "Kuch nahi hua", detail: saved.error }
+      `This can't be undone, so I had to ask first, but I couldn't save your answer, so I did nothing.` +
+        ``,
+      { kind: "failed", title: "Nothing happened", detail: saved.error }
     );
   }
 
-  return nothingStarted("Ek baar confirm kar dijiye.", {
+  return nothingStarted("Please confirm once.", {
     kind: "needs_confirm",
     title: echo,
-    detail: "Ye wapas nahi liya ja sakta, isliye ek baar poochh raha hun.",
+    detail: "This can't be undone, so I'm asking once.",
     actions: [
-      { label: "Haan, karo", action: "confirm", payload: { text: "haan, kar do" } },
-      { label: "Nahi", action: "cancel", payload: { text: "nahi, rehne do" } },
+      { label: "Yes, do it", action: "confirm", payload: { text: "yes, do it" } },
+      { label: "No", action: "cancel", payload: { text: "no, leave it" } },
     ],
   });
 }

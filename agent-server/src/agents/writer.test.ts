@@ -33,10 +33,10 @@ test("a page that is already live: named, linked, and the choice handed back", (
   // The three things this sentence has to do.
   assert.match(said, /"ISO 9001 Cost in India"/, "it must name the page");
   assert.match(said, /https:\/\/x\.test\/iso-9001-cost/, "it must give the URL, so it is one click away");
-  assert.match(said, /Maine dobara nahi likha/, "it must say plainly that nothing was written");
-  assert.match(said, /aapki website par pehle se maujood hai/);
+  assert.match(said, /I did not write it again/, "it must say plainly that nothing was written");
+  assert.match(said, /already exists on your website/);
   // And the choice, which is the point — not a dead end.
-  assert.match(said, /usi page ko update karwao, ya isi topic ka koi naya angle chuno/);
+  assert.match(said, /update that page, or pick a new angle/);
   // The update mode is Phase 2. Saying "I'll update it" here would be a promise nothing keeps.
   assert.ok(!/main update kar deta|abhi update kar/i.test(said));
 });
@@ -50,7 +50,7 @@ test("a draft we wrote earlier reads differently from a page that was already on
     title: "ISO 27001 Gap Audit",
     slug: "iso-27001-gap-audit",
   });
-  assert.match(ours, /aapke content me pehle se maujood hai/);
+  assert.match(ours, /already exists in your content/);
   assert.match(ours, /"ISO 27001 Gap Audit"/);
   // No URL on file means no URL in the sentence — never a placeholder, never an invented link.
   assert.ok(!ours.includes("http"), ours);
@@ -77,15 +77,15 @@ test("already running: it says so, and says which job, instead of starting a sec
     source: "jobs_log",
     label: 'Researching "ISO 9001 cost"',
   });
-  assert.match(said, /Ye topic abhi likha ja raha hai/);
+  assert.match(said, /This topic is being written now/);
   assert.match(said, /Researching "ISO 9001 cost"/, "it must name the work that is already happening");
   assert.match(said, /job-77/, "and identify it, so it can be found");
-  assert.match(said, /Maine dobara shuru nahi kiya/);
+  assert.match(said, /I did not start it again/);
 });
 
 test("an in-flight job with no label still produces a sentence, not a gap", () => {
   const said = duplicateSentence({ status: "in_progress", task_id: "task-9", source: "tasks", label: null });
-  assert.match(said, /ek job already chal raha hai/);
+  assert.match(said, /is already running/);
   assert.match(said, /task task-9/);
   assert.ok(!/null|undefined|""/.test(said), said);
 });

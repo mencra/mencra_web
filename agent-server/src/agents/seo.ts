@@ -254,8 +254,8 @@ async function loadDraft(tenantId: string, d: Record<string, any>): Promise<Draf
 
   if (!itemId) {
     throw new Error(
-      "SEO check ke liye article hi nahi mila — na koi draft aaya, na koi content_item_id. " +
-        "(Writer step ka output is job me aana chahiye tha.)",
+      "No article was found to check: no draft and no article id. " +
+        "(It should have come from the writing step.)",
     );
   }
 
@@ -266,9 +266,9 @@ async function loadDraft(tenantId: string, d: Record<string, any>): Promise<Draf
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
-  if (error) throw new Error(`Draft nahi padha ja saka: ${error.message}`);
-  if (!item) throw new Error("Wo draft mila hi nahi — shayad delete ho gaya.");
-  if (!String(item.body ?? "").trim()) throw new Error("Draft khaali hai — SEO check karne ko kuch nahi.");
+  if (error) throw new Error(`Could not read the draft: ${error.message}`);
+  if (!item) throw new Error("That draft was not found. It may have been deleted.");
+  if (!String(item.body ?? "").trim()) throw new Error("The draft is empty, so there is nothing to check.");
 
   const meta = isRecord(item.meta) ? (item.meta as Record<string, any>) : {};
   return {

@@ -196,7 +196,7 @@ export class ImageAgent extends Agent {
     if (cap !== null && usedToday >= cap) {
       return {
         made: false,
-        question: `Aaj ka image budget khatam ho gaya (${usedToday}/${cap}). Kal UTC midnight pe reset hota hai — ya Cloudflare ka doosra account CLOUDFLARE_ACCOUNTS me jod dijiye.`,
+        question: `Today's image limit is used up (${usedToday}/${cap}). It resets at midnight UTC.`,
         images: [],
       };
     }

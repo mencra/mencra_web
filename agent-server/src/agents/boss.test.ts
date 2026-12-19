@@ -46,8 +46,8 @@ test("a topic that already exists never reaches the queue, and its page is named
   // The URL is carried separately so the dashboard can link it, and the sentence is the same
   // one Mr. Writer uses — one wording for one situation.
   assert.equal(dropped[0].url, "https://x.test/iso-9001-cost");
-  assert.match(dropped[0].reason, /"ISO 9001 Cost" aapki website par pehle se maujood hai/);
-  assert.match(dropped[0].reason, /update karwao, ya isi topic ka koi naya angle chuno/);
+  assert.match(dropped[0].reason, /"ISO 9001 Cost" already exists on your website/);
+  assert.match(dropped[0].reason, /update that page, or pick a new angle/);
 });
 
 test("a topic already in flight is dropped too, and says which job is doing it", async () => {
@@ -98,7 +98,7 @@ test("two topics in one plan that are the same topic: the second is dropped", as
   );
   assert.deepEqual(kept.map((t) => t.topic), ["ISO 9001 Cost", "ISO 14001 audit"]);
   assert.equal(dropped.length, 1);
-  assert.match(dropped[0].reason, /isi plan me pehle se hai/);
+  assert.match(dropped[0].reason, /already in this plan/);
 });
 
 test("a broken duplicate check keeps the topic — a half-applied migration must not stop planning", async () => {

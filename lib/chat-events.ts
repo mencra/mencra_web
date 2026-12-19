@@ -316,8 +316,8 @@ export function cardNeedsConfirm(
     agent: opts.agent,
     task_id: opts.task_id,
     actions: [
-      { label: "Haan, karo", action: "confirm", payload: { text: opts.confirmText ?? "haan, kar do" } },
-      { label: "Nahi", action: "cancel", payload: { text: opts.cancelText ?? "nahi, rehne do" } },
+      { label: "Yes, do it", action: "confirm", payload: { text: opts.confirmText ?? "yes, do it" } },
+      { label: "No", action: "cancel", payload: { text: opts.cancelText ?? "no, leave it" } },
     ],
     at: opts.at ?? Date.now(),
   };

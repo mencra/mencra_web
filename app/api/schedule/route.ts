@@ -81,7 +81,7 @@ export async function PUT(request: NextRequest) {
 
   const timeOfDay = String(body?.timeOfDay ?? "09:00");
   if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(timeOfDay)) {
-    return NextResponse.json({ ok: false, error: "Time HH:MM format me hona chahiye (24-hour)." }, { status: 400 });
+    return NextResponse.json({ ok: false, error: "Time must be in HH:MM format (24-hour)." }, { status: 400 });
   }
 
   const timezone = String(body?.timezone ?? "UTC");
@@ -90,7 +90,7 @@ export async function PUT(request: NextRequest) {
   try {
     new Intl.DateTimeFormat("en-GB", { timeZone: timezone });
   } catch {
-    return NextResponse.json({ ok: false, error: `Timezone samajh nahi aaya: ${timezone}` }, { status: 400 });
+    return NextResponse.json({ ok: false, error: `Unknown timezone: ${timezone}` }, { status: 400 });
   }
 
   const row = {
