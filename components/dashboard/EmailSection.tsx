@@ -6,6 +6,7 @@ import { LxInput, LxSelect, LxSwitch } from "./ui";
 import Campaigns from "./email/Campaigns";
 import DomainHealth from "./email/DomainHealth";
 import Inbox from "./email/Inbox";
+import { MailIcon, MAIL_CSS } from "./email/mail-ui";
 
 /** /dashboard/email — Mr. Email: what you offer, which templates, how many a day, a preview of the
  *  next email, and the switch that lets it send by itself. */
@@ -30,6 +31,11 @@ type Preview = { to: string | null; subject: string; text: string };
 const STATUS: Record<string, [string, string]> = {
   sent: ["Sent", "#4ade80"], sending: ["Sending", "#22d3ee"], unknown: ["Not confirmed", "#fbbf24"], blocked: ["Not sent", "#f87171"],
 };
+type Folder = "inbox" | "needs" | "replied" | "sent" | "templates" | "groups" | "domain" | "overview";
+const FOLDERS: [Folder, string, string][] = [
+  ["inbox", "Inbox", "inbox"], ["needs", "Needs you", "star"], ["replied", "Replied", "reply"], ["sent", "Sent", "send"],
+  ["templates", "Templates", "file"], ["groups", "Groups & broadcast", "group"], ["domain", "Domain", "globe"], ["overview", "Settings", "gear"],
+];
 const HOURS = Array.from({ length: 25 }, (_, h) => h);
 
 const call = (url: string, method = "GET", body?: unknown) =>
@@ -46,7 +52,9 @@ export default function EmailSection() {
   const [error, setError] = useState("");
   const [preview, setPreview] = useState<Preview | null>(null);
   const [editing, setEditing] = useState<Template | null>(null);
-  const [tab, setTab] = useState<"overview" | "templates" | "inbox" | "groups" | "domain">("overview");
+  const [tab, setTab] = useState<Folder>("inbox");
+  const [query, setQuery] = useState("");
+  const [needs, setNeeds] = useState(0);
 
   const load = async (keepForm = false) => {
     const d = await call("/api/email/settings");
@@ -147,33 +155,71 @@ export default function EmailSection() {
   const s = data.stats;
   const templates = [...data.builtins, ...form.custom_templates];
   const connectNeeded = !data.mailbox ? "Connect your email first." : !data.mailbox.ready ? "Add your company name and business address." : "";
+  const q = query.trim().toLowerCase();
+  const sent = data.recent.filter((r) => !q || `${r.to_email} ${r.subject ?? ""}`.toLowerCase().includes(q));
+  const listing = tab === "inbox" || tab === "needs" || tab === "replied";
 
   return (
-    <div className="space-y-4">
-      <header className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-lg font-bold">Mr. Email</h1>
-          <p className="lx-11 lx-mut mt-1">Emails approved leads that cannot be reached on WhatsApp.{data.mailbox ? ` Sending from ${data.mailbox.email}.` : ""}</p>
-        </div>
-        <label className="flex items-center gap-2 lx-12 font-bold">
-          {form.auto_send ? "Automatic sending: on" : "Automatic sending: off"}
-          <LxSwitch on={form.auto_send} disabled={!!busy} onClick={toggleAuto} label="Automatic sending" />
+    <div className="gm -m-3 flex h-[calc(100%+1.5rem)] min-h-0 flex-col sm:-m-4 sm:h-[calc(100%+2rem)]">
+      <style dangerouslySetInnerHTML={{ __html: MAIL_CSS }} />
+      <header className="gm-top">
+        <div className="gm-brand"><MailIcon name="mail" size={24} /><h1>Mail</h1></div>
+        <label className="gm-search">
+          <MailIcon name="search" />
+          <input value={query} onChange={(e) => { setQuery(e.target.value); if (!listing && tab !== "sent") setTab("inbox"); }} placeholder="Search mail" aria-label="Search mail" />
         </label>
+        <div className="gm-acct">
+          <label className="gm-auto">
+            <span>Auto send {form.auto_send ? "on" : "off"}</span>
+            <LxSwitch on={form.auto_send} disabled={!!busy} onClick={toggleAuto} label="Automatic sending" />
+          </label>
+          {data.mailbox && <span className="gm-avatar" title={`Sending from ${data.mailbox.email}`}>{data.mailbox.email[0].toUpperCase()}</span>}
+        </div>
       </header>
 
-      {connectNeeded && (
-        <div className="lx-card p-4 lx-12">
-          {connectNeeded} <Link className="underline" style={{ color: "var(--lx-cyan)" }} href="/dashboard/connect">Open Connect →</Link>
-        </div>
-      )}
-      {(error || form.last_error) && <div className="lx-card p-3 lx-12" style={{ color: "#f87171" }}>{error || `Last send failed: ${form.last_error}`}</div>}
+      <div className="gm-body">
+        <nav className="gm-side" aria-label="Mail folders">
+          <button className="gm-compose" onClick={() => setTab("groups")}><MailIcon name="pencil" size={20} /> New broadcast</button>
+          <div className="gm-folders">
+            {FOLDERS.map(([k, label, icon]) => (
+              <button key={k} className="gm-folder" aria-current={tab === k ? "page" : undefined} onClick={() => setTab(k)}>
+                <MailIcon name={icon} /> <span>{label}</span>
+                {k === "needs" && needs > 0 && <b>{needs}</b>}
+              </button>
+            ))}
+          </div>
+        </nav>
 
-      <div className="flex flex-wrap gap-2" role="tablist">
-        {([["overview", "Overview"], ["inbox", "Inbox"], ["templates", "Templates"], ["groups", "Groups & broadcast"], ["domain", "Domain"]] as const).map(([k, label]) => (
-          <button key={k} role="tab" aria-selected={tab === k} className={tab === k ? "lx-grad lx-11 px-3.5 py-2" : "lx-ghost"} onClick={() => setTab(k)}>{label}</button>
-        ))}
-      </div>
-      {tab === "inbox" && <Inbox />}
+        <div className="gm-main">
+          {connectNeeded && (
+            <div className="gm-banner">{connectNeeded} <Link href="/dashboard/connect">Open Connect →</Link></div>
+          )}
+          {(error || form.last_error) && <div className="gm-banner bad">{error || `Last send failed: ${form.last_error}`}</div>}
+
+          {listing && <Inbox key={tab} filter={tab === "inbox" ? "all" : tab === "needs" ? "needs" : "replied"} query={q} onNeeds={setNeeds} />}
+
+          {tab === "sent" && (
+            <>
+              <div className="gm-bar">
+                <button className="gm-tool" title="Refresh" aria-label="Refresh" onClick={() => load(true)}><MailIcon name="refresh" /></button>
+                <button className="lx-ghost" disabled={!!busy || dirty || !!connectNeeded || !s.ready} onClick={sendNow}>{busy === "send" ? "Sending…" : "Send to the next lead now"}</button>
+                <span className="gm-count">Sent today {s.sentToday} of {s.capToday}</span>
+              </div>
+              <div className="gm-scroll">
+                {!sent.length && <p className="gm-empty">{q ? "No sent email matches your search." : "Nothing has been sent yet."}</p>}
+                {sent.map((r) => (
+                  <div key={r.to_email + r.created_at} className="gm-row">
+                    <span className="gm-from">To: {r.to_email}</span>
+                    <span className="gm-sub"><b style={{ color: STATUS[r.status]?.[1] }}>{STATUS[r.status]?.[0] ?? r.status}</b> {r.error || r.subject}</span>
+                    <span className="gm-date">{new Date(r.created_at).toLocaleDateString()}</span>
+                  </div>
+                ))}
+              </div>
+            </>
+          )}
+
+          {!listing && tab !== "sent" && (
+          <div className="gm-scroll gm-page space-y-4">
       {tab === "groups" && <Campaigns />}
       {tab === "domain" && <DomainHealth />}
 
@@ -289,27 +335,10 @@ export default function EmailSection() {
       </>
       )}
 
-      {tab === "overview" && (
-      <section className="lx-card space-y-2 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="lx-12 font-bold">Recent emails</div>
-          <button className="lx-ghost" disabled={!!busy || dirty || !!connectNeeded || !s.ready} onClick={sendNow}>{busy === "send" ? "Sending…" : "Send to the next lead now"}</button>
-        </div>
-        {!data.recent.length && <p className="lx-11 lx-mut">Nothing has been sent yet.</p>}
-        {data.recent.map((r) => (
-          <div key={r.to_email + r.created_at} className="lx-in flex flex-wrap items-center justify-between gap-2 rounded-lg px-3 py-2">
-            <span className="min-w-0">
-              <span className="lx-12 block truncate">{r.to_email}</span>
-              <span className="lx-10 lx-mut block truncate">{r.error || r.subject}</span>
-            </span>
-            <span className="lx-10 flex items-center gap-2">
-              <span style={{ color: STATUS[r.status]?.[1] }}>{STATUS[r.status]?.[0] ?? r.status}</span>
-              <span className="lx-mut">{new Date(r.created_at).toLocaleString()}</span>
-            </span>
           </div>
-        ))}
-      </section>
-      )}
+          )}
+        </div>
+      </div>
     </div>
   );
 }

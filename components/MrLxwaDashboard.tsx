@@ -2926,21 +2926,16 @@ export default function MrLxwaDashboard({
   // full width. Remembered per browser; the article reviewer (/dashboard/content/<id>) starts
   // collapsed the first time, since that page is all about the article's width. Read in an
   // effect, never during render — localStorage on the server is a hydration mismatch.
-  // WhatsApp and Leads are wide, two-column working pages (a chat list beside a conversation; a table): the rail starts COMPACT there
-  // whatever the saved choice is, so the page gets the width. Opening the rail by hand on such a page lasts for that visit only and
-  // does not overwrite the saved choice, which still decides every other page.
-  const compactPage = /^\/dashboard\/(whatsapp|leads)(\/|$)/.test(pathname);
   const [mini, setMini] = useState(false);
   useEffect(() => {
-    if (compactPage) { setMini(true); return; }
     let stored: string | null = null;
     try { stored = localStorage.getItem("lx-rail-mini"); } catch {}
     if (stored !== null) { setMini(stored === "1"); return; }
     setMini(/^\/dashboard\/content\/.+/.test(pathname));
-  }, [pathname, compactPage]);
+  }, [pathname]);
   const toggleMini = () => {
     setMini((m) => {
-      if (!compactPage) { try { localStorage.setItem("lx-rail-mini", m ? "0" : "1"); } catch {} }
+      try { localStorage.setItem("lx-rail-mini", m ? "0" : "1"); } catch {}
       return !m;
     });
   };
@@ -3677,13 +3672,13 @@ export default function MrLxwaDashboard({
     >
       {/* logo */}
       <div className={`pt-5 pb-3 ${mini ? "px-3" : "px-4"}`}>
-        <div className={`flex items-center gap-2.5 ${mini ? "lg:justify-center" : ""}`}>
+        <Link href="/" aria-label="MenCra home page" title="Go to the home page" className={`flex items-center gap-2.5 ${mini ? "lg:justify-center" : ""}`}>
           <LogoMark size={30} />
           <div className={`min-w-0 ${mini ? "lg:hidden" : ""}`}>
             <div className="text-sm font-bold leading-tight">MenCra</div>
             <div className="lx-10 lx-mut whitespace-nowrap leading-tight">AI marketing team</div>
           </div>
-        </div>
+        </Link>
         {/* the two controls sit on their own row under the brand, so the name never wraps or crowds them.
             Rendered conditionally, not class-toggled: "hidden lg:inline-flex lg:hidden" is two lg display
             utilities fighting, and inline-flex wins in Tailwind's output order. */}
@@ -5123,8 +5118,10 @@ export default function MrLxwaDashboard({
           <button className="lx-icobtn lg:hidden" onClick={() => setSideOpen(true)} aria-label="Open menu">
             <Menu size={16} />
           </button>
-          <LogoMark size={22} />
-          <span className="lx-13 font-bold">MenCra</span>
+          <Link href="/" aria-label="MenCra home page" className="flex items-center gap-2">
+            <LogoMark size={22} />
+            <span className="lx-13 font-bold">MenCra</span>
+          </Link>
           <button className="lx-icobtn ml-auto" onClick={() => setBotOpen(true)} aria-label="Open AI assistant">
             <Bot size={16} />
           </button>
@@ -5142,7 +5139,8 @@ export default function MrLxwaDashboard({
         <div className="lx-navbar" data-on={navPending ? "1" : "0"} aria-hidden><i /></div>
         <style dangerouslySetInnerHTML={{ __html: NAVBAR_CSS }} />
         <main className="lx-scroll lx-main flex-1 overflow-y-auto p-3 sm:p-4" data-pending={navPending ? "1" : "0"} aria-busy={navPending ? true : undefined}>
-          <SetupNotice />
+          {/* Mail and WhatsApp fill the screen and have their own setup states. */}
+          {!/^\/dashboard\/(email|whatsapp)/.test(pathname) && <SetupNotice />}
           {pathname === "/dashboard" || children == null ? (
             <>
               {Workflow}

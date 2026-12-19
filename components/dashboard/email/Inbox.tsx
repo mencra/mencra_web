@@ -1,24 +1,29 @@
 "use client";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
-import { areaStyle, call } from "./shared";
+import { call } from "./shared";
+import { MailIcon } from "./mail-ui";
 
-/** Every email conversation, "needs you" first, with a box to answer yourself. */
+/** Every email conversation, "needs you" first, as a mail list that opens into the conversation. */
 
 type Thread = { leadId: string; company: string; email: string; preview: string; last: string; needsYou: boolean; replied: boolean; stage: string };
 type Message = { from: "us" | "them"; who: string; subject: string | null; text: string | null; note: string; at: string };
 
-export default function Inbox() {
+export default function Inbox({ filter, query, onNeeds }: { filter: "all" | "needs" | "replied"; query: string; onNeeds: (n: number) => void }) {
   const { toast } = useStore();
   const [threads, setThreads] = useState<Thread[] | null>(null);
-  const [filter, setFilter] = useState<"all" | "needs" | "replied">("all");
   const [open, setOpen] = useState<Thread | null>(null);
   const [messages, setMessages] = useState<Message[] | null>(null);
   const [text, setText] = useState("");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
-  const load = () => call("/api/email/threads").then((d) => (d.ok ? setThreads(d.threads) : setError(d.error ?? "Couldn't load.")));
+  const load = () =>
+    call("/api/email/threads").then((d) => {
+      if (!d.ok) { setError(d.error ?? "Couldn't load."); return; }
+      setThreads(d.threads);
+      onNeeds((d.threads as Thread[]).filter((t) => t.needsYou).length);
+    });
   useEffect(() => { void load(); }, []);
 
   const show = async (t: Thread) => {
@@ -45,54 +50,61 @@ export default function Inbox() {
 
   if (open) {
     return (
-      <section className="lx-card space-y-3 p-4">
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="min-w-0">
-            <div className="lx-13 font-bold truncate">{open.company}</div>
-            <div className="lx-10 lx-mut truncate">{open.email} · {open.stage}</div>
-          </div>
-          <div className="flex gap-2">
-            {open.needsYou && <button className="lx-ghost" disabled={busy} onClick={() => act("handled")}>Mark handled</button>}
-            <button className="lx-ghost" onClick={() => setOpen(null)}>← Back</button>
-          </div>
+      <>
+        <div className="gm-bar">
+          <button className="gm-tool" title="Back to the list" aria-label="Back to the list" onClick={() => setOpen(null)}><MailIcon name="back" /></button>
+          {open.needsYou && <button className="gm-tool" title="Mark handled" aria-label="Mark handled" disabled={busy} onClick={() => act("handled")}><MailIcon name="check" /></button>}
+          <span className="gm-count">{open.stage}</span>
         </div>
-        {!messages && <p className="lx-11 lx-mut">{error || "Loading…"}</p>}
-        {messages?.map((m, i) => (
-          <div key={i} className={`lx-in rounded-lg p-3 ${m.from === "us" ? "ml-6" : "mr-6"}`}>
-            <div className="lx-10 lx-mut">{m.who} · {new Date(m.at).toLocaleString()}{m.note ? ` · ${m.note}` : ""}</div>
-            <div className="lx-12 mt-1 whitespace-pre-wrap" style={{ overflowWrap: "anywhere" }}>{m.text}</div>
-          </div>
-        ))}
-        <textarea className="lx-12 w-full rounded-lg px-3 py-2" rows={5} style={areaStyle} placeholder="Write your reply. Your name and the unsubscribe line are added under it." value={text} onChange={(e) => setText(e.target.value)} />
-        {error && messages && <p className="lx-11" style={{ color: "#f87171" }}>{error}</p>}
-        <button className="lx-grad lx-11 px-3.5 py-2" disabled={busy || text.trim().length < 2} onClick={() => act("reply")}>{busy ? "Sending…" : "Send reply"}</button>
-        <p className="lx-10 lx-mut">After you reply, Mr. Email stays out of this conversation for 7 days.</p>
-      </section>
+        <div className="gm-scroll gm-thread">
+          <h2>{messages?.find((m) => m.subject)?.subject ?? open.company}</h2>
+          {!messages && <p className="gm-empty">{error || "Loading…"}</p>}
+          {messages?.map((m, i) => (
+            <article key={i} className="gm-msg">
+              <span className="gm-avatar" style={{ background: m.from === "us" ? "#7b57d0" : "#0f9d8a" }}>{(m.who || "?")[0].toUpperCase()}</span>
+              <div className="min-w-0 flex-1">
+                <header><b>{m.who}{m.from === "them" ? ` <${open.email}>` : ""}</b><span>{new Date(m.at).toLocaleString()}{m.note ? ` · ${m.note}` : ""}</span></header>
+                <p>{m.text}</p>
+              </div>
+            </article>
+          ))}
+          {messages && (
+            <div className="gm-reply">
+              <textarea rows={5} aria-label="Reply" placeholder={`Reply to ${open.company}. Your name and the unsubscribe line are added under it.`} value={text} onChange={(e) => setText(e.target.value)} />
+              {error && <p style={{ color: "#a50e0e", fontSize: 13 }}>{error}</p>}
+              <div className="mt-2 flex flex-wrap items-center gap-3">
+                <button className="gm-send" disabled={busy || text.trim().length < 2} onClick={() => act("reply")}>{busy ? "Sending…" : "Send"}</button>
+                <span style={{ fontSize: 12, color: "#5f6368" }}>After you reply, Mr. Email stays out of this conversation for 7 days.</span>
+              </div>
+            </div>
+          )}
+        </div>
+      </>
     );
   }
 
-  const list = (threads ?? []).filter((t) => (filter === "needs" ? t.needsYou : filter === "replied" ? t.replied : true));
+  const list = (threads ?? [])
+    .filter((t) => (filter === "needs" ? t.needsYou : filter === "replied" ? t.replied : true))
+    .filter((t) => !query || `${t.company} ${t.email} ${t.preview}`.toLowerCase().includes(query));
   return (
-    <section className="lx-card space-y-2 p-4">
-      <div className="flex flex-wrap gap-2">
-        {([["all", "All"], ["needs", `Needs you (${(threads ?? []).filter((t) => t.needsYou).length})`], ["replied", "Replied"]] as const).map(([k, label]) => (
-          <button key={k} className={filter === k ? "lx-grad lx-11 px-3 py-1.5" : "lx-ghost"} onClick={() => setFilter(k)}>{label}</button>
+    <>
+      <div className="gm-bar">
+        <button className="gm-tool" title="Refresh" aria-label="Refresh" onClick={() => void load()}><MailIcon name="refresh" /></button>
+        <span className="gm-count">{list.length} {list.length === 1 ? "conversation" : "conversations"}</span>
+      </div>
+      <div className="gm-scroll">
+        {error && <p className="gm-empty" style={{ color: "#a50e0e" }}>{error}</p>}
+        {!threads && !error && <p className="gm-empty">Loading…</p>}
+        {threads && !list.length && <p className="gm-empty">{query ? "No email matches your search." : filter === "needs" ? "Nothing is waiting for you." : filter === "replied" ? "No replies yet." : "Your inbox is empty. Emails to your leads and their replies will appear here."}</p>}
+        {list.map((t) => (
+          <button key={t.leadId} className={t.needsYou ? "gm-row unread" : "gm-row"} onClick={() => show(t)}>
+            <span className="gm-star"><MailIcon name="star" size={16} /></span>
+            <span className="gm-from">{t.company}</span>
+            <span className="gm-sub">{t.preview}</span>
+            <span className="gm-date">{new Date(t.last).toLocaleDateString(undefined, { month: "short", day: "numeric" })}</span>
+          </button>
         ))}
       </div>
-      {error && <p className="lx-11" style={{ color: "#f87171" }}>{error}</p>}
-      {threads && !list.length && <p className="lx-11 lx-mut">Nothing here yet.</p>}
-      {list.map((t) => (
-        <button key={t.leadId} className="lx-in flex w-full items-center justify-between gap-3 rounded-lg px-3 py-2 text-left" onClick={() => show(t)}>
-          <span className="min-w-0">
-            <span className="lx-12 block truncate font-bold">{t.company}</span>
-            <span className="lx-10 lx-mut block truncate">{t.preview}</span>
-          </span>
-          <span className="lx-10 shrink-0 text-right">
-            {t.needsYou && <span className="block font-bold" style={{ color: "#fbbf24" }}>Needs you</span>}
-            <span className="lx-mut">{new Date(t.last).toLocaleDateString()}</span>
-          </span>
-        </button>
-      ))}
-    </section>
+    </>
   );
 }

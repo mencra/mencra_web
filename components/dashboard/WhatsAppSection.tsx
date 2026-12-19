@@ -295,9 +295,7 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
           {view === "activity" && <ActivityPanel data={activity} loading={activityLoading} showAll={activityFull} onShowAll={setActivityFull} onOpenChat={(id) => { setFocusLead(id); setView("chats"); }} />}
         </>
       ) : (
-        <div className="flex-1 p-3 sm:p-4">
-          <ConnectCta status={status.status} onConnect={() => setModal(true)} />
-        </div>
+        <ConnectCta status={status.status} onConnect={() => setModal(true)} />
       )}
 
       <WhatsAppConnectModal open={modal} onClose={() => { setModal(false); poll(); }} onConnected={() => { setHint(true); writeLinked(true); poll(); }} />
@@ -699,47 +697,48 @@ function HourInput({ value, onChange }: { value: number; onChange: (v: number) =
 
 /* ── pre-connection call to action ───────────────────────────────────────────────────────── */
 function ConnectCta({ status, onConnect }: { status: string; onConnect: () => void }) {
-  const cta = status === "logged_out" ? "Reconnect WhatsApp" : status === "banned" ? "Try another number" : "Connect WhatsApp";
-  const steps = [
-    { n: "1", t: "Scan once, like WhatsApp Web", d: "Open WhatsApp → Linked devices → scan the QR. Your number stays yours." },
-    { n: "2", t: "Every lead becomes a chat", d: "Approved leads land here as conversations — with the full context behind each one." },
-    { n: "3", t: "Reply, or let MenCra", d: "Answer yourself, use an AI-drafted reply, or switch Auto-replies on." },
+  const cta = status === "logged_out" ? "Reconnect WhatsApp" : status === "banned" ? "Try another number" : "Link with QR code";
+  const steps = ["Open WhatsApp on your phone", "Tap the menu (Android) or Settings (iPhone)", "Tap Linked devices, then Link a device", "Point your phone at the QR code to scan it"];
+  const after = [
+    { t: "Every lead becomes a chat", d: "Approved leads appear here as conversations, with the context behind each one." },
+    { t: "Reply, or let MenCra", d: "Answer yourself, use an AI-drafted reply, or switch auto-replies on." },
+    { t: "Your own number", d: "Nothing is sent until you choose to send it or switch auto-replies on." },
   ];
+  const icon = <path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" strokeWidth="1.6" strokeLinejoin="round" />;
   return (
-    <div className="relative flex-1 overflow-hidden rounded-3xl" style={{ background: WA.panel, color: WA.text, border: `1px solid ${WA.divider}` }}>
-      {/* soft brand wash top-right */}
-      <div className="pointer-events-none absolute -right-24 -top-24 h-72 w-72 rounded-full" style={{ background: "radial-gradient(circle, rgba(0,128,105,.12), transparent 70%)" }} />
-      <div className="relative mx-auto flex h-full max-w-5xl flex-col justify-center px-6 py-10 sm:px-10">
-        <div className="grid items-center gap-10 lg:grid-cols-2">
-          {/* left: the pitch */}
-          <div>
-            <span className="inline-flex items-center gap-2 rounded-full px-3 py-1 text-[12px] font-semibold" style={{ background: "#e7f6ec", color: "#067647" }}>
-              <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#17c964" }} /> WhatsApp Business
-            </span>
-            <h2 className="mt-4 text-[26px] font-extrabold leading-tight sm:text-[32px]" style={{ color: WA.text }}>
-              Turn every lead into a WhatsApp conversation.
-            </h2>
-            <p className="mt-3 max-w-md text-[14px] leading-relaxed" style={{ color: WA.sub }}>
-              Link your business number once — like WhatsApp Web — and your approved leads become real chats you can
-              reply to here, with MenCra drafting the first message and the replies.
-            </p>
-            <div className="mt-6 flex flex-wrap items-center gap-3">
-              <button className="inline-flex items-center gap-2 rounded-full px-6 py-3 text-[14px] font-bold text-white shadow-sm" style={{ background: WA.green }} onClick={onConnect}>
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" stroke="#fff" strokeWidth="1.8" strokeLinejoin="round" /></svg>
-                {cta}
-              </button>
-              <span className="text-[12px]" style={{ color: WA.sub }}>Human-driven · nothing sent without you · your own number</span>
+    <div className="relative min-h-0 flex-1 overflow-y-auto" style={{ background: "#f0f2f5", color: WA.text }}>
+      <div className="absolute inset-x-0 top-0 h-52" style={{ background: WA.green }} aria-hidden />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[960px] flex-col justify-center px-4 py-8 pb-24">
+        <div className="mb-5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-wide text-white">
+          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" aria-hidden>{icon}</svg>
+          WhatsApp Business
+        </div>
+        <div className="rounded-xl bg-white" style={{ boxShadow: "0 17px 50px rgba(11,20,26,.14)" }}>
+          <div className="grid items-center gap-8 p-6 sm:p-10 md:grid-cols-[1.4fr_1fr]">
+            <div>
+              <h1 className="text-[26px] font-light leading-tight sm:text-[30px]">Link your WhatsApp to MenCra</h1>
+              <ol className="mt-7 space-y-4 text-[15px]">
+                {steps.map((s, i) => (
+                  <li key={s} className="flex items-center gap-3.5">
+                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold" style={{ border: `1.5px solid ${WA.green}`, color: WA.green }}>{i + 1}</span>
+                    {s}
+                  </li>
+                ))}
+              </ol>
+            </div>
+            <div className="flex flex-col items-center gap-4 rounded-xl px-5 py-8 text-center" style={{ background: "#f7f8fa", border: `1px solid ${WA.divider}` }}>
+              <span className="flex h-20 w-20 items-center justify-center rounded-full" style={{ background: "#e7f6ec" }}>
+                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke={WA.green} aria-hidden>{icon}</svg>
+              </span>
+              <p className="text-[13px]" style={{ color: WA.sub }}>The QR code opens in a window here.</p>
+              <button className="rounded-full px-7 py-3 text-[14px] font-semibold text-white" style={{ background: WA.green }} onClick={onConnect}>{cta}</button>
             </div>
           </div>
-          {/* right: the three steps as cards */}
-          <div className="grid gap-3">
-            {steps.map((s) => (
-              <div key={s.n} className="flex items-start gap-3 rounded-2xl p-4" style={{ background: "#f7faf9", border: `1px solid ${WA.divider}` }}>
-                <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-[13px] font-bold text-white" style={{ background: WA.green }}>{s.n}</span>
-                <div className="min-w-0">
-                  <div className="text-[14px] font-bold" style={{ color: WA.text }}>{s.t}</div>
-                  <div className="mt-0.5 text-[12.5px]" style={{ color: WA.sub }}>{s.d}</div>
-                </div>
+          <div className="grid gap-px overflow-hidden rounded-b-xl sm:grid-cols-3" style={{ background: WA.divider, borderTop: `1px solid ${WA.divider}` }}>
+            {after.map((a) => (
+              <div key={a.t} className="bg-white px-6 py-5">
+                <div className="text-[14px] font-semibold">{a.t}</div>
+                <div className="mt-1 text-[12.5px] leading-relaxed" style={{ color: WA.sub }}>{a.d}</div>
               </div>
             ))}
           </div>
