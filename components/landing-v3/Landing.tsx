@@ -74,7 +74,7 @@ export default function Landing() {
             <div className="herocopy">
               <p>Finds leads, messages them on WhatsApp and email, writes articles and audits your site.</p>
               <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn white"><i>→</i></AuthLink><br />
-              <a href="#team" className="btn lime">Meet the team <i>→</i></a>
+              <div className="heroconnect"><ConnectSiteForm label="Connect website" guestOnly /></div>
               <small>{TRIAL_DAYS} days free. No credit card.</small>
             </div>
           </div>

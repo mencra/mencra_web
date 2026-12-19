@@ -9,12 +9,13 @@ import { AGENT_ART } from "./agentIcons";
 /** "Connect your site" first, account second. The website typed here is kept in this browser (it survives the Google sign-in redirect) and the onboarding's first
  *  step opens with it filled in (components/OnboardingWizard.tsx reads PENDING_SITE_KEY). Signed-in visitors just get the dashboard button. */
 export const PENDING_SITE_KEY = "mencra.pendingSite";
-export function ConnectSiteForm({ label = "Get started" }: { label?: string }) {
+export function ConnectSiteForm({ label = "Get started", guestOnly = false }: { label?: string; guestOnly?: boolean }) {
   const signedIn = useSignedIn();
   // Every hook runs before the early return: useSignedIn() starts false and flips to true once the session is read (React error #300 otherwise).
   const [url, setUrl] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<string | null>(null);
+  if (signedIn && guestOnly) return null;
   if (signedIn) return <AuthLink guestHref="/signup" guestLabel={label} authedLabel="Go to dashboard" className="mk-btn"><ArrowRight size={17} /></AuthLink>;
   const go = async (e: React.FormEvent) => {
     e.preventDefault();
