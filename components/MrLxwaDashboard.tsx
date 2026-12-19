@@ -4701,7 +4701,6 @@ export default function MrLxwaDashboard({
           </span>
         </div>
       </div>
-      <SetupNotice compact />
 
       {aTab === "assistant" ? (
         <div ref={chatRef} className="lx-scroll flex-1 space-y-3 overflow-y-auto overflow-x-hidden px-3 py-3">
@@ -5185,7 +5184,7 @@ export default function MrLxwaDashboard({
         <style dangerouslySetInnerHTML={{ __html: NAVBAR_CSS }} />
         <main className="lx-scroll lx-main flex-1 overflow-y-auto p-3 sm:p-4" data-pending={navPending ? "1" : "0"} aria-busy={navPending ? true : undefined}>
           {/* Mail and WhatsApp fill the screen and have their own setup states. */}
-          {!/^\/dashboard\/(email|whatsapp)/.test(pathname) && <SetupNotice />}
+          {pathname === "/dashboard" && <SetupNotice />}
           {pathname === "/dashboard" || children == null ? (
             <>
               {Workflow}

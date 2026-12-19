@@ -73,7 +73,7 @@ export class LeadsAgent extends Agent {
           leads: [],
           found: 0,
           needs: ["site_brain"],
-          question: "I need to read your website first so I know who your buyers are. Run the site analysis (Site Brain), then try Auto again — I'll find buyers by myself.",
+          question: "I need to read your website first so I know who your buyers are. Add your website (mencra.com/onboarding for a new account), then ask again and I'll find buyers by myself.",
           sent: false as const,
           note: "No search was run — your Site Brain needs building first.",
         };

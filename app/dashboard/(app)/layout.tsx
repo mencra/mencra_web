@@ -1,4 +1,3 @@
-import { redirect } from "next/navigation";
 import MrLxwaDashboard from "@/components/MrLxwaDashboard";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import UpgradePopup from "@/components/dashboard/UpgradePopup";
@@ -14,29 +13,16 @@ import { countContentItems } from "@/lib/content-list";
  *
  *  The chat history is read here on the server, so the very first paint already has it.
  *
- *  SPEED (2026-11-20): nothing here waits for anything it does not need. The onboarding check and the chat history are independent, so they run TOGETHER (they used to
- *  run one after the other: the layout's wait was the SUM of three round trips, it is now the longest one). And "this workspace is onboarded" never goes back to false,
- *  so once a server instance has seen it, that check costs nothing on every later page. */
-const onboardedTenants = new Set<string>();
-
+ *  A new account lands here directly: nothing forces the setup steps (owner 2026-12-19: signing in with Google must not
+ *  turn into "connect your website"). SetupNotice says what is missing and links to the steps for whoever wants them. */
 export default async function DashboardShellLayout({ children }: { children: React.ReactNode }) {
   const { supabase, tenantId } = await getRequestContext();
 
-  const gate = async (): Promise<boolean> => {
-    if (!tenantId || onboardedTenants.has(tenantId)) return false;
-    const { data, error } = await supabase.from("tenants").select("onboarded").eq("id", tenantId).single();
-    if (!error && data?.onboarded === true) onboardedTenants.add(tenantId);
-    // Redirects ONLY on a definite `onboarded === false`; a failed read must never look like a brand-new account.
-    return !error && data?.onboarded === false;
-  };
-
-  const [needsOnboarding, history, approvals] = await Promise.all([
-    gate(),
+  const [history, approvals] = await Promise.all([
     tenantId ? loadChatHistory(supabase, tenantId) : Promise.resolve(null),
     // the sidebar's "waiting for approval" badge: the number, read with everything else, so the shell does not ask for it again after it loads
     tenantId ? countContentItems(supabase, tenantId).catch(() => null) : Promise.resolve(null),
   ]);
-  if (needsOnboarding) redirect("/onboarding");
 
   const initialChat = history && !history.error ? { conversations: history.conversations, latestMessages: history.latestMessages } : null;
   return (

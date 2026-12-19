@@ -230,6 +230,17 @@ export class WriterAgent extends Agent {
       };
     }
 
+    // Nothing known about the business (no site read, no website, no description): an article written now could be
+    // anyone's. A new account can reach the chat without any setup, so this is asked here, before a token is spent.
+    if (!profile) {
+      const { data: t, error } = await supabase.from("tenants").select("website_url, niche").eq("id", tenantId).maybeSingle();
+      // A failed read never blocks the article.
+      if (!error && t && !t.website_url && !t.niche) {
+        ctx.onProgress({ label: NO_BUSINESS_SENTENCE });
+        return { topic: topic.trim(), written: false, reason: NO_BUSINESS_SENTENCE, chosenBy, scheduleRunId: scheduleRunId ?? null };
+      }
+    }
+
     // Ground the draft in THIS business: the Site Brain (what they do, what they sell with
     // real URLs, the proof they may state, their voice), its niche/audience/tone, and its own
     // crawled pages ordered so the ones in this article's own topic cluster come first.
@@ -574,6 +585,9 @@ async function loadWriterContext(tenantId: string, topic: string, profile: SiteP
 function normalizeUrl(url: string): string {
   return String(url ?? "").trim().toLowerCase().replace(/\/+$/, "");
 }
+
+const NO_BUSINESS_SENTENCE =
+  "I did not write it yet, because I don't know your business and the article would be generic. Add your website, or say what you sell in two lines, at mencra.com/onboarding, then ask me again.";
 
 // ── what the user is told when a duplicate stops the article (§25.5) ────────────────────────
 
