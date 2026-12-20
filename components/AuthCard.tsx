@@ -112,7 +112,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
     <div className="lg-page">
       <GoogleOneTap />
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300..800&display=swap" />
-      <style dangerouslySetInnerHTML={{ __html: CSS }} />
+      <style dangerouslySetInnerHTML={{ __html: AUTH_CSS }} />
 
       <main id="main" className="lg-wrap">
         <Link href="/" className="lg-logo" aria-label={BRAND.name}><Logo /></Link>
@@ -193,7 +193,8 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
   );
 }
 
-const CSS = `
+/** The look of the log in and sign up pages; /auth/set-password uses the same one. */
+export const AUTH_CSS = `
 .lg-page{min-height:100vh;background:#fff;
   background-image:radial-gradient(ellipse 60% 340px at 50% -40px,#d9d2ff 0%,rgba(239,236,255,.55) 45%,rgba(255,255,255,0) 100%);
   background-repeat:no-repeat;

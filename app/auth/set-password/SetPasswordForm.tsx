@@ -1,44 +1,73 @@
 "use client";
+import Link from "next/link";
 import { useState } from "react";
+import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { AUTH_CSS } from "@/components/AuthCard";
+import { BRAND } from "@/lib/brand";
+import { Logo } from "@/components/landing-v2/Logo";
+import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 
-/** Choose a password for this account. After it is saved, "Log in with email and password" works as well as Google. */
+/** Choose a password for this account, in the same look as the log in page. After it is saved, email and password work as well as Google. */
 export function SetPasswordForm({ email }: { email: string }) {
   const [pw, setPw] = useState("");
   const [again, setAgain] = useState("");
   const [show, setShow] = useState(false);
-  const [error, setError] = useState("");
+  const [err, setErr] = useState<{ pw?: string; again?: string; save?: string }>({});
   const [busy, setBusy] = useState(false);
 
-  const save = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setError("");
-    if (pw.length < 8) { setError(`Use at least 8 characters. Right now it is ${pw.length}.`); return; }
-    if (pw !== again) { setError("The two passwords are not the same."); return; }
+  const save = async () => {
+    if (busy) return;
+    const fe: typeof err = {};
+    if (pw.length < 8) fe.pw = `Use at least 8 characters. Right now it is ${pw.length}.`;
+    else if (pw !== again) fe.again = "The two passwords are not the same.";
+    setErr(fe);
+    if (fe.pw || fe.again) return;
     setBusy(true);
-    const { error: err } = await createClient().auth.updateUser({ password: pw });
-    if (err) { setBusy(false); setError(err.message); return; }
+    const { error } = await createClient().auth.updateUser({ password: pw });
+    if (error) { setBusy(false); setErr({ save: error.message }); return; }
+    // A full page load, like the other log ins, so the session cookie is read by the dashboard.
     window.location.href = "/dashboard";
   };
 
+  const eye = (
+    <button type="button" className="lg-eye" onClick={() => setShow((v) => !v)} aria-label={show ? "Hide password" : "Show password"}>
+      {show ? <EyeOff size={18} /> : <Eye size={18} />}
+    </button>
+  );
+
   return (
-    <main id="main" className="mx-auto flex min-h-screen max-w-[440px] flex-col justify-center px-6 py-12 text-[#171717]" style={{ colorScheme: "light", background: "#fff" }}>
-      <h1 className="text-[28px] font-semibold leading-tight">Set your password</h1>
-      <p className="mt-3 text-[15px] leading-[1.6] text-[#525252]">
-        {email ? <>You are signed in as <b>{email}</b>. </> : null}Choose a password so you can also log in with your email and password. Google login keeps working.
-      </p>
-      <form onSubmit={save} className="mt-6 space-y-4">
-        <label className="block text-[14px] font-medium">New password
-          <input type={show ? "text" : "password"} value={pw} onChange={(e) => setPw(e.target.value)} autoComplete="new-password" className="mt-1 h-12 w-full rounded-xl border border-[#d4d4d4] px-4 text-[16px]" />
-        </label>
-        <label className="block text-[14px] font-medium">Type it again
-          <input type={show ? "text" : "password"} value={again} onChange={(e) => setAgain(e.target.value)} autoComplete="new-password" className="mt-1 h-12 w-full rounded-xl border border-[#d4d4d4] px-4 text-[16px]" />
-        </label>
-        <label className="flex items-center gap-2 text-[14px] text-[#525252]"><input type="checkbox" checked={show} onChange={(e) => setShow(e.target.checked)} /> Show the password</label>
-        {error && <p role="alert" className="text-[14px] text-[#b91c2e]">{error}</p>}
-        <button type="submit" disabled={busy} className="h-12 w-full rounded-full bg-[#262626] text-[16px] font-medium text-white disabled:opacity-60">{busy ? "Saving…" : "Save password"}</button>
-      </form>
-      <p className="mt-6 text-[14px]"><a className="text-[#5242d8] underline" href="/dashboard">Skip for now</a></p>
-    </main>
+    <div className="lg-page">
+      <AsyncFont href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300..800&display=swap" />
+      <style dangerouslySetInnerHTML={{ __html: AUTH_CSS }} />
+      <main id="main" className="lg-wrap">
+        <Link href="/" className="lg-logo" aria-label={BRAND.name}><Logo /></Link>
+        <h1 className="lg-h1">Set your password</h1>
+        <p className="lg-sub">{email ? <>You are signed in as <b>{email}</b>. </> : null}Choose a password so you can also log in with your email. Google login keeps working.</p>
+
+        <div className="lg-field">
+          <label htmlFor="sp-pw">New password</label>
+          <div className="lg-pwwrap">
+            <input id="sp-pw" type={show ? "text" : "password"} placeholder="Create a strong password" value={pw} autoComplete="new-password"
+              onChange={(e) => { setPw(e.target.value); if (err.pw) setErr((f) => ({ ...f, pw: undefined })); }} aria-invalid={!!err.pw} aria-describedby={err.pw ? "sp-pw-err" : "sp-pw-hint"} />
+            {eye}
+          </div>
+          {err.pw ? <p id="sp-pw-err" className="lg-ferr" role="alert">{err.pw}</p> : <p id="sp-pw-hint" className="lg-hint">At least 8 characters. Use the eye icon to check what you typed.</p>}
+        </div>
+
+        <div className="lg-field">
+          <label htmlFor="sp-again">Type it again</label>
+          <div className="lg-pwwrap">
+            <input id="sp-again" type={show ? "text" : "password"} placeholder="Repeat the password" value={again} autoComplete="new-password"
+              onChange={(e) => { setAgain(e.target.value); if (err.again) setErr((f) => ({ ...f, again: undefined })); }} onKeyDown={(e) => e.key === "Enter" && save()} aria-invalid={!!err.again} aria-describedby={err.again ? "sp-again-err" : undefined} />
+          </div>
+          {err.again && <p id="sp-again-err" className="lg-ferr" role="alert">{err.again}</p>}
+        </div>
+
+        {err.save && <p className="lg-error" role="alert">{err.save}</p>}
+        <button type="button" className="lg-primary" disabled={busy} onClick={save}>{busy ? "One moment…" : "Save password"}</button>
+        <p className="lg-switch"><Link href="/dashboard" className="lg-link">Skip for now</Link></p>
+      </main>
+    </div>
   );
 }
