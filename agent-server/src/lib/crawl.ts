@@ -280,7 +280,7 @@ export type ExtractedPage = {
  *  repeated into all 156 rows, which is how "every page mentions ISO 9001" became true and
  *  useless. `header` and `aside` join them for the same reason. Headings are read BEFORE the
  *  strip so a page whose H1 lives inside its header is not left anonymous. */
-export async function extractPage(url: string): Promise<ExtractedPage | null> {
+export async function extractPage(url: string, renderer?: { html(url: string): Promise<string | null> }): Promise<ExtractedPage | null> {
   try {
     const res = await fetchWithRetry(url);
     if (!res) return null;
@@ -292,7 +292,7 @@ export async function extractPage(url: string): Promise<ExtractedPage | null> {
     const plain = readHtml(await res.text(), url, statusCode);
     if (plain && plain.wordCount >= THIN_WORDS) return plain;
     // Little or no text in the HTML: the page is probably written by JavaScript, so read it as a browser shows it.
-    const html = await renderHtml(url);
+    const html = await (renderer ? renderer.html(url) : renderHtml(url));
     const rendered = html ? readHtml(html, url, statusCode) : null;
     return rendered && rendered.wordCount > (plain?.wordCount ?? 0) ? rendered : plain;
   } catch {

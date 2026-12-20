@@ -2,6 +2,8 @@
  *  Pure. Every number is the worker's own (jobs_log.detail.progress); a job that has not reported a
  *  count has no percentage, never an invented one. */
 
+import { plainError } from "./plain-error";
+
 export type ActivityItem = {
   id: string;
   agent: string;
@@ -71,7 +73,7 @@ export function shapeJob(row: JobRow, now: number): ActivityItem | null {
     agent: row.agent,
     title,
     label:
-      status === "failed" ? String(row.message ?? "Could not finish").slice(0, 140)
+      status === "failed" ? plainError(row.message).slice(0, 140)
       : status === "done" ? "Finished"
       : status === "stalled" ? "Not responding"
       : status === "queued" ? "Waiting to start"

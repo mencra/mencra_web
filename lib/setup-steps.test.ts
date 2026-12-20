@@ -32,3 +32,10 @@ test("a failed or dead run shows as a problem and does not block the other steps
   assert.deepEqual(nextRuns(setupSteps(f, now)), ["leads", "boss"]);
   assert.equal(state(facts({ jobs: { ...facts().jobs, crawler: { status: "running", at: at(30) } } })).read, "problem");
 });
+
+test("the audit is left to the analyst for two minutes after it finishes", () => {
+  const fresh = facts({ pages: 5, understood: true, jobs: { ...facts().jobs, analyst: { status: "success", at: at(1) } } });
+  assert.deepEqual(nextRuns(setupSteps(fresh, now)), ["leads", "boss"]);
+  const later = facts({ pages: 5, understood: true, jobs: { ...facts().jobs, analyst: { status: "success", at: at(5) } } });
+  assert.deepEqual(nextRuns(setupSteps(later, now)), ["audit", "leads", "boss"]);
+});

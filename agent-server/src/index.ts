@@ -130,6 +130,17 @@ app.post("/jobs/:type", async (req, res) => {
     if (row && Date.now() - Date.parse(row.at ?? row.created_at) < 2 * 60_000) return res.json({ ok: true, jobId: null, alreadyRunning: true });
   }
 
+  // A job still waiting for a free worker has no jobs_log row yet, so it is looked up in the queue. Without this,
+  // every dashboard poll added another copy whenever other customers were ahead.
+  if (type === "crawler" || type === "analyst" || type === "audit" || rest.setup === true) {
+    try {
+      const waiting = await boss.getDb().executeSql("select 1 from pgboss.job where name = $1 and data->>'tenantId' = $2 and state in ('created', 'retry') limit 1", [type, tenantId]);
+      if (waiting.rows.length) return res.json({ ok: true, jobId: null, alreadyRunning: true });
+    } catch (e: any) {
+      console.error("[jobs] queue look-up failed, allowing:", e?.message);
+    }
+  }
+
   try {
     // If Postgres is unreachable, fail loudly within 8s instead of hanging the request forever.
     const jobId = await Promise.race([

@@ -1,6 +1,8 @@
 /** The first round of work for a new website, in order, with what each step needs. Pure: the facts come from
  *  /api/setup. Reading and understanding go first; audit, leads and the article then run together; the rest need the customer. */
 
+import { plainError } from "./plain-error";
+
 export type StepState = "done" | "running" | "waiting" | "next" | "problem" | "you";
 export type Job = { status: string; at: string; message?: string | null } | null;
 export type Facts = {
@@ -16,7 +18,7 @@ const STALL_MS = 12 * 60_000;
 const active = (j: Job, now: number) => !!j && (j.status === "running" || j.status === "queued") && now - Date.parse(j.at) < STALL_MS;
 const broke = (j: Job, now: number) =>
   !j ? null
-  : j.status === "error" || j.status === "skipped" ? j.message || "Could not finish."
+  : j.status === "error" || j.status === "skipped" ? plainError(j.message)
   : (j.status === "running" || j.status === "queued") && !active(j, now) ? "It stopped before finishing."
   : null;
 
@@ -32,7 +34,7 @@ export function setupSteps(f: Facts, now = Date.now()): Step[] {
       : done ? { id, title, state: "done", note: ok, href }
       : !needs ? { id, title, state: "waiting", note: waitFor }
       : failed ? { id, title, state: "problem", note: failed, href, run }
-      : job ? { id, title, state: "problem", note: job.message || empty, href, run }
+      : job ? { id, title, state: "problem", note: job.message ? plainError(job.message) : empty, href, run }
       : { id, title, state: "next", note: "Starts by itself.", run };
     steps.push(s);
   };
@@ -42,7 +44,9 @@ export function setupSteps(f: Facts, now = Date.now()): Step[] {
   const known = f.understood && !active(j.analyst, now);
   auto("read", "Read your website", [j.crawler], f.pages > 0, f.website, "Waits for your website.", "crawler", "/dashboard/site-brain", `${f.pages} page(s) read.`, "No page could be read.");
   auto("brain", "Understand your business", [j.analyst], f.understood, f.pages > 0 && !active(j.crawler, now), "Waits for the website to be read.", "analyst", "/dashboard/site-brain", "Your business profile is ready.", "It could not build a profile from those pages.");
-  auto("audit", "Audit your website", [j.audit], f.audits > 0, known, "Waits until your business is understood.", "audit", "/dashboard/audit", "The report is ready.", "No report was produced.");
+  // The analyst queues the first audit itself the moment it finishes; asking for one too would only make a second, refused run.
+  const handedOver = j.analyst?.status === "success" && now - Date.parse(j.analyst.at) < 2 * 60_000;
+  auto("audit", "Audit your website", [j.audit], f.audits > 0, known && !handedOver, "Waits until your business is understood.", "audit", "/dashboard/audit", "The report is ready.", "No report was produced.");
   auto("leads", "Find leads", [j.leads], f.leads > 0, known, "Waits until your business is understood.", "leads", "/dashboard/leads", `${f.leads} lead(s) found.`, "No lead was found. Open Leads to check who you sell to.");
   auto("article", "Write your first article", [j.writer, j.keyword, j.boss], f.articles > 0, known, "Waits until your business is understood.", "boss", "/dashboard/approvals", "Waiting in Approvals for you.", "No article was written.");
 

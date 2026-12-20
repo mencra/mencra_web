@@ -73,7 +73,7 @@ export async function POST(req: NextRequest) {
   const types = retry ? steps.flatMap((x) => (x.state === "problem" && x.run === retry ? [x.run!] : [])) : nextRuns(steps);
   // Full quality: every page is read and audited. Only the first article is limited to one.
   const SIZE: Record<string, Record<string, number>> = { boss: { count: 1 } };
-  const results = await Promise.all(types.map((t) => enqueueAgentJob(t as AgentJobType, s.tenantId, { taskLabel: LABEL[t], ...SIZE[t] })));
+  const results = await Promise.all(types.map((t) => enqueueAgentJob(t as AgentJobType, s.tenantId, { taskLabel: LABEL[t], setup: true, ...SIZE[t] })));
   const failed = results.find((r) => !r.ok);
   return NextResponse.json({ ok: !failed, started: types.filter((_, i) => results[i].ok), error: failed && !failed.ok ? failed.error : undefined });
 }

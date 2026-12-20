@@ -2,6 +2,7 @@ import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { discover, extractPage, normalizeSiteUrl } from "../lib/crawl.js";
 import { embed } from "../lib/embeddings.js";
+import { createRenderer } from "../lib/renderMcp.js";
 import { completeJson } from "../lib/llm.js";
 import { supabase } from "../supabase.js";
 import { enqueue } from "../queues.js";
@@ -59,22 +60,35 @@ export class CrawlerAgent extends Agent {
     // crawl could quietly leave holes in the knowledge base and still report success.
     const failures: { url: string; error: string }[] = [];
 
+    // One browser for the whole crawl, started only when a page turns out to be written by JavaScript.
+    const renderer = createRenderer();
+    const whyUnreadable: Record<string, number> = {};
     let seen = 0;
     let finished = 0;
     // Set when the embedding service fails: the pages are still saved, so one retired model cannot stop onboarding.
     let noVectors = "";
+    let embedMisses = 0;
     const readOne = async ({ url, depth }: (typeof urls)[number]) => {
       seen++;
       // Reported BEFORE the page is fetched, so the URL on screen is the one being worked on. `done` counts pages
       // finished, readable or not, so the bar moves even while pages are being skipped.
       ctx.onProgress({ phase: "reading", done: finished, seen, total: urls.length, current: url, label: `Reading page ${seen} of ${urls.length}` });
-      const page = await extractPage(url);
-      if (!page) { unreadable++; return; }
+      const page = await extractPage(url, renderer);
+      if (!page) {
+        unreadable++;
+        const why = renderer.lastError || "no readable text";
+        whyUnreadable[why] = (whyUnreadable[why] ?? 0) + 1;
+        return;
+      }
       try {
         let vector: number[] | null = null;
         if (!noVectors) {
-          try { vector = await embed(`${page.title}\n\n${page.text}`); }
-          catch (e: any) { noVectors = String(e?.message ?? e).slice(0, 200); console.error("[crawler] embeddings unavailable:", noVectors); }
+          // One slow answer must not cost every page its search index: give up only after three misses in a row.
+          try { vector = await embed(`${page.title}\n\n${page.text}`); embedMisses = 0; }
+          catch (e: any) {
+            console.error("[crawler] embedding failed:", e?.message);
+            if (++embedMisses >= 3) noVectors = String(e?.message ?? e).slice(0, 200);
+          }
         }
         const { error } = await supabase
           .from("site_pages")
@@ -109,12 +123,16 @@ export class CrawlerAgent extends Agent {
     };
     // Three pages at a time: a JavaScript site is read in a browser, which takes seconds per page.
     let next = 0;
-    await Promise.all([0, 1, 2].map(async () => {
-      while (next < urls.length) {
-        await readOne(urls[next++]);
-        finished++;
-      }
-    }));
+    try {
+      await Promise.all([0, 1, 2].map(async () => {
+        while (next < urls.length) {
+          await readOne(urls[next++]);
+          finished++;
+        }
+      }));
+    } finally {
+      await renderer.close();
+    }
 
     // ── Prune what this crawl could not find ────────────────────────────────────────────
     //
@@ -143,7 +161,7 @@ export class CrawlerAgent extends Agent {
       throw new Error(
         failures.length
           ? `Found ${urls.length} page(s) but could not index any. First error: ${failures[0].error}`
-          : `Found ${urls.length} page(s) but none could be read.`,
+          : `Found ${urls.length} page(s) but none could be read (${Object.keys(whyUnreadable).join("; ") || "no readable text"}).`,
       );
     }
 
@@ -196,6 +214,8 @@ export class CrawlerAgent extends Agent {
       skipped: failures.length + unreadable,
       // Named, not just counted: "40 skipped" tells you nothing about whether it matters.
       failures,
+      // Why pages could not be read, counted, so "36 skipped" always comes with a reason.
+      ...(unreadable ? { unreadableBecause: whyUnreadable } : {}),
       ...(noVectors ? { searchIndex: `Pages saved without a search index: ${noVectors}` } : {}),
     };
   }
