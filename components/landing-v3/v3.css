@@ -479,7 +479,8 @@ html:has(.lightbox[open]){overflow:hidden}
 @media (max-width:900px){
   .v3 .chip{display:inline-flex;align-items:center;min-height:44px;padding:8px 16px}
   .v3 footer li a{display:inline-flex;align-items:center;min-height:44px}
-  .v3 .btn.sm,.v3 .more{min-height:44px;display:inline-flex;align-items:center}
+  /* not the header buttons: .navend .soft is hidden on phones (an earlier version of this rule showed it again and pushed the menu button off the screen) */
+  .v3 main .btn.sm,.v3 .drawer .btn.sm,.v3 .person .more{min-height:44px;display:inline-flex;align-items:center}
   .v3 .facts{grid-template-columns:1fr}
 }
 /* hero on a phone: the picture is shorter so the heading and the main button are on the first screen */

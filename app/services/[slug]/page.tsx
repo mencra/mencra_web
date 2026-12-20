@@ -88,7 +88,7 @@ export default async function ServicePage({ params }: Props) {
 
           {shot ? (
             <section className="pad">
-              <h2 className="mid center">What you see in MenCra</h2>
+              <h2 className="mid center">{s.agent} in the MenCra dashboard</h2>
               <div className="screens single"><Screen id={shot} sizes="(max-width: 900px) 94vw, 900px" /></div>
             </section>
           ) : (
@@ -118,15 +118,15 @@ export default async function ServicePage({ params }: Props) {
             <h2 className="mid center">{seo.exampleHeading}</h2>
             <div className="bento">
               {guide.grows.map(([title, text], i) => <div key={title} className={`box ${["", "yellow", "peach"][i]}`}><h3>{title}</h3><p>{text}</p></div>)}
-              <div className="box span2"><h3>What it looks like</h3><p>{guide.example}</p></div>
-              <div className="box yellow"><h3>What it needs</h3><p>{s.needs}</p></div>
+              <div className="box span2"><h3>{s.agent} in practice</h3><p>{guide.example}</p></div>
+              <div className="box yellow"><h3>What {s.agent} needs to start</h3><p>{s.needs}</p></div>
             </div>
           </section>
 
           <section className="pad narrow">
             <h2 className="mid">Everything {s.agent} does</h2>
             <ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul>
-            <h2 className="mid">Limits and what you need</h2>
+            <h2 className="mid">{s.agent}: limits to know about</h2>
             <ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul>
           </section>
 
@@ -136,7 +136,7 @@ export default async function ServicePage({ params }: Props) {
           </section>
 
           <section className="pad narrow">
-            <h2 className="mid">Pricing and daily limits</h2>
+            <h2 className="mid">Pricing and daily limits for {seo.phrase}</h2>
             <p style={{ marginTop: 16 }}>{seo.daily ?? `${s.agent} is included in the free trial, ${PLANS.starter.name} and ${PLANS.growth.name}.`} The free trial lasts {TRIAL_DAYS} days and needs no card. After that {PLANS.starter.name} is ${PLANS.starter.price} a month and {PLANS.growth.name} is ${PLANS.growth.price} a month. <Link href="/pricing" style={{ textDecoration: "underline" }}>Compare the plans</Link>.</p>
           </section>
 

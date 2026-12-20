@@ -29,7 +29,7 @@ export const DEPARTMENTS: Department[] = [
     ],
   },
   {
-    id: "health", name: "Website health", goal: "Finds what is wrong with your website", color: "#0089ab", tint: "#eafaff", shot: "audit",
+    id: "health", name: "Website health", goal: "Finds what is wrong with your website", color: "#00718c", tint: "#eafaff", shot: "audit",
     members: [
       { agent: "Mr. Audit", slug: "website-audit", role: "Website SEO audit", does: "A website SEO audit finds problems that cost you visitors. Mr. Audit checks for broken links, missing titles, security gaps and slow pages, then lists how to fix each one, the most serious first." },
     ],

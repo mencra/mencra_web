@@ -1,7 +1,8 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { LegalPage, H2 } from "@/components/legal/LegalPage";
+import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
+import { REFUND_DAYS } from "@/lib/legal";
 import { pageMeta } from "@/lib/page-meta";
 import { PAGE_UPDATED, longDate } from "@/lib/page-dates";
 import { SITE_URL } from "@/lib/brand";
@@ -18,8 +19,10 @@ export default function ContactPage() {
     <LegalPage title="Contact MenCra support" intro={`Write to ${BRAND.name} support from the email on your account and tell us what happened. Include the date and the page you were on, and a screenshot if you can.`} updated={false} faq={null}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <section><H2>Email support</H2><p><a className={link} href={`mailto:${BRAND.supportEmail}`}>{BRAND.supportEmail}</a></p></section>
-      <section><H2>Billing and refunds</H2><p>Include the date and amount of the payment. See the <Link className={link} href="/refund">Refund Policy</Link>.</p></section>
-      <section><H2>Privacy and your data</H2><p>You can ask for a copy, a correction or deletion of your data. See the <Link className={link} href="/privacy">Privacy Policy</Link>.</p></section>
+      <section><H2>What to put in your message</H2><UL items={["The email address of your MenCra account, so we can find it.", "What you were trying to do and what happened instead.", "The page you were on, and a screenshot if you can.", "For a payment: the date and the amount."]} /></section>
+      <section><H2>Billing and refunds</H2><p>Include the date and amount of the payment. You can ask for a full refund within {REFUND_DAYS} days of a payment, and we reply within 5 working days. Online checkout is not open yet: to change plan, write to us from the email on your account. See the <Link className={link} href="/refund">Refund Policy</Link>.</p></section>
+      <section><H2>Privacy and your data</H2><p>You can ask for a copy, a correction or deletion of your data, or ask us to close your account. Say which one in your message. See the <Link className={link} href="/privacy">Privacy Policy</Link>.</p></section>
+      <section><H2>Help with the product</H2><p>Most questions are answered in the <Link className={link} href="/faq">frequently asked questions</Link>, and the chat on your dashboard can help while you are signed in. Our plans and daily limits are on the <Link className={link} href="/pricing">pricing page</Link>.</p></section>
       <section><H2>Stop messages from a MenCra user</H2><p>If a business using {BRAND.name} contacted you and you do not want more messages, reply asking them to stop, or write to us with the number or email address that was contacted.</p></section>
       <p className="text-[14px] text-[#525252]">Last updated {longDate(PAGE_UPDATED["/contact"])}</p>
       {BRAND.legalName && <section><H2>Operator</H2><p>{BRAND.name} is operated by {BRAND.legalName}.</p></section>}
