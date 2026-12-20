@@ -14,8 +14,13 @@ import { POSTS } from "@/lib/blog";
 import type { ShotId } from "@/lib/shots";
 import { GUIDES } from "@/lib/agent-guides";
 import { pageMeta } from "@/lib/page-meta";
+import { SERVICE_SEO } from "@/lib/service-seo";
+import { PAGE_UPDATED, longDate } from "@/lib/page-dates";
+import { ORG_ID, breadcrumbs, organization } from "@/lib/structured-data";
+import { shotUrl } from "@/lib/shots";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { TRIAL_DAYS } from "@/lib/plan-limits";
+import { PLANS } from "@/lib/plans";
 
 /** One page per team member: what it does, how it works, how that helps a business, and its limits. */
 type Props = { params: Promise<{ slug: string }> };
@@ -31,17 +36,29 @@ const SHOT: Record<string, ShotId> = { "business-learning": "dashboard", "keywor
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const s = find((await params).slug);
-  return s ? pageMeta(`${s.agent}: ${s.name}`, s.summary, `/services/${s.slug}`) : {};
+  const seo = s && SERVICE_SEO[s.slug];
+  return s && seo ? pageMeta(seo.metaTitle, seo.metaDescription, `/services/${s.slug}`) : {};
 }
 
 export default async function ServicePage({ params }: Props) {
   const s = find((await params).slug);
   if (!s) notFound();
   const guide = GUIDES[s.slug];
+  const seo = SERVICE_SEO[s.slug];
   const url = `${SITE_URL}/services/${s.slug}`;
+  const updated = PAGE_UPDATED[`/services/${s.slug}`] ?? PAGE_UPDATED.default;
+  const shot = SHOT[s.slug];
   const data = [
-    { "@context": "https://schema.org", "@type": "BreadcrumbList", itemListElement: [["Home", SITE_URL], ["Services", `${SITE_URL}/services`], [s.name, url]].map(([name, item], i) => ({ "@type": "ListItem", position: i + 1, name, item })) },
-    { "@context": "https://schema.org", "@type": "Service", name: s.name, description: s.summary, url, provider: { "@type": "Organization", name: BRAND.name, url: SITE_URL } },
+    organization(),
+    breadcrumbs([["Services", `${SITE_URL}/services`], [s.name, url]]),
+    {
+      "@context": "https://schema.org", "@type": "Service", "@id": `${url}#service`, name: seo.phrase.charAt(0).toUpperCase() + seo.phrase.slice(1), serviceType: seo.phrase,
+      description: seo.metaDescription, url, provider: { "@id": ORG_ID }, areaServed: "Worldwide",
+      audience: { "@type": "BusinessAudience", audienceType: "Small businesses" },
+      ...(shot ? { image: SITE_URL + shotUrl(shot, 2048) } : {}),
+      offers: { "@type": "Offer", url: `${SITE_URL}/pricing`, priceCurrency: "USD", price: String(PLANS.free.price), description: `Free for ${TRIAL_DAYS} days, then ${PLANS.starter.name} $${PLANS.starter.price} or ${PLANS.growth.name} $${PLANS.growth.price} a month` },
+    },
+    { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: seo.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
     <div className="v3 agent">
@@ -53,21 +70,26 @@ export default async function ServicePage({ params }: Props) {
         <div className="wrap">
           <header className="agenthead">
             <div>
-              <span className="tag">{s.agent}</span>
-              <h1>{s.title}</h1>
-              <p>{guide.intro}</p>
+              <span className="tag">Meet {s.agent}</span>
+              <h1>{seo.h1}</h1>
+              <p>{s.agent} {s.title.charAt(0).toLowerCase() + s.title.slice(1)}. {guide.intro}</p>
               <div className="actions">
-                <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
-                <Link href="/#pricing" className="btn white">See plans</Link>
+                <AuthLink guestHref="/signup" guestLabel="Start your 7-day free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
+                <Link href="/pricing" className="btn white">See plans</Link>
               </div>
             </div>
             <div className="portrait"><img src={`/agents/${s.slug}-c.svg`} alt={`${s.agent}, ${s.name}`} width={360} height={360} /></div>
           </header>
 
-          {SHOT[s.slug] ? (
+          <section className="pad narrow" aria-labelledby="what">
+            <h2 id="what" className="mid">What is {seo.what}?</h2>
+            <p className="answer">{seo.answer}</p>
+          </section>
+
+          {shot ? (
             <section className="pad">
               <h2 className="mid center">What you see in MenCra</h2>
-              <div className="screens single"><Screen id={SHOT[s.slug]} sizes="(max-width: 900px) 94vw, 900px" /></div>
+              <div className="screens single"><Screen id={shot} sizes="(max-width: 900px) 94vw, 900px" /></div>
             </section>
           ) : (
             <section className="pad">
@@ -84,35 +106,54 @@ export default async function ServicePage({ params }: Props) {
             <img className="band" src={`/art/${ART[s.slug]}.webp`} alt="" loading="lazy" />
           </section>
 
+          {seo.sections.map((sec) => (
+            <section key={sec.h} className="pad narrow">
+              <h2 className="mid">{sec.h}</h2>
+              {sec.p.map((t) => <p key={t} style={{ marginTop: 16 }}>{t}</p>)}
+              {sec.list && <ul className="ticks">{sec.list.map((h) => <li key={h}>{h}</li>)}</ul>}
+            </section>
+          ))}
+
           <section className="pad">
-            <h2 className="mid center">How it helps your business grow</h2>
+            <h2 className="mid center">{seo.exampleHeading}</h2>
             <div className="bento">
               {guide.grows.map(([title, text], i) => <div key={title} className={`box ${["", "yellow", "peach"][i]}`}><h3>{title}</h3><p>{text}</p></div>)}
-              <div className="box span2"><h3>An example</h3><p>{guide.example}</p></div>
+              <div className="box span2"><h3>What it looks like</h3><p>{guide.example}</p></div>
               <div className="box yellow"><h3>What it needs</h3><p>{s.needs}</p></div>
             </div>
           </section>
 
           <section className="pad narrow">
-            <h2 className="mid">Everything it does</h2>
+            <h2 className="mid">Everything {s.agent} does</h2>
             <ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul>
-            <h2 className="mid">Good to know</h2>
+            <h2 className="mid">Limits and what you need</h2>
             <ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul>
           </section>
 
-          <p className="center" style={{ textDecoration: "underline" }}>{POSTS.map((p) => <Link key={p.slug} href={`/blog/${p.slug}`}>{p.title}</Link>)}</p>
+          <section className="pad narrow" aria-labelledby="faq">
+            <h2 id="faq" className="mid">{seo.faqHeading}</h2>
+            {seo.faq.map((f) => <div key={f.q} style={{ marginTop: 22 }}><h3>{f.q}</h3><p style={{ marginTop: 6 }}>{f.a}</p></div>)}
+          </section>
 
-          <nav aria-label="Other team members" className="pad center">
-            <h2 className="mid">Meet the rest of the team</h2>
-            <ul className="chips">{SERVICES.filter((o) => o.slug !== s.slug).map((o) => <li key={o.slug}><Link className="chip" href={`/services/${o.slug}`}>{o.agent}: {o.name}</Link></li>)}</ul>
+          <section className="pad narrow">
+            <h2 className="mid">Pricing and daily limits</h2>
+            <p style={{ marginTop: 16 }}>{seo.daily ?? `${s.agent} is included in the free trial, ${PLANS.starter.name} and ${PLANS.growth.name}.`} The free trial lasts {TRIAL_DAYS} days and needs no card. After that {PLANS.starter.name} is ${PLANS.starter.price} a month and {PLANS.growth.name} is ${PLANS.growth.price} a month. <Link href="/pricing" style={{ textDecoration: "underline" }}>Compare the plans</Link>.</p>
+          </section>
+
+          <nav aria-label="Related pages" className="pad narrow">
+            <h2 className="mid">Works with the rest of the MenCra team</h2>
+            <ul className="ticks">{seo.related.map(([label, href]) => <li key={href}><Link href={href} style={{ textDecoration: "underline" }}>{label}</Link></li>)}</ul>
+            <ul className="chips" style={{ marginTop: 20 }}>{SERVICES.filter((o) => o.slug !== s.slug).map((o) => <li key={o.slug}><Link className="chip" href={`/services/${o.slug}`}>{o.agent}: {o.name}</Link></li>)}</ul>
+            <p style={{ marginTop: 20, textDecoration: "underline" }}>{POSTS.map((p) => <Link key={p.slug} href={`/blog/${p.slug}`}>{p.title}</Link>)}</p>
+            <p className="small" style={{ marginTop: 20, opacity: 0.7 }}>Last updated {longDate(updated)}</p>
           </nav>
         </div>
 
         <section className="closing">
-          <h2>Put {s.agent} to work for your business</h2>
-          <p>Start free for {TRIAL_DAYS} days. No credit card required.</p>
+          <h2>Start your 7-day free trial</h2>
+          <p>Put {s.agent} to work for your business. Free for {TRIAL_DAYS} days, no credit card required.</p>
           <div className="actions">
-            <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
+            <AuthLink guestHref="/signup" guestLabel="Start your 7-day free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
             <Link href="/contact" className="btn line">Talk to us <i>→</i></Link>
           </div>
           <img className="pit" src="/art/pit.webp" srcSet="/art/pit-1100.webp 1100w, /art/pit.webp 2048w" sizes="100vw" alt="" loading="lazy" />

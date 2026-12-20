@@ -6,6 +6,7 @@ import { GROUPS } from "./services";
 import { dailyLines, INCLUDED_IN_ALL, PLANS } from "./plans";
 import { LIMITS, TRIAL_DAYS } from "./plan-limits";
 import type { ShotId } from "./shots";
+import { MORE_POSTS } from "./blog-more";
 
 export type Post = {
   slug: string;
@@ -15,6 +16,10 @@ export type Post = {
   keywords: string[];
   description: string;
   date: string; // YYYY-MM-DD
+  /** The day the article last changed, when it is later than `date`. */
+  updated?: string;
+  /** The group on the blog page. */
+  category?: "Leads" | "WhatsApp and email" | "SEO and articles" | "Website health" | "Product";
   cover: ShotId;
   answer: string;
   sections: { id: string; heading: string; text: string[]; list?: string[]; shot?: ShotId; links?: [label: string, href: string][] }[];
@@ -26,10 +31,12 @@ const agents = (group: string) => GROUPS.find((g) => g.id === group)!.services.m
 export const POSTS: Post[] = [
   {
     slug: "what-is-mencra",
+    category: "Product",
+    updated: "2026-12-21",
     title: "What is MenCra? AI marketing software for small business",
-    metaTitle: "AI Marketing Software for Small Business",
+    metaTitle: "What is MenCra? AI Marketing Software Explained",
     keywords: ["AI marketing software for small business", "AI marketing team", "AI lead generation", "WhatsApp follow-up automation", "AI email outreach", "AI article writer for WordPress", "website audit tool", "MenCra"],
-    description: "MenCra is AI marketing software for small businesses. It finds leads, follows up on WhatsApp and email, writes SEO articles and audits your website.",
+    description: "A plain guide to MenCra: what the nine AI agents do, what it costs, what it does not do, and how to start a 7-day free trial.",
     date: "2026-12-18",
     cover: "dashboard",
     answer: `MenCra (mencra.com) is AI marketing software for small businesses. A team of AI agents reads your website, finds businesses that could become customers, messages them on WhatsApp and email, answers replies, books meetings, writes search-focused articles and audits your website. You set the rules and approve articles. Pro costs $${PLANS.starter.price} a month and Max $${PLANS.growth.price} a month, after a free ${TRIAL_DAYS}-day trial.`,
@@ -69,5 +76,7 @@ export const POSTS: Post[] = [
     ],
   },
 ];
+
+POSTS.push(...MORE_POSTS);
 
 export const postBySlug = (slug: string) => POSTS.find((p) => p.slug === slug);

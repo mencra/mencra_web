@@ -12,7 +12,7 @@ import { TRIAL_DAYS } from "@/lib/plan-limits";
 import { breadcrumbs, organization, ORG_ID } from "@/lib/structured-data";
 
 /** Only facts the product itself backs. No team, history, customer numbers or testimonials until the owner supplies real ones. */
-export const metadata: Metadata = pageMeta("About us", `What ${BRAND.name} is, what its AI marketing team does for a small business, what you stay in control of and how to reach us.`, "/about");
+export const metadata: Metadata = pageMeta("About MenCra: the AI Marketing Team for Small Business", `Who is behind ${BRAND.name}, what the AI marketing team does for a small business, what you stay in control of and what ${BRAND.name} does not promise.`, "/about");
 
 const url = `${SITE_URL}/about`;
 const data = [
@@ -56,11 +56,23 @@ export default function AboutPage() {
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
         <div className="wrap">
-          <h1 className="big">About {BRAND.name}</h1>
+          <h1 className="big">About {BRAND.name}: an AI marketing team for small business</h1>
           <p className="lead" style={{ maxWidth: 640 }}>{BRAND.name} is an AI marketing team for a small business. It finds potential customers, messages them on WhatsApp and email, writes articles for your website and checks your website&apos;s health.</p>
 
+          {(BRAND.founder.name || BRAND.legalName || BRAND.country) && (
+            <section className="pad narrow">
+              <h2 className="mid">Who is behind {BRAND.name}</h2>
+              <ul className="ticks">
+                {BRAND.founder.name && <li>Founder: {BRAND.founder.url ? <a href={BRAND.founder.url} rel="me noopener" style={{ textDecoration: "underline" }}>{BRAND.founder.name}</a> : BRAND.founder.name}</li>}
+                {BRAND.legalName && <li>Operated by {BRAND.legalName}</li>}
+                {BRAND.country && <li>Based in {BRAND.country}</li>}
+                {BRAND.foundingDate && <li>Founded {BRAND.foundingDate}</li>}
+              </ul>
+            </section>
+          )}
+
           <section className="pad">
-            <h2 className="mid center">What the team does</h2>
+            <h2 className="mid center">What the AI team does</h2>
             <div className="bento">
               {GROUPS.map((g) => (
                 <div key={g.id} className="box">
@@ -87,10 +99,10 @@ export default function AboutPage() {
           </section>
         </div>
         <section className="closing">
-          <h2>Put the team to work for your business</h2>
-          <p>Start free for {TRIAL_DAYS} days. No credit card required.</p>
+          <h2>Start your 7-day free trial</h2>
+          <p>Put the team to work for your business. Free for {TRIAL_DAYS} days, no credit card required.</p>
           <div className="actions">
-            <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
+            <AuthLink guestHref="/signup" guestLabel="Start your 7-day free trial" authedLabel="Go to dashboard" className="btn"><i>→</i></AuthLink>
             <Link href="/pricing" className="btn line">See plans <i>→</i></Link>
           </div>
           <img className="pit" src="/art/pit.webp" srcSet="/art/pit-1100.webp 1100w, /art/pit.webp 2048w" sizes="100vw" alt="" width={2048} height={860} loading="lazy" />

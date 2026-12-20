@@ -34,7 +34,8 @@ const nextConfig = {
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https:",
       "media-src 'self' blob: https:",
-      "connect-src 'self' https: wss: http://localhost:* ws://localhost:*",
+      // localhost is for the dev server only; a production page has no reason to talk to a program on the visitor's own computer.
+      `connect-src 'self' https: wss:${process.env.NODE_ENV === "production" ? "" : " http://localhost:* ws://localhost:*"}`,
       "frame-src 'self' https: blob: data:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
@@ -43,7 +44,10 @@ const nextConfig = {
     ].join("; ");
     return [
       // Pictures: kept by the browser for a week, then refreshed in the background. Without this they are asked for again on every visit.
-      ...["shots", "art", "agents", "brand"].map((dir) => ({ source: `/${dir}/:file*`, headers: [{ key: "Cache-Control", value: "public, max-age=604800, stale-while-revalidate=2592000" }] })),
+      ...["shots", "art", "agents", "brand"].map((dir) => ({ source: `/${dir}/:file*`, headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] })),
+      // The share picture had no cache time at all (website audit, 2026-12-21).
+      { source: "/opengraph-image.png", headers: [{ key: "Cache-Control", value: "public, max-age=86400, stale-while-revalidate=2592000" }] },
+      { source: "/.well-known/security.txt", headers: [{ key: "Content-Type", value: "text/plain; charset=utf-8" }] },
       {
         source: "/:path*",
         headers: [
@@ -59,6 +63,8 @@ const nextConfig = {
   },
   async redirects() {
     return [
+      // www.mencra.com showed Vercel's error 402 (a domain pointed at a disabled deployment). Once the name is added to this project in Vercel → Settings → Domains, it goes to the bare domain.
+      { source: "/:path*", has: [{ type: "host", value: "www.mencra.com" }], destination: "https://mencra.com/:path*", permanent: true },
       // the first five blog posts were replaced by one article
       ...["what-is-an-ai-marketing-team", "find-business-leads-small-business", "whatsapp-follow-up-small-business", "get-your-business-recommended-by-ai", "website-seo-audit-checklist"].map((slug) => ({ source: `/blog/${slug}`, destination: "/blog/what-is-mencra", permanent: true })),
       { source: "/help", destination: "/faq", permanent: true },

@@ -25,7 +25,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const p = postBySlug((await params).slug);
   if (!p) return {};
   const meta = pageMeta(p.metaTitle, p.description, `/blog/${p.slug}`);
-  return { ...meta, keywords: p.keywords, authors: [{ name: BRAND.name, url: `${SITE_URL}/about` }], openGraph: { ...meta.openGraph, type: "article", publishedTime: p.date, modifiedTime: p.date, authors: [BRAND.name] } };
+  return { ...meta, keywords: p.keywords, authors: [{ name: BRAND.name, url: `${SITE_URL}/about` }], openGraph: { ...meta.openGraph, type: "article", publishedTime: p.date, modifiedTime: p.updated ?? p.date, authors: [BRAND.name] } };
 }
 
 export default async function PostPage({ params }: Props) {
@@ -37,7 +37,7 @@ export default async function PostPage({ params }: Props) {
   const data = [
     organization(),
     breadcrumbs([["Blog", `${SITE_URL}/blog`], [p.title, url]]),
-    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, keywords: p.keywords.join(", "), wordCount: words, isAccessibleForFree: true, isPartOf: { "@type": "Blog", name: `${BRAND.name} blog`, url: `${SITE_URL}/blog` }, author: { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
+    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.updated ?? p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, keywords: p.keywords.join(", "), wordCount: words, isAccessibleForFree: true, isPartOf: { "@type": "Blog", name: `${BRAND.name} blog`, url: `${SITE_URL}/blog` }, author: BRAND.founder.name ? { "@type": "Person", name: BRAND.founder.name, ...(BRAND.founder.url ? { sameAs: BRAND.founder.url } : {}) } : { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: p.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
@@ -50,7 +50,7 @@ export default async function PostPage({ params }: Props) {
         <article className="wrap post">
           <nav aria-label="Breadcrumb" className="crumbs"><Link href="/">Home</Link> / <Link href="/blog">Blog</Link></nav>
           <h1>{p.title}</h1>
-          <p className="by">By the <Link href="/about">{BRAND.name} team</Link> · Updated <time dateTime={p.date}>{longDate(p.date)}</time> · {Math.ceil(words / 220)} min read</p>
+          <p className="by">By {BRAND.founder.name ? <>{BRAND.founder.name}, <Link href="/about">{BRAND.name}</Link></> : <>the <Link href="/about">{BRAND.name} team</Link></>} · Updated <time dateTime={p.updated ?? p.date}>{longDate(p.updated ?? p.date)}</time> · {Math.ceil(words / 220)} min read</p>
           <p className="answer"><b>Short answer:</b> {p.answer}</p>
           <nav aria-label="On this page" className="toc">
             <b>On this page</b>

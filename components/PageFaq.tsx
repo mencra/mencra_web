@@ -14,7 +14,7 @@ export function PageFaq({ items, tone = "light", title = "Common questions" }: {
         {items.map((f, i) => (
           <details key={f.q} className={`group ${i ? `border-t ${c.row}` : ""}`}>
             <summary className={`flex cursor-pointer list-none items-center justify-between gap-4 px-5 py-3.5 text-[15px] font-medium [&::-webkit-details-marker]:hidden ${c.q}`}>
-              <span>{f.q}</span>
+              <h3 className="m-0 text-[15px] font-medium">{f.q}</h3>
               <span aria-hidden className={`text-[18px] leading-none transition-transform group-open:rotate-45 ${c.a}`}>+</span>
             </summary>
             <p className={`px-5 pb-4 text-[14.5px] leading-[1.6] ${c.a}`}>{f.a}</p>

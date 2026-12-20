@@ -5,14 +5,14 @@ import { PageFaq } from "@/components/PageFaq";
 import { BRAND } from "@/lib/brand";
 import { HOME_FAQ } from "@/lib/faq";
 
-export const metadata: Metadata = pageMeta("Frequently asked questions", `Answers about ${BRAND.name}: plans, leads, WhatsApp, email, articles and website audits.`, "/faq");
+export const metadata: Metadata = pageMeta("MenCra FAQ: Plans, WhatsApp, Email, Articles, Audits", `Answers about ${BRAND.name} plans and price, finding leads, WhatsApp and email messaging, articles and website audits, in plain words.`, "/faq");
 
 /** Search engines read the same questions the page shows. */
 const data = { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: Object.values(HOME_FAQ).flat().map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) };
 
 export default function FaqPage() {
   return (
-    <LegalPage title="Frequently asked questions" intro={`Answers to the questions people ask most about ${BRAND.name}.`} updated={false} faq={null}>
+    <LegalPage title="MenCra frequently asked questions" intro={`Answers to the questions people ask most about ${BRAND.name}.`} updated={false} faq={null}>
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       {Object.entries(HOME_FAQ).map(([topic, items]) => <PageFaq key={topic} title={topic} items={items} />)}
     </LegalPage>

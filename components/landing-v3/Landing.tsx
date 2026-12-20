@@ -16,33 +16,15 @@ import { POSTS } from "@/lib/blog";
 import { Lightbox } from "./Lightbox";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
-/** Made-up logos that hold the place until the owner adds real customers'. Hidden from search engines' and screen
- *  readers' text, so nobody is told these are customers. */
-const LOGOS: [string, string, string, React.ReactNode][] = [
-  ["Lumora", "#4a46c9", "name-wide", <><circle cx="12" cy="12" r="5" /><path d="M12 1v4M12 19v4M1 12h4M19 12h4M4.5 4.5l2.8 2.8M16.7 16.7l2.8 2.8M19.5 4.5l-2.8 2.8M7.3 16.7l-2.8 2.8" stroke="currentColor" strokeWidth="2" /></>],
-  ["Quillon", "#12704a", "", <path d="M12 2 22 12 12 22 2 12Zm0 6-4 4 4 4 4-4Z" fillRule="evenodd" />],
-  ["VERDAXA", "#1b1a18", "caps", <path d="M2 4h6l4 9 4-9h6L12 22Z" />],
-  ["nimbrel", "#0089ab", "", <path d="M7 19a5 5 0 0 1-.5-10A6.5 6.5 0 0 1 19 10.5a4.3 4.3 0 0 1-1 8.5Z" />],
-  ["Orvano", "#b33d0a", "", <path d="M12 2a10 10 0 1 0 0 20 10 10 0 0 0 0-20Zm0 5a5 5 0 1 1 0 10 5 5 0 0 1 0-10Z" fillRule="evenodd" />],
-  ["KESTRIQ", "#3859f9", "caps", <path d="M3 3h6v7l7-7h6l-9 9 9 9h-6l-7-7v7H3Z" />],
-  ["Fenvia", "#9a6b00", "", <path d="M4 20C4 9 11 4 20 4c0 11-7 16-16 16Zm2-2 9-9" stroke="currentColor" strokeWidth="1.5" />],
-  ["solvique", "#c9089c", "", <><rect x="2" y="2" width="9" height="9" rx="2" /><rect x="13" y="13" width="9" height="9" rx="2" /><circle cx="17.5" cy="6.5" r="4.5" /><circle cx="6.5" cy="17.5" r="4.5" /></>],
-  ["Marlowin", "#46022f", "serif", <path d="M2 20V4l10 9 10-9v16h-5v-6l-5 4-5-4v6Z" />],
-];
-
-const Dummy = ({ n }: { n: number }) => {
-  const [name, color, style, mark] = LOGOS[n - 1];
-  return (
-    <div className="tile" aria-hidden>
-      <span className={`dummy ${style}`} style={{ color }}><svg viewBox="0 0 24 24" fill="currentColor">{mark}</svg>{name}</span>
-    </div>
-  );
-};
-const Fact = ({ big, text }: { big: string; text: string }) => <div className="tile wide"><b>{big}</b><span>{text}</span></div>;
-const LANES = [
-  <><Fact big="24/7" text="WhatsApp replies at any hour, once you switch it on." /><Dummy n={1} /><Dummy n={2} /><Dummy n={3} /></>,
-  <><Dummy n={4} /><Fact big="2·5·7" text="Follow-ups after 2, 5 and 7 more days if nobody answers." /><Dummy n={5} /><Dummy n={6} /></>,
-  <><Dummy n={7} /><Dummy n={8} /><Fact big="8 pm" text="Your daily summary arrives on WhatsApp." /><Dummy n={9} /></>,
+/** Plain facts about the product, each one true today. They replace the invented customer logos that stood here until 2026-12-21:
+ *  a visitor must never be led to think made-up companies are customers. Real customer logos go here only with the customer's permission. */
+const FACTS: [string, string][] = [
+  ["24/7", "WhatsApp replies at any hour, once you switch it on."],
+  ["2·5·7", "Follow-ups after 2, 5 and 7 more days if nobody answers."],
+  ["8 pm", "Your daily summary arrives on WhatsApp."],
+  ["300", "Pages of your website that Mr. Brain reads to learn your business."],
+  ["200", "Pages checked in a website audit, 10 of them in a real Chrome browser."],
+  ["20+", "On-page SEO checks on every article, with a score."],
 ];
 
 const FEATURES: { id: string; slug: string; agent: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; colors: [string, string, string] }[] = [
@@ -70,11 +52,11 @@ export default function Landing() {
           <div className="scene"><img src="/art/hero.webp" srcSet="/art/hero-1100.webp 1100w, /art/hero.webp 2048w" sizes="100vw" alt="" width={2048} height={1000} fetchPriority="high" /></div>
           <div className="fade" />
           <div className="wrap herogrid">
-            <h1>Your AI marketing team, day and night</h1>
+            <h1>AI marketing software that finds customers and talks to them for you</h1>
             <div className="herocopy">
-              <p>Finds leads, messages them on WhatsApp and email, writes articles and audits your site.</p>
+              <p><b>Your AI marketing team, day and night.</b> It finds leads, messages them on WhatsApp and email, writes articles and audits your site.</p>
               <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Go to dashboard" className="btn white"><i>→</i></AuthLink><br />
-              <div className="heroconnect"><ConnectSiteForm label="Connect website" guestOnly /></div>
+              <div className="heroconnect"><span className="heroor">Or let it read your website first:</span><ConnectSiteForm label="Check my website free" guestOnly /></div>
               <small>{TRIAL_DAYS} days free. No credit card.</small>
             </div>
           </div>
@@ -82,9 +64,9 @@ export default function Landing() {
 
         <div className="wrap panel">
           <p>Built for consultants, clinics, local services and suppliers. Set it once and <b>it keeps working</b>.</p>
-          <div className="marquee">
-            {LANES.map((lane, i) => <div key={i} className="lane">{[0, 1, 2, 3].map((copy) => <div key={copy} className="group" aria-hidden={copy > 0}>{lane}</div>)}</div>)}
-          </div>
+          <ul className="facts">
+            {FACTS.map(([big, text]) => <li key={big} className="tile wide"><b>{big}</b><span>{text}</span></li>)}
+          </ul>
         </div>
 
         <TeamMap />
@@ -155,14 +137,14 @@ export default function Landing() {
         </section>
 
         <section className="wrap pad" id="pricing">
-          <h2 className="mid reveal center">Simple monthly pricing</h2>
+          <h2 className="mid reveal center">MenCra pricing: free for 7 days, then $5 or $15 a month</h2>
           <p className="lead">Every number is a daily maximum.</p>
           <PlanCards />
         </section>
 
         <section className="wrap pad" id="faq">
           <h2 className="mid reveal center">Frequently asked questions</h2>
-          <div className="faq">{HOME_TOP.map((f) => <details key={f.q}><summary>{f.q}</summary><p>{f.a}</p></details>)}</div>
+          <div className="faq">{HOME_TOP.map((f) => <details key={f.q}><summary><h3>{f.q}</h3></summary><p>{f.a}</p></details>)}</div>
           <p className="center" style={{ marginTop: 28 }}><Link href="/faq" className="btn line">View all questions <i>→</i></Link></p>
         </section>
 

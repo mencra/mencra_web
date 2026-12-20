@@ -142,10 +142,10 @@ export function PlanCards() {
         const mine = signedIn && plan === id;
         return (
           <div key={id} className={`plan ${id === "starter" ? "hot" : ""}`}>
-            <div><h2 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>{p.name}{mine ? " (your plan)" : ""}</h2><p>{p.tagline}</p></div>
+            <div><h3 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>{p.name}{mine ? " (your plan)" : ""}{id === "starter" ? <span className="badge"> · Most popular</span> : null}</h3><p>{p.tagline}</p></div>
             <div><strong>${p.price}</strong> <span>{id === "free" ? `for ${TRIAL_DAYS} days` : "/month"}</span></div>
             <ul>{planLines(id).map((l) => <li key={l}>{l}</li>)}</ul>
-            <AuthLink guestHref="/signup" guestLabel="Start free trial" authedHref="/dashboard/account#plans" authedLabel={mine ? "Manage plan" : "Choose in account"} className="btn" />
+            <AuthLink guestHref="/signup" guestLabel={id === "free" ? "Start your free trial" : `Start free trial, then $${p.price}/month`} authedHref="/dashboard/account#plans" authedLabel={mine ? "Manage plan" : "Choose in account"} className="btn" />
           </div>
         );
       })}

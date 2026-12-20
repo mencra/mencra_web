@@ -13,8 +13,9 @@ import { longDate } from "@/components/landing-v3/date";
 import { shotProps } from "@/components/landing-v3/Screen";
 import { SERVICES } from "@/lib/services";
 
-const description = "Learn how MenCra, the AI marketing team for small businesses, finds leads, talks to customers, writes articles and checks websites.";
-export const metadata: Metadata = { ...pageMeta("Blog: AI marketing for small business", description, "/blog"), alternates: { canonical: "/blog", languages: { en: "/blog", "x-default": "/blog" }, types: { "application/rss+xml": "/blog/feed.xml" } } };
+const description = "Guides on AI lead generation, WhatsApp and email follow-up, SEO articles and website audits for small business owners.";
+const CATEGORIES = ["Leads", "WhatsApp and email", "SEO and articles", "Website health", "Product"] as const;
+export const metadata: Metadata = { ...pageMeta("MenCra Blog: AI Marketing for Small Business", description, "/blog"), alternates: { canonical: "/blog", languages: { en: "/blog", "x-default": "/blog" }, types: { "application/rss+xml": "/blog/feed.xml" } } };
 
 const url = `${SITE_URL}/blog`;
 const data = [
@@ -31,14 +32,15 @@ export default function BlogPage() {
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
         <div className="wrap">
-          <h1 className="big">The {BRAND.name} blog</h1>
+          <h1 className="big">{BRAND.name} blog: AI marketing for small business</h1>
           <p className="lead" style={{ maxWidth: 620 }}>{description}</p>
+          <h2 className="mid" style={{ marginTop: 32 }}>Latest articles</h2>
           <ul className="featured">
             {POSTS.map((p) => (
               <li key={p.slug}>
                 <div>
-                  <time dateTime={p.date}>{longDate(p.date)}</time>
-                  <h2><Link href={`/blog/${p.slug}`}>{p.title}</Link></h2>
+                  <time dateTime={p.updated ?? p.date}>{longDate(p.updated ?? p.date)}</time>
+                  <h3><Link href={`/blog/${p.slug}`}>{p.title}</Link></h3>
                   <p>{p.answer}</p>
                   <Link href={`/blog/${p.slug}`} className="btn">Read the article <i>→</i></Link>
                 </div>
@@ -46,6 +48,13 @@ export default function BlogPage() {
               </li>
             ))}
           </ul>
+          <section className="pad">
+            <h2 className="mid">Guides by topic</h2>
+            {CATEGORIES.map((c) => {
+              const list = POSTS.filter((p) => p.category === c);
+              return list.length ? <div key={c}><h3 style={{ marginTop: 20 }}>{c}</h3><ul className="ticks">{list.map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`} style={{ textDecoration: "underline" }}>{p.title}</Link></li>)}</ul></div> : null;
+            })}
+          </section>
           <section className="pad center">
             <h2 className="mid">Meet the agents</h2>
             <p className="chiprow center">{SERVICES.map((x) => <Link key={x.slug} href={`/services/${x.slug}`}>{x.agent}: {x.name}</Link>)}</p>

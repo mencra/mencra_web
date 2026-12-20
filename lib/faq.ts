@@ -3,6 +3,7 @@
 import { BRAND } from "./brand";
 import { LIMITS, TRIAL_DAYS } from "./plan-limits";
 import { PLANS } from "./plans";
+import { REFUND_DAYS } from "./legal";
 
 export type Faq = { q: string; a: string };
 
@@ -35,6 +36,14 @@ const Q = {
   leadsFewer: { q: "Why did I get fewer leads than the daily number?", a: "The daily number is a maximum. Some searches find fewer businesses with a way to contact them, and duplicates are removed." },
   waHow: { q: "How does WhatsApp work?", a: "You link your own WhatsApp number by scanning a QR code. Messages go from that number, inside the sending hours you set." },
   waSafe: { q: "Can WhatsApp restrict my number?", a: "It is possible. WhatsApp does not like unwanted messages, and this connection is not an official WhatsApp Business API. A new number therefore starts with fewer messages, and anyone who asks to stop is never messaged again. Only contact people you have a lawful reason to contact." },
+  waAllowed: { q: "Is automated WhatsApp messaging allowed?", a: `WhatsApp limits unwanted and automated messages, and its business rules ask for a person's consent before a business writes to them. ${BRAND.name} links your own number with a QR code, which is not the official WhatsApp Business API, so read WhatsApp's current terms and the law where you work before you start.` },
+  waConsent: { q: "Who should I message on WhatsApp?", a: "Only people you have a lawful reason to contact and who would expect to hear from you. Messaging strangers in bulk is what gets numbers restricted." },
+  waStop: { q: "What happens when someone asks me to stop?", a: "They are never messaged again. The assistant also steps back when you take over a chat." },
+  waLimits: { q: "How many WhatsApp messages are sent each day?", a: `New people are contacted one at a time, with a pause, inside your sending hours. The daily maximum is ${pro.whatsappNew} first messages on ${PLANS.starter.name} and ${max.whatsappNew} on ${PLANS.growth.name}, and a new number starts lower. Replies and follow-ups do not count.` },
+  afterTrial: { q: "What happens after the 7-day trial?", a: `Your work stays readable. New work (finding leads, sending messages, writing articles) starts again once you choose ${PLANS.starter.name} or ${PLANS.growth.name}. Online checkout is not open yet, so write to ${support} from the email on your account.` },
+  noCard: { q: "Do I need a credit card for the trial?", a: `No. The ${TRIAL_DAYS}-day trial needs no card.` },
+  countLead: { q: 'What counts as a "new lead" and a "first message"?', a: "A new lead is a business added to your list for the first time. A first message is the first WhatsApp message or email to a new person. Replies and follow-ups to people you already messaged do not count in the daily number." },
+  refund: { q: "How do refunds work?", a: `You can ask for a full refund within ${REFUND_DAYS} days of a payment. Write to ${support} with the date and amount of the payment.` },
   waWait: { q: "Why is a WhatsApp message not going out yet?", a: "Messages wait for your sending hours, a pause between messages, the warm-up of a new number and the daily limit of your plan. The WhatsApp page says which one is holding it." },
   emailHow: { q: "How does email work?", a: "You connect your Gmail account. Emails go from your address with your business name and address and an unsubscribe link." },
   emailSlow: { q: "Why are only a few emails sent at first?", a: "A new sending address starts slowly and increases over days, so your emails are less likely to land in spam." },
@@ -65,12 +74,16 @@ export const HOME_FAQ: Record<string, Faq[]> = {
   "Getting started": pick("what", "start", "technical", "language"),
   "Working by itself": pick("dayNight", "askEach", "scheduleIt", "summary", "takeover"),
   "Plans & price": pick("price", "trial", "pro", "max", "replies", "upgrade", "cancel"),
-  "Leads & messages": pick("leads", "waHow", "waSafe", "emailHow", "emailStop"),
+  "Leads & messages": pick("leads", "waHow", "waWait", "emailHow", "emailStop"),
+  "Using WhatsApp safely": pick("waAllowed", "waSafe", "waConsent", "waStop", "waLimits"),
   "Website & articles": pick("topics", "approve", "publish", "rank", "guarantee", "audit", "social", "connect"),
 };
 
 /** The few questions on the home page; every question is on /faq. */
 export const HOME_TOP: Faq[] = pick("what", "start", "price", "trial", "askEach", "waSafe", "rank");
+
+/** The questions on /pricing, each one a heading on the page and in its FAQPage data. */
+export const PRICING_FAQ: Faq[] = pick("afterTrial", "noCard", "countLead", "cancel", "refund", "upgrade");
 
 /** The other public pages. */
 export const PUBLIC_FAQ: Record<string, Faq[]> = {

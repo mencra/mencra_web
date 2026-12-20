@@ -22,7 +22,7 @@ export function TeamMap() {
               {d.members.map((m) => (
                 <li key={m.slug} className="person">
                   {SHOT[m.slug] ? <AgentPicture slug={m.slug} sizes="(max-width: 820px) 90vw, 480px" className="peek" /> : <Art id={m.slug} alt={`${m.role} by ${m.agent}, illustration`} />}
-                  <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link><span>{m.role}</span></h4></div>
+                  <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link><span className="vh"> – </span><span>{m.role}</span></h4></div>
                   <p className="clamp">{m.does}</p>
                   <More of={m.agent} />
                   {m.helpers && <small>With {m.helpers.map(([name, job], n) => <span key={name}>{n > 0 ? " and " : ""}<b>{name}</b>, who {job}</span>)}.</small>}

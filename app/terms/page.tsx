@@ -6,7 +6,7 @@ import { PLANS, planLines } from "@/lib/plans";
 import { TRIAL_DAYS, LIMITS } from "@/lib/plan-limits";
 import { RESELLER_NOTICE } from "@/lib/legal";
 
-export const metadata: Metadata = pageMeta("Terms & Conditions", `The terms for using ${BRAND.name}: your account, acceptable use, plans, payment through Paddle and cancellation.`, "/terms");
+export const metadata: Metadata = pageMeta("Terms & Conditions | MenCra", `The terms for using ${BRAND.name}: your account, acceptable use of WhatsApp and email, plans and prices, payment through Paddle, cancellation and refunds.`, "/terms");
 
 export default function TermsPage() {
   return (

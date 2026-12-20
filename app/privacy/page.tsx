@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 
-export const metadata: Metadata = pageMeta("Privacy Policy", `What information ${BRAND.name} collects, why, who it is shared with and how to have it deleted.`, "/privacy");
+export const metadata: Metadata = pageMeta("Privacy Policy | MenCra", `What information ${BRAND.name} collects, why it is collected, which services it is shared with, how long it is kept and how to ask for a copy or deletion.`, "/privacy");
 
 export default function PrivacyPage() {
   return (

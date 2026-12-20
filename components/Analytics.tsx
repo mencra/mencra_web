@@ -14,8 +14,8 @@ export function Analytics() {
   if (process.env.NODE_ENV !== "production" || path.startsWith("/dashboard")) return null;
   return (
     <>
-      <Script id="gtag-lib" src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} strategy="afterInteractive" />
-      <Script id="gtag-init" strategy="afterInteractive">
+      <Script id="gtag-lib" src={`https://www.googletagmanager.com/gtm.js?id=${GTM_ID}`} strategy="lazyOnload" />
+      <Script id="gtag-init" strategy="lazyOnload">
         {`window.dataLayer = window.dataLayer || [];
 function gtag(){dataLayer.push(arguments);}
 gtag('js', new Date());`}

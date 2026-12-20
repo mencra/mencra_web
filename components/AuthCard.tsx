@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import { BRAND } from "@/lib/brand";
 import { PageFaq } from "@/components/PageFaq";
 import { PUBLIC_FAQ } from "@/lib/faq";
+import { TRIAL_DAYS } from "@/lib/plan-limits";
 import { Logo } from "@/components/landing-v2/Logo";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 import { GoogleOneTap } from "@/components/GoogleOneTap";
@@ -111,7 +112,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300..800&display=swap" />
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
-      <div className="lg-wrap">
+      <main id="main" className="lg-wrap">
         <Link href="/" className="lg-logo" aria-label={BRAND.name}><Logo /></Link>
 
         {sentTo ? (
@@ -122,8 +123,8 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
           </div>
         ) : (
           <>
-            <h1 className="lg-h1">{login ? `Welcome to ${BRAND.name}` : "Create your account"}</h1>
-            <p className="lg-sub">{login ? "Choose how you would like to sign in" : "Choose how you would like to sign up"}</p>
+            <h1 className="lg-h1">{login ? `Log in to ${BRAND.name}` : `Start your ${TRIAL_DAYS}-day free trial`}</h1>
+            <p className="lg-sub">{login ? "Choose how you would like to sign in" : `Create your account. No card needed. You get lead finding, WhatsApp and email messaging, articles and website audits for ${TRIAL_DAYS} days.`}</p>
 
             <button type="button" className="lg-google" onClick={withGoogle}><GoogleG />Continue with Google</button>
 
@@ -185,7 +186,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
           </>
         )}
         <div style={{ marginTop: 40 }}><PageFaq items={PUBLIC_FAQ[mode]} /></div>
-      </div>
+      </main>
     </div>
   );
 }

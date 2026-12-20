@@ -4,7 +4,7 @@ import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { REFUND_DAYS, RESELLER_NOTICE } from "@/lib/legal";
 
-export const metadata: Metadata = pageMeta("Refund Policy", `Cancel any time and ask for a full refund within ${REFUND_DAYS} days of a payment. How refunds work at ${BRAND.name}.`, "/refund");
+export const metadata: Metadata = pageMeta("Refund Policy | MenCra", `Cancel ${BRAND.name} any time and ask for a full refund within ${REFUND_DAYS} days of a payment. How to ask for a refund and how long it takes.`, "/refund");
 
 export default function RefundPage() {
   return (
