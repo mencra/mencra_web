@@ -62,6 +62,8 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
     setNotice("");
     if (!email.trim()) { setError("Enter your email address first, then click Forgot password."); return; }
     const supabase = createClient();
+    // A short note for /auth/callback: this person came from the reset email, so it sends them to "Set your password" and not straight to the dashboard.
+    document.cookie = "pw_reset=1; path=/; max-age=3600; samesite=lax";
     const { error } = await supabase.auth.resetPasswordForEmail(email.trim(), { redirectTo: `${location.origin}/auth/callback` });
     if (error) setError(error.message);
     else setNotice(`Password reset link sent to ${email.trim()}.`);

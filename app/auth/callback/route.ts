@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
 
@@ -23,6 +24,13 @@ export async function GET(request: Request) {
     if (!error && data.user) {
       const tenantId = await getCurrentTenantId(supabase);
       if (!tenantId) console.error("[auth/callback] signed in but no tenant could be resolved for this user");
+      // Came from the "Forgot password" email: let them choose a password first (without this step the link only signed them in, so a person who joined with Google could never set one).
+      const jar = await cookies();
+      if (jar.get("pw_reset")?.value === "1") {
+        const res = NextResponse.redirect(`${origin}/auth/set-password`);
+        res.cookies.set("pw_reset", "", { path: "/", maxAge: 0 });
+        return res;
+      }
       return NextResponse.redirect(`${origin}/dashboard`);
     }
   }
