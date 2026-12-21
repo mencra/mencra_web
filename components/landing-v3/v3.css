@@ -547,3 +547,18 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .scroll{overflow-x:auto}
 .v3 .answer{font-size:18px;line-height:1.6}
 .v3 .waitlist{margin-top:18px}
+
+/* 2026-12-22 a soft Holi colour wash behind "AI Marketing Software for Small Business": pastel pink, orange, yellow, green, sky and violet blobs,
+   light enough that the dark text stays easy to read. Full width, behind the section, never catches clicks. */
+.v3{overflow-x:clip}
+.v3 #agents{position:relative;isolation:isolate}
+.v3 #agents::before{content:"";position:absolute;z-index:-1;pointer-events:none;top:0;bottom:0;left:50%;width:100vw;margin-left:-50vw;
+  background:
+    radial-gradient(520px 380px at 6% 8%,rgba(255,142,196,.38),transparent 70%),
+    radial-gradient(560px 400px at 94% 6%,rgba(255,196,92,.40),transparent 70%),
+    radial-gradient(480px 360px at 50% 2%,rgba(255,241,118,.32),transparent 70%),
+    radial-gradient(560px 420px at 4% 46%,rgba(120,214,255,.32),transparent 70%),
+    radial-gradient(560px 420px at 96% 50%,rgba(168,140,255,.30),transparent 70%),
+    radial-gradient(600px 440px at 12% 92%,rgba(150,226,150,.30),transparent 70%),
+    radial-gradient(600px 440px at 90% 94%,rgba(255,142,142,.30),transparent 70%),
+    #fffdfb}
