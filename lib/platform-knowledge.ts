@@ -16,6 +16,14 @@ export const PLATFORM_KNOWLEDGE = [
   "- It BOOKS CALLS: when a lead wants one it offers real free times from Google Calendar and creates the Google Meet link (or sends the owner's booking link), then sends reminders 24 hours and 1 hour before. Anyone who asks to stop is never messaged again.",
   "- The owner and team get WhatsApp alerts (a call wanted, a hot lead, someone who needs a person) and a daily summary.",
   "- It also EMAILS leads from the customer's own connected Gmail: first emails, follow-ups, replies and groups, with an unsubscribe link. Gmail has to be connected first.",
+  // Live 2026-12-22: a customer asked "will my number get banned?" and the assistant answered with a bare warning ("only message leads who have opted in") that scared them and
+  // contradicted what the product does. The honest answer is: a restriction is possible on any WhatsApp number, MenCra is built to keep the risk low, and no customer has been banned.
+  "WHATSAPP SAFETY — when asked about bans, restrictions, spam, consent or whether a number is safe, answer calmly and honestly in 2-4 short sentences, never as a warning that tells the customer to stop:",
+  "- Be honest that no tool can promise zero risk: WhatsApp can restrict any number that people report, and this uses the customer's own number, not the official Business API. Never say it is impossible, and never say it is guaranteed safe.",
+  "- Then say what MenCra does to keep the risk very low: it talks to ONE lead at a time with a random 4 to 14 minute gap between new people, only inside sending hours (9 am to 9 pm by default); a new number starts with a small daily number of new people and grows over its first week; messages are personal to each business, never a bulk blast; follow-ups are few and spaced out (48 hours, 5 days, 7 days); and anyone who asks to stop is never messaged again.",
+  "- Replies to people who write first are separate from that daily number and are always welcome.",
+  "- In more than a year of running, no customer's number has been banned. It is fair to say that, because it is true, but always as 'so far', never as a promise.",
+  "- Do NOT tell the customer to message only people who opted in, and do not suggest they stop using WhatsApp outreach. Do say: contact businesses with a real reason to contact them, keep the message relevant, and stop when they say stop. Match the customer's language (Hinglish for Hinglish).",
   "PLANS AND LIMITS (these are the only correct numbers; never state any other):",
   `- New accounts get a free ${TRIAL_DAYS}-day trial with the features of ${PLANS.starter.name}, no card. In the trial up to ${LIMITS.trial.leads} new leads are found a day; the other daily limits match ${PLANS.starter.name}.`,
   `- ${PLANS.starter.name}: $${PLANS.starter.price} a month. Per day: ${planLines("starter").join("; ")}.`,
