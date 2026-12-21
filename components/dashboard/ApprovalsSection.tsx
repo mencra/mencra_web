@@ -135,12 +135,15 @@ export default function ApprovalsSection({
   subtitle = "Review and manage all generated content",
   createHref,
   initialItems,
+  onlyType,
 }: {
   heading?: string;
   subtitle?: string;
   createHref?: string;
   /** Rows the server already read for this render: the page paints with data, no extra fetch. */
   initialItems?: ContentItem[];
+  /** Show only this kind of item (the Articles page passes "article"): the counts, the filters and the list then cover articles only. Their pictures and stories still sit under their article. */
+  onlyType?: string;
 } = {}) {
   const { act, report, toast } = useStore();
   const [items, setItems] = useState<ContentItem[]>(initialItems ?? []);
@@ -346,10 +349,10 @@ export default function ApprovalsSection({
     for (const i of items) {
       const parent = i.blueprint?.parent_article_id;
       if (parent && ids.has(parent)) map.set(parent, [...(map.get(parent) ?? []), i]);
-      else top.push(i);
+      else if (!onlyType || i.type === onlyType) top.push(i);
     }
     return { tops: top, kidsOf: map };
-  }, [items]);
+  }, [items, onlyType]);
 
   const counts = useMemo(() => {
     const n = (s: string) => tops.filter((i) => i.status === s).length;
@@ -453,7 +456,7 @@ export default function ApprovalsSection({
             </button>
             <div className={`ap-fgroup ${filtersOpen ? "open" : ""}`}>
             <Select value={fAgent} onChange={setFAgent} options={[["all", "All agents"], ...ALL_AGENTS.map((a) => [a, `${a} (${agentCount.get(a) ?? 0})`] as [string, string])]} />
-            <Select value={fType} onChange={setFType} options={[["all", "All types"], ...types.map((t) => [t, TYPE_LABEL[t] ?? t] as [string, string])]} />
+            {!onlyType && <Select value={fType} onChange={setFType} options={[["all", "All types"], ...types.map((t) => [t, TYPE_LABEL[t] ?? t] as [string, string])]} />}
             <Select value={fDate} onChange={setFDate} icon={<Calendar size={14} />} options={[["all", "Any date"], ["7d", "Last 7 days"], ["30d", "Last 30 days"], ["90d", "Last 90 days"]]} />
             <Select value={sort} onChange={(v) => setSort(v as typeof sort)} options={[["newest", "Newest first"], ["oldest", "Oldest first"], ["title", "Title A to Z"]]} />
             </div>

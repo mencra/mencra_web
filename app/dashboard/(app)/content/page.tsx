@@ -3,7 +3,7 @@ import ContentSection from "@/components/dashboard/ContentSection";
 import { getRequestContext } from "@/lib/supabase/request";
 import { listContentItems } from "@/lib/content-list";
 
-export const metadata: Metadata = { title: "Content — MenCra" };
+export const metadata: Metadata = { title: "Articles — MenCra" };
 
 /** Same as Approvals: the list is read HERE, on the server, so the page arrives with its rows. It used to ship empty, run its JavaScript, then ask /api/content for the list
  *  (and show "Loading" in between): that was the whole reason this page felt slow. */

@@ -174,7 +174,7 @@ export default function ArticleReview({ item, editable, id }: { item: Item; edit
   return (
     <div className="rv">
       <div className="rv-top">
-        <Link href="/app/approvals" className="rv-back">← Approvals</Link>
+        <Link href="/dashboard/content" className="rv-back">← Articles</Link>
         <span className="rv-status">{STATUS_LABEL[item.status] ?? item.status}</span>
         <span className="rv-stats">{stats.words} words · {stats.sections} sections · {stats.links} links</span>
         {dirty && <span className="rv-dirty">Unsaved changes</span>}

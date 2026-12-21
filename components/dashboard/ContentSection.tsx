@@ -12,8 +12,9 @@ export default function ContentSection({ initialItems }: { initialItems?: any[] 
   return (
     <ApprovalsSection
       initialItems={initialItems}
-      heading="Content"
-      subtitle="Everything your team has written — drafts, published and rejected"
+      heading="Articles"
+      subtitle="Every article your team has written: waiting for your review, published, drafts and rejected"
+      onlyType="article"
       createHref="/dashboard"
     />
   );
