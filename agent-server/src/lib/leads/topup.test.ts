@@ -18,19 +18,21 @@ const cand = (name: string, website: string | null = null, phone: string | null 
 }) as unknown as Candidate;
 const known = () => ({ domains: new Set<string>(), phones: new Set<string>(), names: new Set<string>() });
 
-test("maxRounds: default 3, 1 turns it off, silly values are clamped", () => {
-  assert.equal(maxRounds({}), 3);
+test("maxRounds: default 6, 1 turns it off, silly values are clamped", () => {
+  assert.equal(maxRounds({}), 6);
   assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "1" }), 1);
-  assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "9" }), 5);
-  assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "0" }), 3);
-  assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "abc" }), 3);
+  assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "9" }), 8);
+  assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "0" }), 6);
+  assert.equal(maxRounds({ LEADS_TOPUP_ROUNDS: "abc" }), 6);
 });
 
 test("shouldTopUp: only while short, within the rounds and the time, and while pages still bring new businesses", () => {
-  const base = { found: 3, target: 10, round: 1, rounds: 3, elapsedMs: 1000, lastRoundNew: 40 };
+  const base = { found: 3, target: 10, round: 1, rounds: 6, elapsedMs: 1000, lastRoundNew: 40 };
   assert.equal(shouldTopUp(base), true);
   assert.equal(shouldTopUp({ ...base, found: 10 }), false, "target met");
-  assert.equal(shouldTopUp({ ...base, round: 3 }), false, "rounds used up");
+  assert.equal(shouldTopUp({ ...base, round: 3 }), true, "round 3 of 6: still going");
+  assert.equal(shouldTopUp({ ...base, round: 6 }), false, "round 6 of 6: used up");
+  assert.equal(shouldTopUp({ ...base, round: 3, rounds: 3 }), false, "rounds used up");
   assert.equal(shouldTopUp({ ...base, rounds: 1 }), false, "top-up switched off");
   assert.equal(shouldTopUp({ ...base, elapsedMs: TOPUP_BUDGET_MS }), false, "out of time");
   assert.equal(shouldTopUp({ ...base, lastRoundNew: 0 }), false, "the last page had nothing new: stop spending quota");

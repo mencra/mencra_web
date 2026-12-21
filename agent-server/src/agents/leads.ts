@@ -299,7 +299,7 @@ export class LeadsAgent extends Agent {
     // The gates above are strict on purpose, so one search often yields fewer leads than asked (live: 92 candidates, 48 already in the
     // list, 21 not a fit, 15 with no readable site → 7 leads for a target of 10). When a round falls short we ask Serper for the NEXT page
     // of the same searches and run the SAME pipeline over the businesses not seen yet — nothing is loosened. Stops at the target, at
-    // LEADS_TOPUP_ROUNDS rounds (default 3, 1 = off), after 4 minutes, or as soon as a page brings nothing new.
+    // LEADS_TOPUP_ROUNDS rounds (default 6, 1 = off), after 8 minutes, or as soon as a page brings nothing new.
     const rounds = maxRounds();
     const startedAt = Date.now();
     const seen = newSeen();
@@ -393,7 +393,7 @@ export class LeadsAgent extends Agent {
       considered: candidates.length + extraCandidates,
     });
 
-    return { ...output, saved: saved.count };
+    return { ...output, saved: saved.count, target: icp.count, rounds: roundNo };
   }
 }
 

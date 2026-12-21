@@ -13,11 +13,13 @@ import type { Drop, DropStage, PipelineResult } from "./pipeline.js";
 /** How many rounds (the first search counts as round 1). `LEADS_TOPUP_ROUNDS=1` turns the top-up off. */
 export function maxRounds(env: Record<string, string | undefined> = process.env): number {
   const n = Number(env.LEADS_TOPUP_ROUNDS);
-  return Number.isFinite(n) && n >= 1 ? Math.min(5, Math.floor(n)) : 3;
+  // 3 -> 6 (max 5 -> 8) on 2026-12-22: the owner asked for 10 and the run stopped at 4 after three rounds. The stop signals that matter (target met, a page with
+  // nothing new, the time budget) are all still there, so more rounds only run while they can still help.
+  return Number.isFinite(n) && n >= 1 ? Math.min(8, Math.floor(n)) : 6;
 }
 
 /** Wall-clock budget for all the extra rounds together, so a slow source can never turn one request into a ten-minute job. */
-export const TOPUP_BUDGET_MS = 4 * 60_000;
+export const TOPUP_BUDGET_MS = 8 * 60_000;
 
 /** Is another round worth starting? */
 export function shouldTopUp(o: { found: number; target: number; round: number; rounds: number; elapsedMs: number; lastRoundNew: number | null }): boolean {

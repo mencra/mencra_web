@@ -65,7 +65,7 @@ const SAFE_KEYS = [
   "chained", "awaitingChoice", "researchOnly", "recommended", "contentItemId", "scheduleRunId",
   "autoPublish", "blockedByGate", "pagesCrawled", "urlsFound", "skipped", "built", "version", "cost",
   // Mr. Lead's run summary — the numbers the Leads page shows ("found N", drop reasons, avg score).
-  "found", "saved", "considered", "strong", "drop_counts", "avg_score", "sources", "icp", "needs", "question", "note", "region_note", "warnings", "capped", "daily_cap",
+  "found", "saved", "target", "rounds", "considered", "strong", "drop_counts", "avg_score", "sources", "icp", "needs", "question", "note", "region_note", "warnings", "capped", "daily_cap",
   // A failure's own fields. They are the whole point of the row when something breaks, so they
   // survive the cut — the Audit and Site Brain pages read them straight back out.
   "cause", "stack", "attempts", "durationMs", "agent", "at", "progress",

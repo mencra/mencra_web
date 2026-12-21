@@ -54,7 +54,10 @@ export async function genState(supabase: any, tenantId: string) {
     // How many the last finished run added, if the agent recorded it (agent returns `found`).
     last_found: typeof d.count === "number" ? d.count : typeof d.found === "number" ? d.found : null,
     last_saved: typeof d.saved === "number" ? d.saved : null,
-    last_note: typeof d.note === "string" ? d.note : typeof d.reason === "string" ? d.reason : null,
+    // What the run was asked for and how long it took (agent-server writes both into the receipt), so "Last run" can say "4 of 10, took 3 min".
+    last_target: typeof d.target === "number" ? d.target : null,
+    last_took_ms: typeof d.durationMs === "number" ? d.durationMs : null,
+    last_note: typeof d.note === "string" ? d.note : typeof d.reason === "string" ? d.reason : typeof d.message === "string" ? d.message : null,
     // So the Live panel can show WHY a run found nothing — e.g. the buyer profile isn't confirmed.
     last_needs: Array.isArray(d.needs) ? d.needs : [],
     last_question: typeof d.question === "string" ? d.question : null,

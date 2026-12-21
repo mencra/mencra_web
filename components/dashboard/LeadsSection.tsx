@@ -16,6 +16,34 @@ const LeadGenPanel = dynamic(() => import("./leads/LeadGenPanel"), { ssr: false 
 const BuyerProfilePanel = dynamic(() => import("./BuyerProfilePanel"), { ssr: false });
 
 
+/** "3 min 12 s", "45 s": how long a run took, in words. */
+function took(ms: number): string {
+  const s = Math.max(1, Math.round(ms / 1000));
+  if (s < 60) return `${s} s`;
+  const m = Math.floor(s / 60);
+  return `${m} min${s % 60 ? ` ${s % 60} s` : ""}`;
+}
+
+function LastRunStrip({ gen, mounted }: { gen: Gen; mounted: boolean }) {
+  const failed = gen.last_status === "error";
+  const found = gen.last_saved ?? gen.last_found;
+  const full = gen.last_target != null && found != null && found >= gen.last_target;
+  const when = gen.last_run_at ? new Date(gen.last_run_at) : null;
+  const clock = when ? when.toLocaleTimeString([], { hour: "numeric", minute: "2-digit" }) : "";
+  const head = failed ? "Last run did not finish" : found == null ? "Last run finished" : gen.last_target != null ? `Last run found ${found} of ${gen.last_target}` : `Last run found ${found}`;
+  return (
+    <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1 rounded-xl px-4 py-2.5 text-[13px]" style={{ background: C.panel, border: `1px solid ${C.line}` }} role="status">
+      <span aria-hidden className="h-2 w-2 shrink-0 rounded-full" style={{ background: failed ? C.red : full ? C.green : C.amber }} />
+      <span className="font-medium" style={{ color: C.ink }}>{head}</span>
+      <span key={String(mounted)} suppressHydrationWarning style={{ color: C.sub }}>
+        {mounted && when ? `${isToday(gen.last_run_at) ? "today" : fmtDay(gen.last_run_at)} at ${clock} (${ago(gen.last_run_at)})` : ""}
+        {gen.last_took_ms != null ? ` · took ${took(gen.last_took_ms)}` : ""}
+      </span>
+      {gen.last_note && (failed || !full) && <span className="min-w-0 basis-full text-[12.5px]" style={{ color: C.sub }}>{gen.last_note}</span>}
+    </div>
+  );
+}
+
 /** /dashboard/leads — a light, CRM-style lead board.
  *
  *  Layout (top to bottom): header (title, count, one primary action) → one summary strip →
@@ -165,6 +193,7 @@ function SkeletonRows() {
 /** `initialBoard` is read on the SERVER by app/dashboard/(app)/leads/page.tsx, so the page arrives with its rows already in it: no skeleton, no waiting for a second request.
  *  Without it (an error on the server, or any other caller) the component loads like before. */
 export default function LeadsSection({ initialBoard }: { initialBoard?: { leads: Lead[]; gen: Gen | null } | null } = {}) {
+  const mounted = useMounted();
   const { toast } = useStore();
   const [leads, setLeads] = useState<Lead[] | null>(initialBoard?.leads ?? null);
   const [tab, setTab] = useState("all");
@@ -555,6 +584,9 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
       </div>
 
       {err && <div role="alert" className="mb-6 rounded-lg px-4 py-3 text-[13px]" style={{ background: C.panel, border: `1px solid ${C.red}`, color: C.red }}>{err}</div>}
+
+      {/* The last finished lead search, always visible (also after you leave the page and come back): when it ran, how many it found of how many were asked for, how long it took. */}
+      {!gen?.running && gen?.last_run_at && <LastRunStrip gen={gen} mounted={mounted} />}
 
       <div className="mb-6">
         <Summary items={[

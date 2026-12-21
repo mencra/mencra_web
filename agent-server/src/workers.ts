@@ -36,6 +36,11 @@ export function withCost(result: unknown, cost: CostSnapshot): unknown {
   return { value: result, cost: rounded };
 }
 
+export function withDuration(result: unknown, durationMs: number): unknown {
+  if (result && typeof result === "object" && !Array.isArray(result)) return { ...(result as Record<string, unknown>), durationMs };
+  return result;
+}
+
 // queues.ts sets retryLimit: 2, i.e. the first run plus two retries.
 const MAX_ATTEMPTS = 3;
 
@@ -201,7 +206,8 @@ async function processJob(type: AgentType, job: JobWithMetadata<AgentJobData>) {
     // threading a "record this" parameter through eight agents' own LLM calls. §13 Phase 4's
     // cost dashboard, the capture half.
     const { result: rawResult, ...cost } = await withCostLedger(() => AGENTS[type].run(job, ctx));
-    const result = withCost(rawResult, cost);
+    // How long the run took, written into the receipt of EVERY agent: the Leads page shows "took 3 min" under "Last run", and nothing else records a finish time.
+    const result = withDuration(withCost(rawResult, cost), Date.now() - startedAt);
     await logJobFinish(logId, result);
     emitAgentStatus({ agent: type, tenant: tenantId, status: "idle", task: "Done" });
     // Sent BEFORE onStepDone: that call dispatches the next step, which starts emitting its own

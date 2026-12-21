@@ -32,7 +32,7 @@ export type Lead = {
   wa_status?: "yes" | "no" | null; wa_checked_at?: string | null;
   meeting?: { id: string; status: string; start_at: string | null; meet_link: string | null } | null;
 };
-export type Gen = { running: boolean; running_since?: string | null; running_found?: number | null; running_label?: string | null; running_done?: number | null; running_total?: number | null; last_run_at: string | null; last_status: string | null; last_found: number | null; last_saved?: number | null; last_note: string | null; last_needs?: string[]; last_question?: string | null };
+export type Gen = { running: boolean; running_since?: string | null; running_found?: number | null; running_label?: string | null; running_done?: number | null; running_total?: number | null; last_run_at: string | null; last_status: string | null; last_found: number | null; last_saved?: number | null; last_target?: number | null; last_took_ms?: number | null; last_note: string | null; last_needs?: string[]; last_question?: string | null };
 
 // Stage chips are neutral; only the dot carries meaning (green good, amber needs attention, red negative).
 export const D = { neutral: "#94a3b8", brand: C.brand, good: "#16a34a", warn: "#d97706", bad: "#dc2626" };

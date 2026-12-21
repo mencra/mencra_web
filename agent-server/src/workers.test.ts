@@ -11,7 +11,7 @@ process.env.DATABASE_URL ||= "postgres://unit-test/none";
 process.env.SUPABASE_URL ||= "http://unit-test.invalid";
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= "unit-test";
 
-const { concurrencyFor, withCost } = await import("./workers.js");
+const { concurrencyFor, withCost, withDuration } = await import("./workers.js");
 
 test("every non-writer agent stays at 2, unaffected by WRITER_CONCURRENCY", () => {
   process.env.WRITER_CONCURRENCY = "8";
@@ -84,4 +84,10 @@ test("withCost falls back to a wrapper for null too, rather than spreading it aw
 test("withCost falls back to a wrapper for an array result", () => {
   const out: any = withCost([1, 2, 3], { tokens: 10, calls: 1, costUsd: 0.000003 });
   assert.deepEqual(out.value, [1, 2, 3]);
+});
+
+test("withDuration stamps how long the run took on an object result, and leaves other results alone", () => {
+  assert.deepEqual(withDuration({ found: 4 }, 1500), { found: 4, durationMs: 1500 });
+  assert.equal(withDuration("text", 10), "text");
+  assert.equal(withDuration(null, 10), null);
 });
