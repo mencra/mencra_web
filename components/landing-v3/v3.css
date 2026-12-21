@@ -470,6 +470,47 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .herocopy .heroconnect [role=alert]{color:#ffd2cc}
 
 
+/* blog: key takeaways, tables inside an article, and three cards on the home page */
+.v3 .post .keys{background:#fbffe0;border-radius:18px;padding:18px 24px;margin-top:20px}
+.v3 .post .keys h2{margin:0 0 8px;font-size:20px}
+.v3 .post .keys ul{margin:0}
+.v3 .post .keys li{font-size:16px;line-height:26px}
+.v3 .post .scroll{margin:6px 0 18px;border:1px solid #e7e5e0;border-radius:14px}
+.v3 .post .cmp{margin-top:0;font-size:15px;line-height:22px;min-width:560px}
+.v3 .post .cmp th,.v3 .post .cmp td{white-space:normal;padding:10px 14px;min-width:120px;overflow-wrap:anywhere}
+.v3 .post .cmp td:nth-child(n+3){min-width:160px}
+.v3 .post .cmp caption{padding:12px 14px 4px;font-weight:600;color:#1b1a18;caption-side:top}
+.v3 .post .cmp th,.v3 .post .cmp td{vertical-align:top}
+.v3 .post .cmp tbody th{font-weight:600}
+.v3 .post .cmp tbody tr:nth-child(even){background:#fbfaf8}
+.v3 .blogcards{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:20px;padding:0;margin:32px 0 0;text-align:left}
+.v3 .blogcards li{display:flex}
+.v3 .blogcard{display:flex;flex-direction:column;width:100%;border:1px solid #e7e5e0;border-radius:22px;background:#fff;overflow:hidden;text-decoration:none;color:inherit;transition:transform .35s var(--glide),box-shadow .3s ease}
+.v3 .blogcard:hover,.v3 .blogcard:focus-visible{transform:translateY(-4px);box-shadow:0 16px 36px rgba(0,0,0,.1)}
+.v3 .blogcard .cv{aspect-ratio:16/10;background:var(--cream);overflow:hidden}
+.v3 .blogcard .cv img{display:block;width:100%;height:100%;object-fit:cover}
+.v3 .blogcard .bd{display:flex;flex-direction:column;gap:8px;padding:18px 20px 20px;flex:1}
+.v3 .blogcard .cat{font-size:13px;font-weight:600;color:var(--green)}
+.v3 .blogcard h3{font-size:20px;line-height:26px;font-weight:600;letter-spacing:-.2px;margin:0}
+.v3 .blogcard p{font-size:15px;line-height:23px;color:var(--muted);margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v3 .blogcard .rd{margin-top:auto;padding-top:6px;font-size:15px;font-weight:600}
+@media (max-width:900px){.v3 .blogcards{grid-template-columns:1fr;gap:14px}.v3 .blogcard{flex-direction:row}.v3 .blogcard .cv{width:38%;aspect-ratio:auto;flex:none}.v3 .blogcard h3{font-size:18px;line-height:24px}.v3 .blogcard p{-webkit-line-clamp:2}}
+@media (max-width:520px){.v3 .blogcard{flex-direction:column}.v3 .blogcard .cv{width:100%;aspect-ratio:16/9}}
+
+/* what the team automates: a slow strip of cards under the first heading */
+.v3 .autohead{font-size:15px;font-weight:600;text-align:center;color:var(--muted);margin:0 0 14px;letter-spacing:.01em}
+.v3 .marquee.auto .lane{animation-duration:70s}
+.v3 .tile.job{width:340px;height:auto;min-height:96px;justify-content:flex-start;align-items:center;gap:14px;text-align:left;cursor:default}
+.v3 .tile.job .ico{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#fff;background:var(--hue)}
+.v3 .tile.job .jt{display:grid;gap:3px;font-size:13.5px;line-height:19px;color:var(--muted)}
+.v3 .tile.job .jt b{font-size:17px;line-height:22px;color:#000;font-weight:600;letter-spacing:-.2px}
+@media (max-width:900px){.v3 .tile.job{width:290px;min-height:92px;padding:14px 16px}}
+/* people who ask their device for less motion get a strip they can swipe instead */
+@media (prefers-reduced-motion:reduce){
+  .v3 .marquee.auto{mask-image:none;overflow-x:auto}
+  .v3 .marquee.auto .lane{animation:none}
+}
+
 /* 2026-12-21 website audit fixes */
 .v3 .facts{list-style:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;padding:0 24px;max-width:1200px;margin:0 auto}
 .v3 .facts .tile{width:auto;height:auto;min-height:80px;margin-right:0}

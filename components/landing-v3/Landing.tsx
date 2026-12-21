@@ -11,20 +11,25 @@ import { Footer } from "./Footer";
 import { Nav } from "./Nav";
 import { TeamMap } from "./TeamMap";
 import { AgentPicture } from "./AgentPicture";
-import { Screen } from "./Screen";
+import { Screen, shotProps } from "./Screen";
 import { POSTS } from "@/lib/blog";
 import { Lightbox } from "./Lightbox";
+import { ClipboardList, FileText, Image as ImageIcon, Mail, MessageCircle, Search, Send, ShieldCheck, Users, type LucideIcon } from "lucide-react";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
-/** Plain facts about the product, each one true today. They replace the invented customer logos that stood here until 2026-12-21:
- *  a visitor must never be led to think made-up companies are customers. Real customer logos go here only with the customer's permission. */
-const FACTS: [string, string][] = [
-  ["24/7", "WhatsApp replies at any hour, once you switch it on."],
-  ["2·5·7", "Follow-ups after 2, 5 and 7 more days if nobody answers."],
-  ["8 pm", "Your daily summary arrives on WhatsApp."],
-  ["300", "Pages of your website that Mr. Brain reads to learn your business."],
-  ["200", "Pages checked in a website audit, 10 of them in a real Chrome browser."],
-  ["20+", "On-page SEO checks on every article, with a score."],
+/** What the team does on its own, one card each, in the strip under the first heading. Every line is something the product does today
+ *  (each one is described on its own page further down). The invented customer logos that stood here until 2026-12-21 are gone: a visitor must
+ *  never be led to think made-up companies are customers. Real customer logos go here only with the customer's permission. */
+const AUTOMATED: { icon: LucideIcon; name: string; text: string; hue: string }[] = [
+  { icon: Users, name: "Leads", text: "Finds businesses likely to buy and says why each one fits.", hue: "#4a46c9" },
+  { icon: FileText, name: "Articles", text: "Writes in your tone. You approve it before it goes live.", hue: "#6f7500" },
+  { icon: MessageCircle, name: "WhatsApp chats", text: "Answers customers at any hour, once you switch it on.", hue: "#12704a" },
+  { icon: Mail, name: "Email chats", text: "Writes and follows up from your own Gmail.", hue: "#b33d0a" },
+  { icon: Send, name: "Email broadcast", text: "One group email to many people, with an unsubscribe link.", hue: "#9a6b00" },
+  { icon: ImageIcon, name: "Image creation", text: "Pictures for each article, matched to its headings.", hue: "#c9089c" },
+  { icon: Search, name: "Keyword finder", text: "Finds the searches that fit your business.", hue: "#3859f9" },
+  { icon: ShieldCheck, name: "Website auditor", text: "Checks up to 200 pages and shows what to fix.", hue: "#00718c" },
+  { icon: ClipboardList, name: "Daily report", text: "A summary of your whole day, sent to you on WhatsApp.", hue: "#035d44" },
 ];
 
 const FEATURES: { id: string; slug: string; agent: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; colors: [string, string, string] }[] = [
@@ -37,6 +42,9 @@ const FEATURES: { id: string; slug: string; agent: string; tag: string; title: [
   { id: "seo", slug: "seo-check", agent: "Mr. SEO", tag: "SEO check", title: ["Checked before", "you see it"], text: "When you order an article in the chat or ask for a check, Mr. SEO runs more than 20 on-page checks and gives a score.", points: ["Title, description, headings and links", "Keyword use", "A weak draft can be sent back to be rewritten"], scene: "audit", colors: ["#eafaff", "#00232e", "#00718c"] },
   { id: "stories", slug: "images-and-social", agent: "Mr. Image", tag: "Images & stories", title: ["Pictures and a", "Web Story too"], text: "Order an article in the chat and Mr. Image makes its pictures. It can become a Web Story for you to review, with social drafts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", colors: ["#fff0f9", "#46022f", "#c9089c"] },
 ];
+
+/** The three articles shown on the home page: the product, the first thing customers ask for, and the safest way to use WhatsApp. */
+const HOME_POSTS = ["what-is-mencra", "ai-lead-generation-for-small-business", "whatsapp-marketing-without-getting-restricted"].flatMap((slug) => POSTS.filter((p) => p.slug === slug));
 
 const DAY = [["At your chosen time", "Leads are found and articles prepared"], ["In your sending hours", "First messages and follow-ups go out"], ["Any time", "Customers get an answer and calls are booked"], ["When a person is needed", "Your team gets a WhatsApp alert"], ["Evening", "You get the daily summary, if there was activity"]];
 
@@ -64,9 +72,21 @@ export default function Landing() {
 
         <div className="wrap panel">
           <p>Built for consultants, clinics, local services and suppliers. Set it once and <b>it keeps working</b>.</p>
-          <ul className="facts">
-            {FACTS.map(([big, text]) => <li key={big} className="tile wide"><b>{big}</b><span>{text}</span></li>)}
-          </ul>
+          <h2 className="autohead">What it does for you, on its own</h2>
+          <div className="marquee auto" role="list" aria-label="What MenCra automates">
+            <div className="lane">
+              {[0, 1].map((copy) => (
+                <div key={copy} className="group" aria-hidden={copy === 1 ? true : undefined}>
+                  {AUTOMATED.map(({ icon: Icon, name, text, hue }) => (
+                    <div key={name} className="tile job" role={copy === 0 ? "listitem" : undefined} style={{ "--hue": hue } as CSSProperties}>
+                      <span className="ico"><Icon size={22} strokeWidth={2.2} aria-hidden="true" /></span>
+                      <span className="jt"><b>{name}</b><span>{text}</span></span>
+                    </div>
+                  ))}
+                </div>
+              ))}
+            </div>
+          </div>
         </div>
 
         <TeamMap />
@@ -148,8 +168,25 @@ export default function Landing() {
           <p className="center" style={{ marginTop: 28 }}><Link href="/faq" className="btn line">View all questions <i>→</i></Link></p>
         </section>
 
-        <section className="wrap center" id="guides" style={{ paddingBottom: 48 }}>
-          <p style={{ textDecoration: "underline" }}>{POSTS.map((p) => <Link key={p.slug} href={`/blog/${p.slug}`}>{p.title}</Link>)}</p>
+        <section className="wrap center pad" id="guides" style={{ paddingBottom: 56 }}>
+          <h2 className="mid reveal">From the {BRAND.name} blog</h2>
+          <p className="lead" style={{ maxWidth: 560, margin: "0 auto" }}>Plain guides on finding customers, WhatsApp and email follow-ups, articles and website health.</p>
+          <ul className="blogcards">
+            {HOME_POSTS.map((p) => (
+              <li key={p.slug}>
+                <Link href={`/blog/${p.slug}`} className="blogcard">
+                  <span className="cv"><img {...shotProps(p.cover)} sizes="(max-width: 900px) 90vw, 380px" alt="" loading="lazy" /></span>
+                  <span className="bd">
+                    <span className="cat">{p.category}</span>
+                    <h3>{p.title}</h3>
+                    <p>{p.description}</p>
+                    <span className="rd">Read the article →</span>
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
+          <p style={{ marginTop: 28 }}><Link href="/blog" className="btn line">All articles <i>→</i></Link></p>
         </section>
 
         <section className="closing">

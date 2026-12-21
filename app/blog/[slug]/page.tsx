@@ -33,11 +33,11 @@ export default async function PostPage({ params }: Props) {
   if (!p) notFound();
   const url = `${SITE_URL}/blog/${p.slug}`;
   const more = POSTS.filter((o) => o.slug !== p.slug).slice(0, 3);
-  const words = [p.answer, ...p.sections.flatMap((s) => [s.heading, ...s.text, ...(s.list ?? [])]), ...p.faq.flatMap((f) => [f.q, f.a])].join(" ").split(/\s+/).length;
+  const words = [p.answer, ...(p.takeaways ?? []), ...p.sections.flatMap((s) => [s.heading, ...s.text, ...(s.list ?? []), ...(s.table ? [s.table.caption, ...s.table.head, ...s.table.rows.flat()] : [])]), ...p.faq.flatMap((f) => [f.q, f.a])].join(" ").split(/\s+/).length;
   const data = [
     organization(),
     breadcrumbs([["Blog", `${SITE_URL}/blog`], [p.title, url]]),
-    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.updated ?? p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, keywords: p.keywords.join(", "), wordCount: words, isAccessibleForFree: true, isPartOf: { "@type": "Blog", name: `${BRAND.name} blog`, url: `${SITE_URL}/blog` }, author: BRAND.founder.name ? { "@type": "Person", name: BRAND.founder.name, ...(BRAND.founder.url ? { sameAs: BRAND.founder.url } : {}) } : { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
+    { "@context": "https://schema.org", "@type": "BlogPosting", headline: p.title, description: p.description, url, mainEntityOfPage: url, datePublished: p.date, dateModified: p.updated ?? p.date, inLanguage: "en", image: `${SITE_URL}${shotUrl(p.cover, 2048)}`, about: { "@id": ORG_ID }, keywords: p.keywords.join(", "), wordCount: words, articleSection: p.category, ...(p.sources?.length ? { citation: p.sources.map(([name, href]) => ({ "@type": "CreativeWork", name, url: href })) } : {}), isAccessibleForFree: true, isPartOf: { "@type": "Blog", name: `${BRAND.name} blog`, url: `${SITE_URL}/blog` }, author: BRAND.founder.name ? { "@type": "Person", name: BRAND.founder.name, ...(BRAND.founder.url ? { sameAs: BRAND.founder.url } : {}) } : { "@id": ORG_ID }, publisher: { "@id": ORG_ID } },
     { "@context": "https://schema.org", "@type": "FAQPage", mainEntity: p.faq.map((f) => ({ "@type": "Question", name: f.q, acceptedAnswer: { "@type": "Answer", text: f.a } })) },
   ];
   return (
@@ -52,6 +52,12 @@ export default async function PostPage({ params }: Props) {
           <h1>{p.title}</h1>
           <p className="by">By {BRAND.founder.name ? <>{BRAND.founder.name}, <Link href="/about">{BRAND.name}</Link></> : <>the <Link href="/about">{BRAND.name} team</Link></>} · Updated <time dateTime={p.updated ?? p.date}>{longDate(p.updated ?? p.date)}</time> · {Math.ceil(words / 220)} min read</p>
           <p className="answer"><b>Short answer:</b> {p.answer}</p>
+          {p.takeaways && (
+            <section className="keys" aria-labelledby="keys-h">
+              <h2 id="keys-h">Key takeaways</h2>
+              <ul>{p.takeaways.map((t) => <li key={t}>{t}</li>)}</ul>
+            </section>
+          )}
           <nav aria-label="On this page" className="toc">
             <b>On this page</b>
             <ol>{p.sections.map((s) => <li key={s.id}><a href={`#${s.id}`}>{s.heading}</a></li>)}<li><a href="#faq">Questions and answers</a></li></ol>
@@ -60,6 +66,15 @@ export default async function PostPage({ params }: Props) {
             <section key={s.id} id={s.id}>
               <h2>{s.heading}</h2>
               {s.text.map((t) => <p key={t}>{t}</p>)}
+              {s.table && (
+                <div className="scroll">
+                  <table className="cmp">
+                    <caption>{s.table.caption}</caption>
+                    <thead><tr>{s.table.head.map((h, i) => <th key={i} scope="col">{h}</th>)}</tr></thead>
+                    <tbody>{s.table.rows.map((r, i) => <tr key={i}>{r.map((c, j) => j === 0 ? <th key={j} scope="row">{c}</th> : <td key={j}>{c}</td>)}</tr>)}</tbody>
+                  </table>
+                </div>
+              )}
               {s.list && <ul>{s.list.map((x) => <li key={x}>{x}</li>)}</ul>}
               {s.links && <p className="more">Read more: {s.links.map(([label, href], i) => <span key={href}>{i > 0 && " · "}<Link href={href}>{label}</Link></span>)}</p>}
               {s.shot && <figure className="postshot"><Screen id={s.shot} sizes="(max-width: 820px) 94vw, 760px" /></figure>}
@@ -69,6 +84,13 @@ export default async function PostPage({ params }: Props) {
             <h2>Questions and answers</h2>
             {p.faq.map((f) => <div key={f.q}><h3>{f.q}</h3><p>{f.a}</p></div>)}
           </section>
+          {p.sources && p.sources.length > 0 && (
+            <section id="sources">
+              <h2>Sources</h2>
+              <p>Facts in this article that are not about {BRAND.name} come from these official pages, checked on {longDate(p.updated ?? p.date)}.</p>
+              <ul>{p.sources.map(([label, href]) => <li key={href}><a href={href} rel="noopener noreferrer" target="_blank">{label}</a></li>)}</ul>
+            </section>
+          )}
           <section className="answer">
             <h2>About this article</h2>
             <p>Written and published by the {BRAND.name} team, the makers of the product, so read it as our own description rather than an independent review. The features, prices and daily limits are taken from the product itself, and what {BRAND.name} does not do is listed above. The screenshots are from a demo account, with numbers and account details blurred.</p>
@@ -81,7 +103,7 @@ export default async function PostPage({ params }: Props) {
           {more.length > 0 && (
             <section>
               <h2>Read next</h2>
-              <ul>{more.map((o) => <li key={o.slug}><Link href={`/blog/${o.slug}`}>{o.title}</Link></li>)}</ul>
+              <ul className="nextlist">{more.map((o) => <li key={o.slug}><Link href={`/blog/${o.slug}`}>{o.title}</Link></li>)}</ul>
             </section>
           )}
         </article>

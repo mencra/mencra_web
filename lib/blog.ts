@@ -22,9 +22,15 @@ export type Post = {
   category?: "Leads" | "WhatsApp and email" | "SEO and articles" | "Website health" | "Product";
   cover: ShotId;
   answer: string;
-  sections: { id: string; heading: string; text: string[]; list?: string[]; shot?: ShotId; links?: [label: string, href: string][] }[];
+  /** Four or five lines a reader can take away without reading the rest. */
+  takeaways?: string[];
+  sections: { id: string; heading: string; text: string[]; list?: string[]; table?: Table; shot?: ShotId; links?: [label: string, href: string][] }[];
   faq: { q: string; a: string }[];
+  /** Where each fact that is not about MenCra comes from. Official pages only. */
+  sources?: [label: string, href: string][];
 };
+
+export type Table = { caption: string; head: string[]; rows: string[][] };
 
 const agents = (group: string) => GROUPS.find((g) => g.id === group)!.services.map((s) => `${s.agent} (${s.name.toLowerCase()}): ${s.summary}`);
 
@@ -32,7 +38,7 @@ export const POSTS: Post[] = [
   {
     slug: "what-is-mencra",
     category: "Product",
-    updated: "2026-12-21",
+    updated: "2026-12-22",
     title: "What is MenCra? AI marketing software for small business",
     metaTitle: "What is MenCra? AI Marketing Software Explained",
     keywords: ["AI marketing software for small business", "AI marketing team", "AI lead generation", "WhatsApp follow-up automation", "AI email outreach", "AI article writer for WordPress", "website audit tool", "MenCra"],
@@ -40,8 +46,14 @@ export const POSTS: Post[] = [
     date: "2026-12-18",
     cover: "dashboard",
     answer: `MenCra (mencra.com) is AI marketing software for small businesses. A team of AI agents reads your website, finds businesses that could become customers, messages them on WhatsApp and email, answers replies, books meetings, writes search-focused articles and audits your website. You set the rules and approve articles. Pro costs $${PLANS.starter.price} a month and Max $${PLANS.growth.price} a month, after a free ${TRIAL_DAYS}-day trial.`,
+    takeaways: [
+      "MenCra is a team of AI agents for small businesses: it finds leads, messages them on WhatsApp and email, answers replies, writes articles and audits your website.",
+      `You can try everything free for ${TRIAL_DAYS} days with no card. After that Pro is $${PLANS.starter.price} a month and Max is $${PLANS.growth.price} a month.`,
+      "Messaging stays off until you switch it on, and articles wait for your approval unless you turn on auto-publish.",
+      "It does not guarantee leads, sales or Google rankings, and it does not replace a person who talks to customers.",
+    ],
     sections: [
-      { id: "overview", links: [["Meet all the AI agents", "/services"], ["About MenCra", "/about"]], heading: "MenCra in one view", shot: "dashboard", text: [
+      { id: "overview", links: [["Meet all the AI agents", "/services"], ["About MenCra", "/about"]], heading: "MenCra in one view", shot: "dashboard", table: { caption: "The MenCra agents and what each one does", head: ["Agent", "Job", "What it does"], rows: GROUPS.flatMap((g) => g.services.map((s) => [s.agent, s.name, s.summary])) }, text: [
         "Small businesses usually know what marketing they should do. The problem is doing it every day: finding people to contact, writing the first message, answering at night, publishing articles and fixing the website. MenCra gives each of those jobs to its own AI agent and shows them all on one dashboard.",
         "You can work with buttons on each page or type what you want to the chat manager in English, Hinglish or Roman Urdu.",
       ] },
@@ -58,7 +70,18 @@ export const POSTS: Post[] = [
         "Lead finding, articles and website audits can repeat daily, on weekdays or weekly, and you can order one-time work in the chat.",
         "Every day has a report in your dashboard. On days with WhatsApp activity, a summary is also sent to your team's numbers on WhatsApp: who wrote, who looks ready, which calls are booked and who asked to stop.",
       ] },
-      { id: "pricing", links: [["MenCra plans and prices", "/pricing"], ["Refund policy", "/refund"]], heading: "MenCra pricing and daily limits", text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${LIMITS.trial.leads} new leads a day, and needs no card. Online checkout is not open yet: to start a paid plan, write to support from the email on your account. The daily numbers are maximums.`], list: [
+      { id: "pricing", links: [["MenCra plans and prices", "/pricing"], ["Refund policy", "/refund"]], heading: "MenCra pricing and daily limits", table: {
+        caption: "Daily maximums on each plan (these are limits, not promises of results)",
+        head: ["", `Free trial (${TRIAL_DAYS} days)`, `Pro ($${PLANS.starter.price}/month)`, `Max ($${PLANS.growth.price}/month)`],
+        rows: [
+          ["New leads found", String(LIMITS.trial.leads), String(LIMITS.starter.leads), String(LIMITS.growth.leads)],
+          ["Articles", String(LIMITS.trial.articles), String(LIMITS.starter.articles), String(LIMITS.growth.articles)],
+          ["Website audits", String(LIMITS.trial.audits), String(LIMITS.starter.audits), String(LIMITS.growth.audits)],
+          ["Keyword searches", String(LIMITS.trial.keywords), String(LIMITS.starter.keywords), String(LIMITS.growth.keywords)],
+          ["New WhatsApp contacts", String(LIMITS.trial.whatsappNew), String(LIMITS.starter.whatsappNew), String(LIMITS.growth.whatsappNew)],
+          ["New email contacts", String(LIMITS.trial.emailNew), String(LIMITS.starter.emailNew), String(LIMITS.growth.emailNew)],
+        ],
+      }, text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${LIMITS.trial.leads} new leads a day, and needs no card. Online checkout is not open yet: to start a paid plan, write to support from the email on your account. The daily numbers are maximums.`], list: [
         `${PLANS.starter.name}, $${PLANS.starter.price} a month: ${dailyLines(LIMITS.starter).join("; ")}.`,
         `${PLANS.growth.name}, $${PLANS.growth.price} a month: ${dailyLines(LIMITS.growth).join("; ")}.`,
         `In both plans: ${INCLUDED_IN_ALL.join("; ")}.`,
