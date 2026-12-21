@@ -14,22 +14,31 @@ import { AgentPicture } from "./AgentPicture";
 import { Screen, shotProps } from "./Screen";
 import { POSTS } from "@/lib/blog";
 import { Lightbox } from "./Lightbox";
-import { ClipboardList, FileText, Image as ImageIcon, Mail, MessageCircle, Search, Send, ShieldCheck, Users, type LucideIcon } from "lucide-react";
+import { BarChart3, BellRing, BookOpen, BrainCircuit, CalendarCheck, Mail, Megaphone, MessageCircle, PenLine, ScanSearch, Share2, Sparkles, Target, TextSearch, type LucideIcon } from "lucide-react";
 import { PlanCards, Reveal, Showcase, Team } from "./Interactive";
 
 /** What the team does on its own, one card each, in the strip under the first heading. Every line is something the product does today
  *  (each one is described on its own page further down). The invented customer logos that stood here until 2026-12-21 are gone: a visitor must
  *  never be led to think made-up companies are customers. Real customer logos go here only with the customer's permission. */
-const AUTOMATED: { icon: LucideIcon; name: string; text: string; hue: string }[] = [
-  { icon: Users, name: "Leads", text: "Finds businesses likely to buy and says why each one fits.", hue: "#4a46c9" },
-  { icon: FileText, name: "Articles", text: "Writes in your tone. You approve it before it goes live.", hue: "#6f7500" },
-  { icon: MessageCircle, name: "WhatsApp chats", text: "Answers customers at any hour, once you switch it on.", hue: "#12704a" },
-  { icon: Mail, name: "Email chats", text: "Writes and follows up from your own Gmail.", hue: "#b33d0a" },
-  { icon: Send, name: "Email broadcast", text: "One group email to many people, with an unsubscribe link.", hue: "#9a6b00" },
-  { icon: ImageIcon, name: "Image creation", text: "Pictures for each article, matched to its headings.", hue: "#c9089c" },
-  { icon: Search, name: "Keyword finder", text: "Finds the searches that fit your business.", hue: "#3859f9" },
-  { icon: ShieldCheck, name: "Website auditor", text: "Checks up to 200 pages and shows what to fix.", hue: "#00718c" },
-  { icon: ClipboardList, name: "Daily report", text: "A summary of your whole day, sent to you on WhatsApp.", hue: "#035d44" },
+const AUTOMATED: { icon: LucideIcon; name: string; text: string; hue: string }[][] = [
+  [
+    { icon: Target, name: "Finds leads", text: "Businesses likely to buy, with a reason why each fits.", hue: "#4a46c9" },
+    { icon: MessageCircle, name: "WhatsApp chats", text: "Messages leads and answers replies at any hour.", hue: "#12704a" },
+    { icon: Mail, name: "Email chats", text: "Writes and follows up from your own Gmail.", hue: "#b33d0a" },
+    { icon: Megaphone, name: "Email broadcast", text: "One group email to many, with an unsubscribe link.", hue: "#9a6b00" },
+    { icon: CalendarCheck, name: "Books calls", text: "Offers free times and sends the Meet link.", hue: "#0b5fa5" },
+    { icon: BellRing, name: "Reminders and alerts", text: "Reminds leads 24 h and 1 h before; alerts you when a person is needed.", hue: "#c2410c" },
+    { icon: BarChart3, name: "Daily report", text: "A summary of your day, sent to you on WhatsApp.", hue: "#035d44" },
+  ],
+  [
+    { icon: PenLine, name: "Writes articles", text: "In your tone. You approve before it goes live.", hue: "#6f7500" },
+    { icon: Sparkles, name: "Makes pictures", text: "Images for each article, matched to its headings.", hue: "#c9089c" },
+    { icon: TextSearch, name: "Finds keywords", text: "The searches your customers type, that fit your business.", hue: "#3859f9" },
+    { icon: ScanSearch, name: "Checks your website", text: "Audits up to 200 pages and shows what to fix.", hue: "#00718c" },
+    { icon: BrainCircuit, name: "Learns your business", text: "Reads your site so every message sounds like you.", hue: "#6d28d9" },
+    { icon: Share2, name: "Social drafts", text: "Posts for Facebook, Instagram, LinkedIn and X to review.", hue: "#be185d" },
+    { icon: BookOpen, name: "Web Stories", text: "Turns an article into a Google Web Story.", hue: "#0f766e" },
+  ],
 ];
 
 const FEATURES: { id: string; slug: string; agent: string; tag: string; title: [string, string]; text: string; points: string[]; scene: string; colors: [string, string, string] }[] = [
@@ -72,20 +81,23 @@ export default function Landing() {
 
         <div className="wrap panel">
           <p>Built for consultants, clinics, local services and suppliers. Set it once and <b>it keeps working</b>.</p>
-          <h2 className="autohead">What it does for you, on its own</h2>
-          <div className="marquee auto" role="list" aria-label="What MenCra automates">
-            <div className="lane">
-              {[0, 1].map((copy) => (
-                <div key={copy} className="group" aria-hidden={copy === 1 ? true : undefined}>
-                  {AUTOMATED.map(({ icon: Icon, name, text, hue }) => (
-                    <div key={name} className="tile job" role={copy === 0 ? "listitem" : undefined} style={{ "--hue": hue } as CSSProperties}>
-                      <span className="ico"><Icon size={22} strokeWidth={2.2} aria-hidden="true" /></span>
-                      <span className="jt"><b>{name}</b><span>{text}</span></span>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
+          <h2 className="autohead">Everything MenCra does for you, automatically</h2>
+          <p className="autosub">Your AI team works in the background, all day, so you do not have to. Each card is one job it does for you.</p>
+          <div className="marquee auto" role="list" aria-label="What MenCra does for you">
+            {AUTOMATED.map((row, r) => (
+              <div key={r} className={`lane${r % 2 ? " rev" : ""}`}>
+                {[0, 1].map((copy) => (
+                  <div key={copy} className="group" aria-hidden={copy === 1 ? true : undefined}>
+                    {row.map(({ icon: Icon, name, text, hue }) => (
+                      <div key={name} className="tile job" role={copy === 0 ? "listitem" : undefined} style={{ "--hue": hue } as CSSProperties}>
+                        <span className="ico"><Icon size={22} strokeWidth={2} aria-hidden="true" /></span>
+                        <span className="jt"><b>{name}</b><span>{text}</span></span>
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
           </div>
         </div>
 

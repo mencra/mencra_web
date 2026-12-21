@@ -498,13 +498,15 @@ html:has(.lightbox[open]){overflow:hidden}
 @media (max-width:520px){.v3 .blogcard{flex-direction:column}.v3 .blogcard .cv{width:100%;aspect-ratio:16/9}}
 
 /* what the team automates: a slow strip of cards under the first heading */
-.v3 .autohead{font-size:15px;font-weight:600;text-align:center;color:var(--muted);margin:0 0 14px;letter-spacing:.01em}
-.v3 .marquee.auto .lane{animation-duration:70s}
-.v3 .tile.job{width:340px;height:auto;min-height:96px;justify-content:flex-start;align-items:center;gap:14px;text-align:left;cursor:default}
-.v3 .tile.job .ico{flex:none;display:grid;place-items:center;width:46px;height:46px;border-radius:14px;color:#fff;background:var(--hue)}
-.v3 .tile.job .jt{display:grid;gap:3px;font-size:13.5px;line-height:19px;color:var(--muted)}
-.v3 .tile.job .jt b{font-size:17px;line-height:22px;color:#000;font-weight:600;letter-spacing:-.2px}
-@media (max-width:900px){.v3 .tile.job{width:290px;min-height:92px;padding:14px 16px}}
+.v3 .autohead{font-size:clamp(22px,3vw,30px);line-height:1.15;font-weight:600;text-align:center;color:#000;margin:8px auto 8px;padding:0 20px;letter-spacing:-.5px}
+.v3 .autosub{font-size:15px;line-height:22px;text-align:center;color:var(--muted);max-width:560px;margin:0 auto 22px;padding:0 20px}
+.v3 .marquee.auto .lane{animation-duration:80s}
+.v3 .marquee.auto .lane.rev{animation-direction:reverse;animation-duration:90s}
+.v3 .tile.job{width:272px;height:auto;min-height:78px;padding:12px 16px;justify-content:flex-start;align-items:center;gap:12px;text-align:left;cursor:default}
+.v3 .tile.job .ico{flex:none;display:grid;place-items:center;width:40px;height:40px;border-radius:12px;color:#fff;background:var(--hue)}
+.v3 .tile.job .jt{display:grid;gap:2px;font-size:12.5px;line-height:17px;color:var(--muted)}
+.v3 .tile.job .jt b{font-size:15.5px;line-height:20px;color:#000;font-weight:600;letter-spacing:-.2px}
+@media (max-width:900px){.v3 .tile.job{width:248px;min-height:74px;padding:11px 14px}}
 /* people who ask their device for less motion get a strip they can swipe instead */
 @media (prefers-reduced-motion:reduce){
   .v3 .marquee.auto{mask-image:none;overflow-x:auto}
