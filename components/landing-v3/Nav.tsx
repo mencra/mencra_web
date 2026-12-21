@@ -4,7 +4,7 @@ import { useState } from "react";
 import { Logo } from "@/components/landing-v2/Logo";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
 import { GROUPS, SERVICES } from "@/lib/services";
-import { BrainCircuit, Mail, MessageCircle, PenLine, SearchCheck, ShieldCheck, Sparkles, Target, TextSearch, ArrowRight, type LucideIcon } from "lucide-react";
+import { BrainCircuit, Mail, MessageCircle, PenLine, SearchCheck, ShieldCheck, Sparkles, Target, TextSearch, ArrowRight, ChevronDown, ChevronRight, Menu, X, type LucideIcon } from "lucide-react";
 
 /** One icon and one colour per service, so the menu can be scanned by shape rather than read line by line. */
 const ICON: Record<string, [LucideIcon, string]> = {
@@ -59,19 +59,39 @@ export function Nav() {
             <AuthLink guestHref="/login" guestLabel="Log in" authedLabel={null} className="navlink login" />
             <a href="/#team" className="btn soft sm">Meet the team</a>
             <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Dashboard" className="btn sm" />
-            <button type="button" className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? "×" : "≡"}</button>
+            <button type="button" className="burger" aria-label="Menu" aria-expanded={open} onClick={() => setOpen(!open)}>{open ? <X size={20} aria-hidden="true" /> : <Menu size={20} aria-hidden="true" />}</button>
           </div>
         </div>
         {open && (
           <nav className="drawer" aria-label="Main menu">
-            {LINKS.map(([l, h]) => h !== "/services" ? <a key={h} href={h} className="chip" style={{ border: 0 }} onClick={() => setOpen(false)}>{l}</a> : (
+            {LINKS.map(([l, h]) => h !== "/services" ? (
+              <a key={h} href={h} className="dr" onClick={() => setOpen(false)}>{l}<ChevronRight size={16} aria-hidden="true" /></a>
+            ) : (
               <details key={h} className="drawersub">
-                <summary className="chip" style={{ border: 0 }}>{l} ▾</summary>
-                {SERVICES.map((s) => <Link key={s.slug} href={`/services/${s.slug}`} className="chip" style={{ border: 0 }} onClick={() => setOpen(false)}>{s.name}</Link>)}
-                <Link href="/services" className="btn sm" onClick={() => setOpen(false)}>All services <i>→</i></Link>
+                <summary className="dr">{l}<ChevronDown size={16} aria-hidden="true" /></summary>
+                <div className="drsvc">
+                  {GROUPS.filter((g) => g.services.length).map((g) => (
+                    <section key={g.id} aria-label={g.title}>
+                      <h3>{g.title}</h3>
+                      {g.services.map((s) => {
+                        const [Icon, hue] = ICON[s.slug] ?? [Sparkles, "#4a46c9"];
+                        return (
+                          <Link key={s.slug} href={`/services/${s.slug}`} onClick={() => setOpen(false)}>
+                            <span className="mi" style={{ background: hue }}><Icon size={17} strokeWidth={2} aria-hidden="true" /></span>
+                            <span className="mt"><b>{s.name}</b><span>{s.agent}</span></span>
+                          </Link>
+                        );
+                      })}
+                    </section>
+                  ))}
+                  <Link href="/services" className="mall" onClick={() => setOpen(false)}><span>See all services</span><ArrowRight size={18} aria-hidden="true" /></Link>
+                </div>
               </details>
             ))}
-            <AuthLink guestHref="/login" guestLabel="Log in" authedLabel={null} className="chip" />
+            <div className="drend">
+              <AuthLink guestHref="/login" guestLabel="Log in" authedLabel={null} className="btn line sm" />
+              <AuthLink guestHref="/signup" guestLabel="Start free trial" authedLabel="Dashboard" className="btn sm" />
+            </div>
           </nav>
         )}
       </div>

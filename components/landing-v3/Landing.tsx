@@ -80,7 +80,6 @@ export default function Landing() {
         </section>
 
         <div className="wrap panel">
-          <p>Built for consultants, clinics, local services and suppliers. Set it once and <b>it keeps working</b>.</p>
           <h2 className="autohead">Everything MenCra does for you, automatically</h2>
           <p className="autosub">Your AI team works in the background, all day, so you do not have to. Each card is one job it does for you.</p>
           <div className="marquee auto" role="list" aria-label="What MenCra does for you">
