@@ -1,6 +1,6 @@
 "use client";
 import Link from "next/link";
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, CircleDashed, Loader2, TriangleAlert } from "lucide-react";
 import type { Step } from "@/lib/setup-steps";
 
@@ -8,7 +8,9 @@ import type { Step } from "@/lib/setup-steps";
  *  what it needs is ready. Gone once every step is done. */
 export default function SetupChecklist() {
   const [steps, setSteps] = useState<Step[] | null>(null);
+  // Open for the first two days after the website was first read, folded after that. Opening it by hand is respected.
   const [open, setOpen] = useState(true);
+  const decided = useRef(false);
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
@@ -16,6 +18,10 @@ export default function SetupChecklist() {
     const d = await fetch("/api/setup", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     if (!d?.ok) return;
     setSteps(d.steps);
+    if (!decided.current) {
+      decided.current = true;
+      setOpen(!d.since || Date.now() - Date.parse(d.since) < 2 * 86_400_000);
+    }
     const list = d.steps as Step[];
     if (list.some((s) => s.state === "next")) {
       await fetch("/api/setup", { method: "POST" }).catch(() => {});

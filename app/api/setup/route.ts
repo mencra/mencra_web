@@ -29,6 +29,8 @@ async function state() {
     supabase.from("integrations").select("encrypted_credentials").eq("tenant_id", tenantId).eq("type", "gmail").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
     ...JOBS.map((agent) => supabase.from("jobs_log").select("status, created_at, detail").eq("tenant_id", tenantId).eq("agent", agent).order("created_at", { ascending: false }).limit(1).maybeSingle()),
   ]);
+  // When the website was first read: the list stays open for the first two days, then starts folded.
+  const first = await supabase.from("jobs_log").select("created_at").eq("tenant_id", tenantId).eq("agent", "crawler").order("created_at", { ascending: true }).limit(1).maybeSingle();
   // A failed read is not the same as "not connected": say nothing rather than something wrong.
   if (tenant.error || integrations.error) return { supabase, tenantId, unknown: true as const };
 
@@ -53,14 +55,14 @@ async function state() {
     google: has("google"),
     jobs: Object.fromEntries(JOBS.map((a, i) => [a, job(jobs[i]?.data)])) as Facts["jobs"],
   };
-  return { supabase, tenantId, unknown: false as const, onboarded: tenant.data?.onboarded === true, website: (tenant.data?.website_url as string | null) || null, facts };
+  return { supabase, tenantId, unknown: false as const, since: (first.data?.created_at as string | undefined) ?? null, onboarded: tenant.data?.onboarded === true, website: (tenant.data?.website_url as string | null) || null, facts };
 }
 
 export async function GET() {
   const s = await state();
   if (!s) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
   if (s.unknown) return NextResponse.json({ ok: false, error: "Could not read your setup." }, { status: 500 });
-  return NextResponse.json({ ok: true, website: s.website, onboarded: s.onboarded, understood: s.facts.understood, publishing: s.facts.publishing, steps: setupSteps(s.facts) });
+  return NextResponse.json({ ok: true, website: s.website, onboarded: s.onboarded, understood: s.facts.understood, publishing: s.facts.publishing, since: s.since, steps: setupSteps(s.facts) });
 }
 
 export async function POST(req: NextRequest) {
