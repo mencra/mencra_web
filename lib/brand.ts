@@ -11,14 +11,14 @@ export const BRAND = {
   supportEmail: "support@mencra.com",
   /** The person or company that runs the service, as on their ID or registration. Payment reviewers look for it in the Terms.
    *  Empty until the owner gives it: nothing is printed rather than a guess. */
-  legalName: "" as string,
+  legalName: "Samiul Islam" as string,
   /** Facts about the company that search engines and AI assistants use to tell who is behind the site (website audit, 2026-12-21, F5 and F7).
    *  Empty until the owner gives them: nothing is printed or put in the page's data rather than a guess. Fill these in, nothing else needs to change. */
   founder: { name: "", url: "" } as { name: string; url: string },
   /** "YYYY-MM" */
   foundingDate: "" as string,
   /** Country the company is based in, e.g. "PK". */
-  country: "" as string,
+  country: "IN" as string,
   /** Full web addresses of MenCra's own profiles: LinkedIn, X, YouTube, Crunchbase, Product Hunt, G2... Only profiles that really exist. */
   profiles: [] as string[],
 } as const;

@@ -65,7 +65,7 @@ export default function AboutPage() {
               <ul className="ticks">
                 {BRAND.founder.name && <li>Founder: {BRAND.founder.url ? <a href={BRAND.founder.url} rel="me noopener" style={{ textDecoration: "underline" }}>{BRAND.founder.name}</a> : BRAND.founder.name}</li>}
                 {BRAND.legalName && <li>Operated by {BRAND.legalName}</li>}
-                {BRAND.country && <li>Based in {BRAND.country}</li>}
+                {BRAND.country && <li>Based in {new Intl.DisplayNames(["en"], { type: "region" }).of(BRAND.country) ?? BRAND.country}</li>}
                 {BRAND.foundingDate && <li>Founded {BRAND.foundingDate}</li>}
               </ul>
             </section>
