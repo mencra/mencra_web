@@ -25,6 +25,9 @@ export default function WhatsAppConnectModal({
   const [status, setStatus] = useState<Status | null>(null);
   const [qrDataUrl, setQrDataUrl] = useState("");
   const [connecting, setConnecting] = useState(false);
+  /** Why the code did not come (shown in the window, not only in a toast that disappears). The server restarts for a minute after every update, so two quiet retries come first. */
+  const [problem, setProblem] = useState("");
+  const retries = useRef(0);
 
   const poll = useCallback(async () => {
     try {
@@ -66,21 +69,24 @@ export default function WhatsAppConnectModal({
 
   const startConnect = async () => {
     setConnecting(true);
+    setProblem("");
+    let failed = "";
     try {
       const r = await fetch("/api/whatsapp/connect", { method: "POST" }).then((x) => x.json());
-      if (!r.ok) toast(r.error ?? "Could not start pairing.", "error");
-      else setStatus({ status: r.status, qr: r.qr ?? null, phone: r.phone ?? null });
+      if (!r.ok) failed = r.error ?? "Could not start pairing.";
+      else { retries.current = 0; setStatus({ status: r.status, qr: r.qr ?? null, phone: r.phone ?? null }); }
     } catch (e: any) {
-      toast(e?.message ?? "Network error.", "error");
+      failed = e?.message ?? "Network error.";
     } finally {
-      setConnecting(false);
+      if (failed && retries.current < 2) { retries.current += 1; setTimeout(() => { void startConnect(); }, 5000); } // keeps the spinner while it retries
+      else { if (failed) setProblem(failed); setConnecting(false); }
     }
   };
 
   // Like WhatsApp Web, the code appears by itself: opening this window asks for it once. A failure leaves a reload button.
   const asked = useRef(false);
   useEffect(() => {
-    if (!open) { asked.current = false; return; }
+    if (!open) { asked.current = false; retries.current = 0; setProblem(""); return; }
     if (asked.current || !status) return;
     if (status.status === "disconnected" || status.status === "logged_out") { asked.current = true; void startConnect(); }
   }, [open, status]);
@@ -152,6 +158,12 @@ export default function WhatsAppConnectModal({
                   <div className="flex h-full w-full flex-col items-center justify-center gap-4 rounded-2xl px-5 text-center text-[13px]" style={{ background: "#f7f8fa", color: "#667781" }}>
                     {st === "banned" ? (
                       <span style={{ color: "#b91c1c" }}>WhatsApp has blocked this number. Try a different one.</span>
+                    ) : problem ? (
+                      <>
+                        <span style={{ color: "#b91c1c" }}>{problem}</span>
+                        <span>MenCra may be restarting after an update. Wait a minute and try again.</span>
+                        <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#008069" }} onClick={() => { retries.current = 0; void startConnect(); }}>Try again</button>
+                      </>
                     ) : connecting || pairing || !status ? (
                       <>
                         <span className="h-9 w-9 animate-spin rounded-full" style={{ border: "3px solid #d9dee1", borderTopColor: "#008069" }} />

@@ -708,16 +708,16 @@ function ConnectCta({ status, onConnect }: { status: string; onConnect: () => vo
   const icon = <path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" strokeWidth="1.6" strokeLinejoin="round" />;
   return (
     <div className="relative min-h-0 flex-1 overflow-y-auto" style={{ background: "#f0f2f5", color: WA.text }}>
-      <div className="absolute inset-x-0 top-0 h-52" style={{ background: WA.green }} aria-hidden />
-      <div className="relative mx-auto flex min-h-full w-full max-w-[960px] flex-col justify-center px-4 py-8 pb-24">
+      <div className="absolute inset-x-0 top-0 h-[46%] min-h-52" style={{ background: WA.green }} aria-hidden />
+      <div className="relative mx-auto flex min-h-full w-full max-w-[1100px] flex-col justify-center px-4 py-8 sm:px-8 sm:py-10">
         <div className="mb-5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-wide text-white">
           <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" aria-hidden>{icon}</svg>
           WhatsApp Business
         </div>
         <div className="rounded-xl bg-white" style={{ boxShadow: "0 17px 50px rgba(11,20,26,.14)" }}>
-          <div className="grid items-center gap-8 p-6 sm:p-10 md:grid-cols-[1.4fr_1fr]">
+          <div className="grid items-center gap-8 p-6 sm:p-12 md:grid-cols-[1.4fr_1fr]">
             <div>
-              <h1 className="text-[26px] font-light leading-tight sm:text-[30px]">Link your WhatsApp to MenCra</h1>
+              <h1 className="text-[26px] font-light leading-tight sm:text-[34px]">Link your WhatsApp to MenCra</h1>
               <ol className="mt-7 space-y-4 text-[15px]">
                 {steps.map((s, i) => (
                   <li key={s} className="flex items-center gap-3.5">
@@ -737,7 +737,7 @@ function ConnectCta({ status, onConnect }: { status: string; onConnect: () => vo
           </div>
           <div className="grid gap-px overflow-hidden rounded-b-xl sm:grid-cols-3" style={{ background: WA.divider, borderTop: `1px solid ${WA.divider}` }}>
             {after.map((a) => (
-              <div key={a.t} className="bg-white px-6 py-5">
+              <div key={a.t} className="bg-white px-6 py-6 sm:px-10">
                 <div className="text-[14px] font-semibold">{a.t}</div>
                 <div className="mt-1 text-[12.5px] leading-relaxed" style={{ color: WA.sub }}>{a.d}</div>
               </div>
