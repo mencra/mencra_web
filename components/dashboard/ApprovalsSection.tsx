@@ -660,6 +660,10 @@ function RowAction({ c, busy, onReview, onHistory, onApprove }: { c: ContentItem
   if (busy) return <span className="ap-btn"><Loader2 size={14} className="ap-spin" /></span>;
   const view = <button className="ap-btn" onClick={onReview}><Eye size={13} /> View</button>;
   const history = <button className="ap-btn" onClick={onHistory} title="See what happened"><History size={13} /> History</button>;
+  // For an article the second button opens the article itself in a new tab (the page with the full text, images and review trail); the quick timeline is still in the View panel's History tab.
+  const open = c.type === "article"
+    ? <Link className="ap-btn" href={`/dashboard/content/${c.id}`} target="_blank" rel="noopener" title="Open the article in a new tab"><ExternalLink size={13} /> Open</Link>
+    : history;
   switch (c.status) {
     case "awaiting_approval": {
       const label = c.type === "social" && c.meta?.copyOnly ? "Mark ready" : "Approve";
@@ -675,13 +679,13 @@ function RowAction({ c, busy, onReview, onHistory, onApprove }: { c: ContentItem
     case "published":
       return c.meta?.publishedUrl
         ? <>{view}<a className="ap-btn" href={c.meta.publishedUrl} target="_blank" rel="noreferrer" title="Open the live page"><ExternalLink size={13} /> Live</a></>
-        : <>{view}{history}</>;
+        : <>{view}{open}</>;
     case "draft":
       return c.type === "article"
         ? <>{history}<Link className="ap-btn" href={`/dashboard/content/${c.id}`}><Pencil size={13} /> Continue</Link></>
         : <>{history}<button className="ap-btn" onClick={onReview}><Pencil size={13} /> Continue</button></>;
     default:
-      return <>{view}{history}</>;
+      return <>{view}{open}</>;
   }
 }
 
