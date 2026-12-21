@@ -3,7 +3,15 @@ import Link from "next/link";
 import { useState } from "react";
 import { Logo } from "@/components/landing-v2/Logo";
 import { AuthLink } from "@/components/landing-v2/AuthLink";
-import { SERVICES } from "@/lib/services";
+import { GROUPS, SERVICES } from "@/lib/services";
+import { BrainCircuit, Mail, MessageCircle, PenLine, SearchCheck, ShieldCheck, Sparkles, Target, TextSearch, ArrowRight, type LucideIcon } from "lucide-react";
+
+/** One icon and one colour per service, so the menu can be scanned by shape rather than read line by line. */
+const ICON: Record<string, [LucideIcon, string]> = {
+  "business-learning": [BrainCircuit, "#6d28d9"], "keyword-research": [TextSearch, "#3859f9"], "lead-finding": [Target, "#4a46c9"],
+  whatsapp: [MessageCircle, "#12704a"], email: [Mail, "#b33d0a"], articles: [PenLine, "#6f7500"],
+  "seo-check": [SearchCheck, "#00718c"], "images-and-social": [Sparkles, "#c9089c"], "website-audit": [ShieldCheck, "#035d44"],
+};
 
 const LINKS: [string, string][] = [["Services", "/services"], ["Pricing", "/pricing"], ["Blog", "/blog"], ["About", "/about"], ["FAQ", "/faq"]];
 
@@ -22,8 +30,27 @@ export function Nav() {
               {/* Always in the page, so search engines can follow every link. */}
               <div className="dropmenu" id="services-menu">
                 <div>
-                  <ul>{SERVICES.map((s) => <li key={s.slug}><Link href={`/services/${s.slug}`} onClick={close}><b>{s.name}</b><span>{s.agent}</span></Link></li>)}</ul>
-                  <Link href="/services" className="btn sm" onClick={close}>All services <i>→</i></Link>
+                  <div className="mgrid">
+                    {GROUPS.filter((g) => g.services.length).map((g) => (
+                      <section key={g.id} className="mgroup" aria-label={g.title}>
+                        <h3>{g.title}</h3>
+                        <ul>
+                          {g.services.map((s) => {
+                            const [Icon, hue] = ICON[s.slug] ?? [Sparkles, "#4a46c9"];
+                            return (
+                              <li key={s.slug}>
+                                <Link href={`/services/${s.slug}`} onClick={close}>
+                                  <span className="mi" style={{ background: hue }}><Icon size={18} strokeWidth={2} aria-hidden="true" /></span>
+                                  <span className="mt"><b>{s.name}</b><span>{s.agent}</span></span>
+                                </Link>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </section>
+                    ))}
+                  </div>
+                  <Link href="/services" className="mall" onClick={close}><span>See all services<small>What each AI agent does, and what it needs from you</small></span><ArrowRight size={18} aria-hidden="true" /></Link>
                 </div>
               </div>
             </div>
