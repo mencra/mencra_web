@@ -19,7 +19,7 @@
  *  STATE. One WASocket per tenant, kept in a module-level map (this server is a long-lived
  *  process, the same way socket.ts holds its io server). Auth persists in Supabase
  *  (authStore.ts), so a redeploy reconnects without a re-scan. */
-import { makeWASocket, DisconnectReason, Browsers } from "@whiskeysockets/baileys";
+import { makeWASocket, DisconnectReason, Browsers, fetchLatestWaWebVersion, fetchLatestBaileysVersion } from "@whiskeysockets/baileys";
 import os from "node:os";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { useSupabaseAuthState, clearAuthState } from "./authStore.js";
@@ -176,6 +176,29 @@ export async function releaseAllLeases(supabase: SupabaseClient): Promise<void> 
   }
 }
 
+/** The WhatsApp Web version this connection announces. Baileys ships ONE fixed version inside the package, and WhatsApp stops accepting an old one:
+ *  it answers "405 Connection Failure" and closes, so no QR code is ever made and the dashboard waits forever (live from 2026-12-21; tried here with a throwaway
+ *  login: the packaged version closed with 405, the current one gave a QR code at once). So the current version is read from WhatsApp itself, kept for 6 hours,
+ *  and the packaged one is only the last resort. Never throws and never waits long: a failed lookup must not stop a connection that could have worked. */
+type WaVersion = [number, number, number];
+let waVersionCache: { version: WaVersion; at: number } | null = null;
+const WA_VERSION_TTL_MS = 6 * 3_600_000;
+export async function currentWaVersion(): Promise<WaVersion | undefined> {
+  if (waVersionCache && Date.now() - waVersionCache.at < WA_VERSION_TTL_MS) return waVersionCache.version;
+  for (const lookup of [() => fetchLatestWaWebVersion({ signal: AbortSignal.timeout(6000) } as any), () => fetchLatestBaileysVersion()]) {
+    try {
+      const r: any = await lookup();
+      if (r?.isLatest && Array.isArray(r.version) && r.version.length === 3) {
+        waVersionCache = { version: r.version as WaVersion, at: Date.now() };
+        console.log(`[whatsapp] using WhatsApp Web version ${r.version.join(".")}`);
+        return waVersionCache.version;
+      }
+    } catch { /* try the next source */ }
+  }
+  console.warn("[whatsapp] could not read the current WhatsApp Web version; using " + (waVersionCache ? "the last one seen" : "the one packaged with Baileys"));
+  return waVersionCache?.version;
+}
+
 /** What to do when WhatsApp closes the socket. Pure, so the rules are a test, not a guess.
  *   logged_out  the phone unlinked this device: the saved login is dead, wipe it, a scan is needed.
  *   banned      WhatsApp refused the account: never retry.
@@ -300,8 +323,10 @@ export async function connect(
   // must not ask the user to scan again just because the server restarted or the socket blipped.
   placeholder.status = state.creds?.me ? "reconnecting" : "pairing";
 
+  const waVersion = await currentWaVersion();
   const sock: Sock = makeWASocket({
     auth: state,
+    ...(waVersion ? { version: waVersion } : {}),
     browser: Browsers.appropriate("MenCra"),
     // We drive the QR ourselves through the dashboard rather than Baileys' terminal printer.
     printQRInTerminal: false,
@@ -355,6 +380,7 @@ export async function connect(
       const code = (u.lastDisconnect?.error as any)?.output?.statusCode;
       const action = closeAction(code);
       console.warn(`[whatsapp] ${tenantId} socket closed (code ${code ?? "none"}) -> ${action}`);
+      if (code === 405 || code === 428) waVersionCache = null; // "Connection Failure": the version is probably out of date, look it up again next time
 
       if (action === "logged_out") {
         // The phone unlinked this device. The stored session is dead; wipe it so we do not

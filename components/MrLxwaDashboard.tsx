@@ -5226,7 +5226,7 @@ export default function MrLxwaDashboard({
           aria-label="Open AI assistant"
           title="Open the assistant (MenCra)"
         >
-          <Bot size={18} />
+          <Bot size={17} />
           <span>Ask MenCra</span>
         </button>
       )}
