@@ -1,5 +1,5 @@
 import { nvidiaFetch } from "./nvidia.js";
-import { resolvedAgentModel } from "./llm.js";
+import { resolvedAgentModel, escapeControlCharsInStrings } from "./llm.js";
 import type { WriterContext } from "./writer.js";
 import { hasMarkdownTable, markdownListItemCount, questionAnswerPairCount, MIN_LIST_ITEMS, MIN_QA_PAIRS, BANNED_PHRASES } from "./qualityGate.js";
 
@@ -541,7 +541,7 @@ export async function writeMeta(
   ].join("\n\n");
 
   const raw = await complete(prompt, { maxTokens: STEP_TOKENS.meta, label: "writer.meta" });
-  const parsed = parseJsonReply<Partial<WriterMeta>>(raw, "meta");
+  const parsed = parseMetaReply(raw);
 
   return {
     metaTitle: String(parsed.metaTitle ?? "").trim() || outline.title,
@@ -553,6 +553,25 @@ export async function writeMeta(
       .replace(/^-+|-+$/g, "") || slugify(outline.title),
     jsonLd: withRealAuthorAndDate(String(parsed.jsonLd ?? "").trim(), outline.title, context?.businessName ?? null),
   };
+}
+
+/** The meta step's answer, read as forgivingly as possible. Live 2026-12-22: a customer's article died twice with "meta step did not return valid JSON" (the reply was whole,
+ *  not cut off by the length limit): the fourth field, the JSON-LD written as a string inside JSON, is where a model most often leaves a quote unescaped. A tidy title and
+ *  description are worth far more than that block (the block is rebuilt below from real data anyway), so a reply that will not parse is read field by field, and only
+ *  an answer with none of the fields in it is an error. Never throws for a reply that has at least a title or a description. */
+function parseMetaReply(raw: string): Partial<WriterMeta> {
+  const cleaned = raw.trim().replace(/^```(?:json)?\s*/i, "").replace(/```\s*$/i, "").trim();
+  for (const attempt of [cleaned, escapeControlCharsInStrings(cleaned)]) {
+    try { return JSON.parse(attempt) as Partial<WriterMeta>; } catch { /* try the next reading */ }
+  }
+  const field = (name: string): string | undefined => {
+    const m = cleaned.match(new RegExp(`"${name}"\\s*:\\s*"((?:[^"\\\\]|\\\\.)*)"`));
+    if (!m) return undefined;
+    try { return JSON.parse(`"${m[1]}"`) as string; } catch { return m[1]; }
+  };
+  const found: Partial<WriterMeta> = { metaTitle: field("metaTitle"), metaDescription: field("metaDescription"), slug: field("slug") };
+  if (!found.metaTitle && !found.metaDescription) throw new Error(`Mr. Writer's meta step did not return valid JSON: ${cleaned.slice(0, 200)}`);
+  return found; // jsonLd is left out on purpose: withRealAuthorAndDate builds a clean one
 }
 
 /** The model is asked NOT to fill `author`/`datePublished` (see the prompt above) — a name or

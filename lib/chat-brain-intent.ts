@@ -403,6 +403,9 @@ function systemPrompt(): string {
     "- The team finds leads, talks to them on WhatsApp, answers their replies, books calls and sends reminders. Questions about that are lookups (autopilot, lead conversation, lead stats), never \"I cannot\".",
     "- A question, a greeting, a status check, or anything you are unsure about is the question tool. Starting work " +
       "nobody asked for spends the customer's money; asking one question costs nothing.",
+    // Live 2026-12-22: "write a artical for my website ..." (no topic) was treated as unclear, the customer was told to send it again, and the second try started the work.
+    // A plain order with no topic is still an order: choose the tool and leave the topic empty, the team asks or picks one.
+    "- \"Write an article / blog post for my website\" is an order for the article tool even when no topic is given (in any language, however badly typed, trailing dots included). Leave the topic out; never answer it as a question.",
     "- Fill only the arguments the user actually gave you. Never invent a topic, a name, or a number. Leaving a " +
       "required argument out is correct and safe — they will be asked.",
     "- Copy time words verbatim into " + WHEN_FIELD + ". Do not convert them, do not compute a date.",
@@ -499,36 +502,46 @@ export async function extractIntent(
   const key = opts.apiKey ?? process.env.NVIDIA_API_KEY;
   if (!key) return nothingOrdered();
 
-  for (const model of chatModelsInOrder()) {
-    try {
-      const res = await doFetch(NVIDIA_URL, {
-        method: "POST",
-        headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
-        body: JSON.stringify({
-          model,
-          stream: false,
-          ...modelParams(model),
-          // Routing spends money when it is wrong, so the same sentence must route the same
-          // way twice. Sampling variety belongs in prose, not here.
-          temperature: 0,
-          max_tokens: 300,
-          tools,
-          tool_choice: "auto",
-          messages,
-        }),
-        signal: AbortSignal.timeout(TIMEOUT_MS),
-      });
-      if (!res?.ok) {
-        console.error(`[chat-brain-intent] ${model} refused (${res?.status})`);
-        continue;
+  // Two passes: a provider that is briefly down must not turn an order into "chat" (the customer then has to send it again).
+  // The second pass runs only when every model of the first one errored (a plain prose answer is an answer, not an error).
+  const maxPasses = opts.fetchImpl ? 1 : 2; // tests inject fetch and expect one try
+  for (let pass = 0; pass < maxPasses; pass++) {
+    let errored = false;
+    if (pass > 0) await new Promise((r) => setTimeout(r, 800));
+    for (const model of chatModelsInOrder()) {
+      try {
+        const res = await doFetch(NVIDIA_URL, {
+          method: "POST",
+          headers: { "Content-Type": "application/json", Authorization: `Bearer ${key}` },
+          body: JSON.stringify({
+            model,
+            stream: false,
+            ...modelParams(model),
+            // Routing spends money when it is wrong, so the same sentence must route the same
+            // way twice. Sampling variety belongs in prose, not here.
+            temperature: 0,
+            max_tokens: 300,
+            tools,
+            tool_choice: "auto",
+            messages,
+          }),
+          signal: AbortSignal.timeout(TIMEOUT_MS),
+        });
+        if (!res?.ok) {
+          console.error(`[chat-brain-intent] ${model} refused (${res?.status})`);
+          errored = true;
+          continue;
+        }
+        const data = await res.json();
+        const call = readToolCall(data);
+        if (!call) return nothingOrdered(); // the model answered in prose: it is a conversation
+        return planFromToolCall(call.name, call.args, { message: q, registry, tz, now: opts.now });
+      } catch (e: any) {
+        console.error(`[chat-brain-intent] ${model} unreachable:`, e?.message);
+        errored = true;
       }
-      const data = await res.json();
-      const call = readToolCall(data);
-      if (!call) return nothingOrdered(); // the model answered in prose: it is a conversation
-      return planFromToolCall(call.name, call.args, { message: q, registry, tz, now: opts.now });
-    } catch (e: any) {
-      console.error(`[chat-brain-intent] ${model} unreachable:`, e?.message);
     }
+    if (!errored) break;
   }
 
   // Every model failed. Falling through to conversation is the honest outcome: we do not know

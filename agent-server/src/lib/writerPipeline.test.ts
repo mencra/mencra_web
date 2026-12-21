@@ -249,6 +249,23 @@ test("a missing slug from the model is derived from the title, never left empty"
   assert.doesNotMatch(meta.slug, /[^a-z0-9-]/);
 });
 
+test("a meta reply whose JSON-LD string is broken still gives the title and description (live 2026-12-22: the article died twice)", async () => {
+  const { fn } = fakeComplete({
+    "writer.meta": () =>
+      '{"metaTitle":"ISO 27001 audit cost for small business: 2024 price guide","metaDescription":"Find out how much an ISO 27001 audit costs. Get Stage 1 and Stage 2 price estimates.","slug":"iso-27001-audit-cost","jsonLd":"{"@type":"Article","headline":"ISO "27001" cost"}"}',
+  });
+  const meta = await writeMeta(OUTLINE, TOPIC, "body text", fn);
+  assert.match(meta.metaTitle, /ISO 27001 audit cost/);
+  assert.match(meta.metaDescription, /Stage 1 and Stage 2/);
+  assert.equal(meta.slug, "iso-27001-audit-cost");
+  assert.doesNotThrow(() => JSON.parse(meta.jsonLd)); // rebuilt cleanly
+});
+
+test("a meta reply with none of the fields is still an error", async () => {
+  const { fn } = fakeComplete({ "writer.meta": () => "Sorry, I cannot help with that." });
+  await assert.rejects(() => writeMeta(OUTLINE, TOPIC, "body", fn), /did not return valid JSON/);
+});
+
 /* ---------------------------------------------------------------- author + date (jsonLd) --
  * lib/seoChecks.ts's E-E-A-T checks (2026-08-31) read `author`/`datePublished` off the
  * jsonLd string this produces — the model is asked NOT to fill either (see writeMeta's own
