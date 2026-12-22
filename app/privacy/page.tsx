@@ -52,7 +52,7 @@ export default function PrivacyPage() {
           "Google, when you choose to connect Google sign-in, Calendar, Search Console or Analytics.",
           "WordPress or another site you connect, when you approve something to be published there.",
           "WhatsApp, through the number you link, when the assistant sends a message you have allowed.",
-          "Paddle.com, our reseller and Merchant of Record, if you buy a paid plan online: it receives your name, email, billing country and payment details, which we do not see in full.",
+          "Razorpay, our payment provider, if you buy a paid plan online: it receives your payment details (such as card or UPI), which we do not see or store. We keep a record of each payment: its amount, date and the plan it bought.",
           "Authorities, if the law requires it.",
         ]} />
       </section>

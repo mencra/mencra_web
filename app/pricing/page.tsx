@@ -8,7 +8,7 @@ import { PlanCards } from "@/components/landing-v3/Interactive";
 import { pageMeta } from "@/lib/page-meta";
 import { INCLUDED_IN_ALL, PLANS } from "@/lib/plans";
 import { LIMITS, TRIAL_DAYS } from "@/lib/plan-limits";
-import { REFUND_DAYS, RESELLER_NOTICE } from "@/lib/legal";
+import { REFUND_DAYS, PAYMENT_NOTICE } from "@/lib/legal";
 import { PRICING_FAQ } from "@/lib/faq";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { PAGE_UPDATED, longDate } from "@/lib/page-dates";
@@ -53,11 +53,11 @@ export default function PricingPage() {
       <Nav />
       <main id="main" className="wrap" style={{ paddingTop: 122, paddingBottom: 64 }}>
         <h1 className="big">MenCra pricing: free for {TRIAL_DAYS} days, then ${PLANS.starter.price} or ${PLANS.growth.price} a month</h1>
-        <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Plans are monthly subscriptions in US dollars, and every number below is a daily maximum.</p>
+        <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Prices are in US dollars; the payment window shows the exact amount in rupees or dollars before you pay. Every number below is a daily maximum.</p>
 
         <h2 className="mid" style={{ marginTop: 40 }}>Compare the plans</h2>
         <PlanCards />
-        <p className="waitlist"><b>Online checkout is not open yet.</b> You can start the free trial now. To pay for Pro or Max, or to be told when online payment opens, <a href={waitlist} style={{ textDecoration: "underline" }}>join the Pro waitlist by email</a> or write to {BRAND.supportEmail} from the email on your account.</p>
+        <p className="waitlist"><b>Pay online from your dashboard.</b> Start the free trial, then choose Pro or Max on your Account page. Payment is by card, UPI or net banking through Razorpay. Questions about billing: {BRAND.supportEmail}.</p>
 
         <div className="scroll">
           <table className="cmp">
@@ -84,7 +84,7 @@ export default function PricingPage() {
           {PRICING_FAQ.map((f) => <div key={f.q} style={{ marginTop: 22 }}><h3>{f.q}</h3><p style={{ marginTop: 6 }}>{f.a}</p></div>)}
 
           <h2 className="mid">Billing, cancelling and refunds</h2>
-          <p style={{ marginTop: 20 }}>You can cancel any time. You can ask for a full refund within {REFUND_DAYS} days of a payment. {RESELLER_NOTICE}</p>
+          <p style={{ marginTop: 20 }}>Nothing renews by itself, so there is nothing to cancel. You can ask for a full refund within {REFUND_DAYS} days of a payment. {PAYMENT_NOTICE}</p>
           <p style={{ marginTop: 16, textDecoration: "underline" }}><Link href="/refund">Refund Policy</Link> · <Link href="/terms">Terms &amp; Conditions</Link> · <Link href="/privacy">Privacy Policy</Link> · <Link href="/services">What each AI agent does</Link></p>
           <p style={{ marginTop: 16, opacity: 0.7 }}>Last updated {longDate(PAGE_UPDATED["/pricing"])}</p>
         </section>

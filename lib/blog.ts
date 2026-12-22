@@ -81,7 +81,7 @@ export const POSTS: Post[] = [
           ["New WhatsApp contacts", String(LIMITS.trial.whatsappNew), String(LIMITS.starter.whatsappNew), String(LIMITS.growth.whatsappNew)],
           ["New email contacts", String(LIMITS.trial.emailNew), String(LIMITS.starter.emailNew), String(LIMITS.growth.emailNew)],
         ],
-      }, text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${LIMITS.trial.leads} new leads a day, and needs no card. Online checkout is not open yet: to start a paid plan, write to support from the email on your account. The daily numbers are maximums.`], list: [
+      }, text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${LIMITS.trial.leads} new leads a day, and needs no card. To start a paid plan, choose it on the Account page and pay online. The daily numbers are maximums.`], list: [
         `${PLANS.starter.name}, $${PLANS.starter.price} a month: ${dailyLines(LIMITS.starter).join("; ")}.`,
         `${PLANS.growth.name}, $${PLANS.growth.price} a month: ${dailyLines(LIMITS.growth).join("; ")}.`,
         `In both plans: ${INCLUDED_IN_ALL.join("; ")}.`,

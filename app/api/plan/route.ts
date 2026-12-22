@@ -1,13 +1,13 @@
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { billingCurrency, PRICES, razorpayConfigured } from "@/lib/billing";
 
 /** The account's plan and what is left of its trial.
  *
- *  No payment provider is connected yet, so this route cannot GRANT a plan: the owner switches a
- *  paying customer on (supabase/migrations/050_plan_guard.sql has the line). When a provider is
- *  added, its webhook grants plans with the service role. Cancelling is the one change a customer
- *  makes here.
+ *  This route cannot GRANT a plan: only the payment webhook (/api/billing/...) or the owner does,
+ *  with the service role. Cancelling is the one change a customer makes here.
  */
 
 export async function GET() {
@@ -15,12 +15,22 @@ export async function GET() {
   const tenantId = await getCurrentTenantId(supabase);
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
 
-  const { data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
+  // plan_until comes from migration 051; before it is applied the plan still loads, just without an end date.
+  let q: any = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
+  if (q.error) q = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
+  const { data, error } = q;
   if (error) {
     // Migration 009 not applied yet — say so rather than reporting a plan that isn't stored.
     return NextResponse.json({ ok: true, plan: null, needsMigration: /plan|column/i.test(error.message) });
   }
-  return NextResponse.json({ ok: true, plan: (data as any)?.plan ?? "free", createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
+  let plan = (data as any)?.plan ?? "free";
+  const until: string | null = (data as any)?.plan_until ?? null;
+  // A paid plan whose 30 days are over stops here at once (the daily job in vercel.json also sweeps).
+  if ((plan === "starter" || plan === "growth") && until && Date.parse(until) < Date.now()) {
+    await createAdminClient().from("tenants").update({ plan: "free", plan_until: null }).eq("id", tenantId);
+    plan = "free";
+  }
+  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, pay: { enabled: razorpayConfigured(), currency: billingCurrency(), prices: PRICES[billingCurrency()] }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
 }
 
 export async function POST(request: NextRequest) {

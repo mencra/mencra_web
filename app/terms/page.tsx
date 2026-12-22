@@ -4,9 +4,9 @@ import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { PLANS, planLines } from "@/lib/plans";
 import { TRIAL_DAYS, LIMITS } from "@/lib/plan-limits";
-import { RESELLER_NOTICE } from "@/lib/legal";
+import { PAYMENT_NOTICE } from "@/lib/legal";
 
-export const metadata: Metadata = pageMeta("Terms & Conditions | MenCra", `The terms for using ${BRAND.name}: your account, acceptable use of WhatsApp and email, plans and prices, payment through Paddle, cancellation and refunds.`, "/terms");
+export const metadata: Metadata = pageMeta("Terms & Conditions | MenCra", `The terms for using ${BRAND.name}: your account, acceptable use of WhatsApp and email, plans and prices, payment through Razorpay, cancellation and refunds.`, "/terms");
 
 export default function TermsPage() {
   return (
@@ -70,10 +70,9 @@ export default function TermsPage() {
           </div>
         ))}
         <p className="mt-3">
-          A daily limit is a maximum, not a promise of that many results. Plans are monthly subscriptions that renew until you cancel. You can cancel at any time from your Account page. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
+          A daily limit is a maximum, not a promise of that many results. A paid plan lasts 30 days from payment and does not renew by itself. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
         </p>
-        <p className="mt-3">{RESELLER_NOTICE} Paddle&apos;s <a className="text-[#5242d8] underline" href="https://www.paddle.com/legal/checkout-buyer-terms" rel="noopener noreferrer" target="_blank">buyer terms</a> apply to the purchase itself.
-        </p>
+        <p className="mt-3">{PAYMENT_NOTICE} If you are in India, the amount shown may include the taxes that apply to you.</p>
       </section>
 
       <section>

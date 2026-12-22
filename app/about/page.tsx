@@ -45,7 +45,7 @@ const CONTROL = [
 const LIMITS = [
   `${BRAND.name} does not guarantee sales or search rankings.`,
   `${BRAND.name} does not post to social media. It writes drafts and you publish them.`,
-  "Online checkout is not open yet. To change plan, write to us.",
+  "A paid plan lasts 30 days per payment and does not renew by itself.",
 ];
 
 export default function AboutPage() {
