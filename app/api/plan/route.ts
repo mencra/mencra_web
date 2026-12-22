@@ -10,7 +10,7 @@ import { billingCurrency, PRICES, razorpayConfigured } from "@/lib/billing";
  *  with the service role. Cancelling is the one change a customer makes here.
  */
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId(supabase);
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
@@ -30,7 +30,7 @@ export async function GET() {
     await createAdminClient().from("tenants").update({ plan: "free", plan_until: null }).eq("id", tenantId);
     plan = "free";
   }
-  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, pay: { enabled: razorpayConfigured(), currency: billingCurrency(), prices: PRICES[billingCurrency()] }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
+  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, pay: { enabled: razorpayConfigured(), currency: billingCurrency(request.headers.get("x-vercel-ip-country")), prices: PRICES[billingCurrency(request.headers.get("x-vercel-ip-country"))] }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
 }
 
 export async function POST(request: NextRequest) {

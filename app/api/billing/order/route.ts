@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
-import { amountFor, billingCurrency, createOrder, isPaidPlan, razorpayConfigured } from "@/lib/billing";
+import { billingCurrency, createOrder, isPaidPlan, razorpayConfigured } from "@/lib/billing";
 
 /** Starts a payment: makes a Razorpay order for Pro or Max and returns what the checkout window needs.
  *  The amount comes from lib/billing.ts, never from the browser. */
@@ -16,9 +16,10 @@ export async function POST(request: NextRequest) {
   if (!isPaidPlan(plan)) return NextResponse.json({ ok: false, error: "Choose Pro or Max." }, { status: 400 });
 
   try {
-    const order = await createOrder(plan, tenantId);
+    const currency = billingCurrency(request.headers.get("x-vercel-ip-country"));
+    const order = await createOrder(plan, tenantId, currency);
     const admin = createAdminClient();
-    const { error } = await admin.from("payments").insert({ tenant_id: tenantId, razorpay_order_id: order.id, plan, amount: amountFor(plan), currency: billingCurrency() });
+    const { error } = await admin.from("payments").insert({ tenant_id: tenantId, razorpay_order_id: order.id, plan, amount: order.amount, currency: order.currency });
     if (error) throw new Error(error.message);
     return NextResponse.json({ ok: true, orderId: order.id, amount: order.amount, currency: order.currency, keyId: process.env.RAZORPAY_KEY_ID, plan });
   } catch (e: any) {

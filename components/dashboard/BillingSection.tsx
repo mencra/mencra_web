@@ -11,7 +11,7 @@ import { entitlement, TRIAL_DAYS, LIMITS } from "@/lib/plan-limits";
  *  server) the buttons fall back to an email. Cancelling works here. */
 declare global { interface Window { Razorpay?: any } }
 
-const SYMBOL: Record<string, string> = { INR: "₹", USD: "$" };
+const SYMBOL: Record<string, string> = { INR: "₹", USD: "$", AED: "AED " };
 
 function loadCheckout(): Promise<boolean> {
   if (typeof window === "undefined") return Promise.resolve(false);

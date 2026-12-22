@@ -53,7 +53,7 @@ export default function PricingPage() {
       <Nav />
       <main id="main" className="wrap" style={{ paddingTop: 122, paddingBottom: 64 }}>
         <h1 className="big">MenCra pricing: free for {TRIAL_DAYS} days, then ${PLANS.starter.price} or ${PLANS.growth.price} a month</h1>
-        <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Prices are in US dollars; the payment window shows the exact amount in rupees or dollars before you pay. Every number below is a daily maximum.</p>
+        <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Prices are in US dollars; the payment window shows the exact amount in your own currency (rupees, dirhams or dollars) before you pay. Every number below is a daily maximum.</p>
 
         <h2 className="mid" style={{ marginTop: 40 }}>Compare the plans</h2>
         <PlanCards />

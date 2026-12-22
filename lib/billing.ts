@@ -4,7 +4,8 @@ import { PRICE_USD } from "./plan-limits";
 /** Online payments through Razorpay. Server-only: it reads secret keys.
  *
  *  A paid plan is a 30-day pass: the customer pays, the plan is switched on until `plan_until`, and they pay again to continue.
- *  The charge is in RAZORPAY_CURRENCY (default INR). USD needs "International payments" switched on in the Razorpay account. */
+ *  The charge currency follows the visitor's country: India pays in rupees, the UAE in dirhams, everyone else in US dollars.
+ *  Anything but rupees needs "International payments" switched on in the Razorpay account. */
 
 export type PaidPlan = "starter" | "growth";
 export const PLAN_DAYS = 30;
@@ -13,12 +14,20 @@ export const PLAN_DAYS = 30;
 export const PRICES: Record<string, Record<PaidPlan, number>> = {
   INR: { starter: 449, growth: 1349 },
   USD: { starter: PRICE_USD.starter, growth: PRICE_USD.growth },
+  AED: { starter: 19, growth: 55 },
 };
+
+export type Currency = "INR" | "USD" | "AED";
 
 export const isPaidPlan = (p: unknown): p is PaidPlan => p === "starter" || p === "growth";
 
-export function billingCurrency(): "INR" | "USD" {
-  return String(process.env.RAZORPAY_CURRENCY || "INR").toUpperCase() === "USD" ? "USD" : "INR";
+/** The currency for a visitor, from their two-letter country code (Vercel sends it as x-vercel-ip-country).
+ *  RAZORPAY_CURRENCY (INR, USD or AED), if set, forces one currency for everybody: use it while international payments are not approved. */
+export function billingCurrency(country?: string | null): Currency {
+  const forced = String(process.env.RAZORPAY_CURRENCY || "").toUpperCase();
+  if (forced === "INR" || forced === "USD" || forced === "AED") return forced;
+  const c = String(country || "").toUpperCase();
+  return c === "IN" ? "INR" : c === "AE" ? "AED" : c ? "USD" : "INR";
 }
 
 /** Smallest unit (paise or cents) Razorpay wants. */
@@ -31,8 +40,7 @@ export function razorpayConfigured(): boolean {
 const auth = () => "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${process.env.RAZORPAY_KEY_SECRET}`).toString("base64");
 
 /** Creates a Razorpay order for one plan. Returns the order id the checkout window needs. */
-export async function createOrder(plan: PaidPlan, tenantId: string): Promise<{ id: string; amount: number; currency: string }> {
-  const currency = billingCurrency();
+export async function createOrder(plan: PaidPlan, tenantId: string, currency: Currency = billingCurrency()): Promise<{ id: string; amount: number; currency: string }> {
   const amount = amountFor(plan, currency);
   const res = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
