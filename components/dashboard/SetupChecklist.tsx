@@ -14,10 +14,17 @@ export default function SetupChecklist() {
   const [busy, setBusy] = useState("");
   const [error, setError] = useState("");
 
+  // How long to wait before asking again, set by what the last answer said. null = stop asking.
+  const nextIn = useRef<number | null>(10_000);
+
   const load = useCallback(async () => {
     const d = await fetch("/api/setup", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
     if (!d?.ok) return;
     setSteps(d.steps);
+    // 2026-12-22 egress audit: this used to ask every 10 s for as long as the page was open, even after every step was done and nothing was shown. Now: once
+    // everything is done it stops; while something is working it asks every 10 s; otherwise once a minute.
+    const states = (d.steps as Step[]).map((s) => s.state);
+    nextIn.current = states.every((s) => s === "done") ? null : states.includes("running") || states.includes("next") ? 10_000 : 60_000;
     if (!decided.current) {
       decided.current = true;
       setOpen(!d.since || Date.now() - Date.parse(d.since) < 2 * 86_400_000);
@@ -29,9 +36,18 @@ export default function SetupChecklist() {
   }, []);
 
   useEffect(() => {
-    void load();
-    const t = setInterval(() => { if (!document.hidden) void load(); }, 10_000);
-    return () => clearInterval(t);
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    let stopped = false;
+    const loop = async () => {
+      if (stopped) return;
+      if (!document.hidden) await load();
+      if (stopped || nextIn.current == null) return;
+      timer = setTimeout(loop, nextIn.current);
+    };
+    void loop();
+    const onVisible = () => { if (!document.hidden && nextIn.current != null) { clearTimeout(timer); void loop(); } };
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { stopped = true; clearTimeout(timer); document.removeEventListener("visibilitychange", onVisible); };
   }, [load]);
 
   if (!steps || steps.every((s) => s.state === "done")) return null;

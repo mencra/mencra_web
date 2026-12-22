@@ -1240,9 +1240,15 @@ export function useLiveEvents(tenantId: string | null, opts?: { source?: Workspa
       const t = setTimeout(() => setConnected((c) => (c === "connecting" ? "polling" : c)), 6000);
       return () => clearTimeout(t);
     }
-    const id = setInterval(() => {
+    // 2026-12-22 egress audit: this loop used to run every 3 s, in a background tab too, and with nothing running it re-downloaded the task list (13 KB for a busy
+    // account) each time: ~370 MB a day from one forgotten tab. Now it waits while the tab is hidden, and with nothing running it asks once every 15 s.
+    let idleTicks = 0;
+    const tick = () => {
+      if (typeof document !== "undefined" && document.hidden) return;
       const open = Object.values(stateRef.current.byTask).filter((t) => !isTerminalTask(t.status));
       if (!open.length) {
+        idleTicks += 1;
+        if (idleTicks % 5 !== 0) return;
         void (async () => {
           try {
             const rows = await source.listTasks(tenantId, limit);
@@ -1253,9 +1259,13 @@ export function useLiveEvents(tenantId: string | null, opts?: { source?: Workspa
         })();
         return;
       }
+      idleTicks = 0;
       for (const t of open) void pull(t.task_id, true);
-    }, POLL_MS);
-    return () => clearInterval(id);
+    };
+    const id = setInterval(tick, POLL_MS);
+    const onVisible = () => { if (!document.hidden) { idleTicks = 4; tick(); } }; // back on the tab: catch up at once
+    document.addEventListener("visibilitychange", onVisible);
+    return () => { clearInterval(id); document.removeEventListener("visibilitychange", onVisible); };
   }, [tenantId, connected, pull, source, limit]);
 
   /* ── heartbeat: catch a SILENT broadcast gap even while "live" ─────────────────────── */
@@ -1277,6 +1287,7 @@ export function useLiveEvents(tenantId: string | null, opts?: { source?: Workspa
   useEffect(() => {
     if (!tenantId || connected !== "live") return;
     const id = setInterval(() => {
+      if (typeof document !== "undefined" && document.hidden) return;
       const now = Date.now();
       const running = Object.values(stateRef.current.byTask).filter((t) => t.status === "running");
       for (const t of running) {

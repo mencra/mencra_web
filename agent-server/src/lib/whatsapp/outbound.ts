@@ -160,6 +160,11 @@ async function tenantHasActiveConversation(tenantId: string, nowMs: number): Pro
 
 /** Find approved, reachable, never-messaged leads for a tenant that are NOT yet on the timeline,
  *  and append them after the last pending slot — the carryover/merge behaviour. Bounded per run. */
+/** When a tenant's last look at "approved leads not yet in line" found nothing new to queue. Looking again costs a 200-lead download (about 35 KB), and it ran every
+ *  2 minutes forever: ~25 MB a day for one account whose leads were all queued already (2026-12-22 egress audit). After an empty look, the next one waits. */
+const lastEmptyScan = new Map<string, number>();
+export const EMPTY_SCAN_WAIT_MS = 8 * 60_000;
+
 async function backfillTenant(tenantId: string, nowMs: number): Promise<number> {
   const s = await getWhatsappSettings(tenantId);
   if (!s.auto_reply || !s.outbound_enabled) return 0;
@@ -193,6 +198,8 @@ async function backfillTenant(tenantId: string, nowMs: number): Promise<number> 
   }
   const queuedIds = new Set((queued ?? []).map((r: any) => r.lead_id));
   const lastSlot = (queued ?? []).reduce((mx: number, r: any) => Math.max(mx, Date.parse(r.scheduled_at) || 0), 0);
+
+  if (nowMs - (lastEmptyScan.get(tenantId) ?? 0) < EMPTY_SCAN_WAIT_MS) return 0;
 
   const { data: leads } = await supabase
     .from("leads")
@@ -230,7 +237,12 @@ async function backfillTenant(tenantId: string, nowMs: number): Promise<number> 
     if (no) console.log(`[outbound] ${tenantId}: ${no} lead(s) are not on WhatsApp and will not be messaged`);
   }
   const eligible = fresh.filter((l) => confirmed.has(l.id));
-  if (!eligible.length) return 0;
+  if (!eligible.length) {
+    // Nothing to queue. Only rest when there was nothing undecided either: leads still waiting on a WhatsApp check are looked at again next tick.
+    if (!plan.needCheck.size) lastEmptyScan.set(tenantId, nowMs);
+    return 0;
+  }
+  lastEmptyScan.delete(tenantId);
 
   const from = Math.max(nowMs, lastSlot); // append AFTER the existing timeline
   const slots = computeSlots(

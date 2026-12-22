@@ -129,3 +129,46 @@ from jobs_log group by agent order by sum(pg_column_size(detail)) desc;
 ```
 
 After the fixes, no agent's `avg_detail` should exceed a couple of KB.
+
+---
+
+# Egress audit 2 — 2026-12-22
+
+Billing cycle 5 Dec – 5 Jan: **5.05 GB used of 5 GB**, 100% of it PostgREST (Auth 166 KB/day, Realtime 28 KB/day, Storage 0). Roughly **300–340 MB every day from 5 to 20 Dec, flat**
+(nights and weekends included), then about 100 MB on 21 Dec and about 40 MB on 22 Dec. A flat line that does not follow working hours is a timer, not a person.
+
+The database itself is tiny (7 tenants, 48 tables, ~20 MB), so this is **re-reading the same rows over and over**, not growth.
+
+## How this was measured
+
+Not guessed from the code: the exact queries each poller runs were replayed read-only against the project, for the busiest account (`heysamiul09`: 349 leads, 103 queued
+first messages, 722 job rows), and the response bytes were added up. Row sizes: `site_profiles.profile` 159 KB, `site_audits` 71–127 KB, `task_events` 1.9 KB a row
+(400 rows = 744 KB), `jobs_log.detail` 1.8 KB a row, `leads` 0.6–4.7 KB a row, `tasks` row ~430 B.
+
+## What was costing egress
+
+| # | Source | Per call | How often | One open tab / one process, per day | Status |
+|---|---|---|---|---|---|
+| 1 | `lib/live.ts` fallback poll: `listTasks(30)` when Realtime is not connected | 12.9 KB (owner account) | every 3 s, **also in a hidden tab** | **~370 MB** | fixed: waits while hidden, every 15 s when nothing is running |
+| 2 | `/api/setup` (Setup checklist on the dashboard home) | 14.6 KB | every 10 s, **and kept going after every step was done** (the box shows nothing then) | **~123 MB** | fixed: 1.4 KB a call, stops when done, 60 s when idle |
+| 3 | Scheduler `tickOutbound` → `backfillTenant`: re-downloads up to 200 approved leads | 35 KB | every 2 min, 24/7 (Railway) | **~25 MB** | fixed: after an empty look, waits 8 min |
+| 4 | WhatsApp page `/whatsapp/activity` (queue + leads + drafts) | ~65 KB (busy account) | 10 s on the Activity view, 45 s otherwise | up to ~550 MB / ~125 MB | eased to 30 s / 2 min |
+| 5 | Chat message context (`site_profiles.profile` + latest audit) | ~225 KB | per message, cached 2 min | a few MB | left as is |
+| 6 | `/api/leads/board` full load (the ETag saves the browser's download, **not** Supabase's: the rows are read before the ETag is computed) | ~276 KB | per page visit | a few MB | left as is |
+| 7 | Rest of the scheduler (schedules, audits, follow-ups, digests, reminders) | 1–5 KB | 1–15 min | ~20–30 MB | fine |
+
+The flat 300 MB/day matches #1 (one tab in polling mode, never sleeping because the loop ignored `document.hidden`) plus #2 and #3. Realtime traffic of only 28 KB/day is
+consistent with the websocket not being joined, i.e. the polling fallback being the thing that was running. Which tab/device it was cannot be told from here.
+
+## Not fixed, on purpose
+
+- `getRecentJobs` in `lib/dashboard-data.ts` still reads whole `detail` (20 rows ≈ 40 KB), but its only caller `/api/dashboard/live` is not used by any page now.
+- `site_pages.embedding` is 20 KB a row (analyst run, a few times a week).
+- `getEvents` still reads up to 400 events (744 KB) per open task whenever the fallback runs for a task that is running; the hidden-tab guard is what matters there.
+- Realtime never retries from "polling" by itself beyond what supabase-js does; if the websocket keeps failing in some network, the 15 s idle poll is the floor.
+
+## What to do to stop the bleeding today
+
+1. Close every dashboard tab and any `npm run dev` that is open (the multiplier in the first audit still applies).
+2. Check mail/banner from Supabase: at 100% of the free allowance the project can be restricted until 5 Jan; Pro ($25) lifts it at once.
+3. After this deploys, the expected steady state is well under 50 MB/day (one visible dashboard tab ≈ 6 MB/day from the setup box, ≈ 5 MB/day from the task fallback).

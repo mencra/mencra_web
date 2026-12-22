@@ -24,10 +24,13 @@ async function state() {
     count("site_audits"),
     count("leads"),
     count("content_items").eq("type", "article"),
-    supabase.from("integrations").select("type, encrypted_credentials").eq("tenant_id", tenantId).eq("status", "connected"),
+    // Only the kind of each connection: the stored credentials were being downloaded here on every check just to be ignored.
+    supabase.from("integrations").select("type").eq("tenant_id", tenantId).eq("status", "connected"),
     supabase.from("whatsapp_sessions").select("status").eq("tenant_id", tenantId).maybeSingle(),
-    supabase.from("integrations").select("encrypted_credentials").eq("tenant_id", tenantId).eq("type", "gmail").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
-    ...JOBS.map((agent) => supabase.from("jobs_log").select("status, created_at, detail").eq("tenant_id", tenantId).eq("agent", agent).order("created_at", { ascending: false }).limit(1).maybeSingle()),
+    // Three yes/no facts about the mailbox, not the whole credentials object.
+    supabase.from("integrations").select("rt:encrypted_credentials->>refreshToken, cn:encrypted_credentials->>companyName, pa:encrypted_credentials->>postalAddress").eq("tenant_id", tenantId).eq("type", "gmail").order("updated_at", { ascending: false }).limit(1).maybeSingle(),
+    // The newest job of each kind, and of its receipt only the four fields the checklist reads (the whole receipt is up to 8 KB).
+    ...JOBS.map((agent) => supabase.from("jobs_log").select("status, created_at, progress:detail->progress, message:detail->>message, note:detail->>note, reason:detail->>reason").eq("tenant_id", tenantId).eq("agent", agent).order("created_at", { ascending: false }).limit(1).maybeSingle()),
   ]);
   // When the website was first read: the list stays open for the first two days, then starts folded.
   const first = await supabase.from("jobs_log").select("created_at").eq("tenant_id", tenantId).eq("agent", "crawler").order("created_at", { ascending: true }).limit(1).maybeSingle();
@@ -36,12 +39,11 @@ async function state() {
 
   const job = (row: any): Job => {
     if (!row) return null;
-    const d = row.detail ?? {};
-    return { status: row.status, at: d.progress?.at ?? row.created_at, message: d.message ?? d.note ?? d.reason ?? null };
+    return { status: row.status, at: row.progress?.at ?? row.created_at, message: row.message ?? row.note ?? row.reason ?? null };
   };
   const rows = integrations.data ?? [];
   const has = (type: string) => rows.some((r) => r.type === type);
-  const mailbox = (mail.data?.encrypted_credentials ?? {}) as Record<string, unknown>;
+  const mailbox = { refreshToken: (mail.data as any)?.rt, companyName: (mail.data as any)?.cn, postalAddress: (mail.data as any)?.pa } as Record<string, unknown>;
   const facts: Facts = {
     website: !!tenant.data?.website_url,
     pages: pages.count ?? 0,

@@ -168,7 +168,8 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
   useEffect(() => {
     if (!linkedNow) return;
     void loadActivity();
-    const id = setInterval(loadActivity, view === "activity" ? 10_000 : 45_000);
+    // 10 s / 45 s -> 30 s / 2 min (2026-12-22 egress audit): each look downloads the queue and the leads in it, about 65 KB for a busy account.
+    const id = setInterval(loadActivity, view === "activity" ? 30_000 : 120_000);
     return () => clearInterval(id);
   }, [linkedNow, view, loadActivity]);
   const attention = activity ? activity.counts.replies_waiting + activity.counts.held : 0;
