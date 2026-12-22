@@ -26,13 +26,13 @@ function loadCheckout(): Promise<boolean> {
 }
 export default function BillingSection() {
   const { toast, patch } = useStore();
-  const [account, setAccount] = useState<{ plan: string | null; createdAt: string | null; planUntil?: string | null; pay?: { enabled: boolean; currency: string; prices: Record<string, number> } } | null>(null);
+  const [account, setAccount] = useState<{ plan: string | null; createdAt: string | null; planUntil?: string | null; renews?: boolean; pay?: { enabled: boolean; currency: string; prices: Record<string, number> } } | null>(null);
   const [paying, setPaying] = useState<string | null>(null);
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, pay: d.pay })).catch(() => {});
+    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
   }, []);
 
   const now = account ? entitlement(account.plan, account.createdAt) : null;
@@ -40,7 +40,7 @@ export default function BillingSection() {
   const status = !now ? "Loading your plan…"
     : now.tier === "trial" ? `Free trial: ${now.trialDaysLeft} ${now.trialDaysLeft === 1 ? "day" : "days"} left, with up to ${LIMITS.trial.leads} new leads a day.`
     : now.tier === "expired" ? "Your free trial has ended. Your work is still here; choose a plan to start new work."
-    : `You are on the ${PLANS[now.tier].name} plan${account?.planUntil ? `, active until ${new Date(account.planUntil).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}` : ""}.`;
+    : `You are on the ${PLANS[now.tier].name} plan${account?.planUntil ? `, ${account.renews ? "renews" : "active until"} ${new Date(account.planUntil).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric" })}` : ""}.`;
   const payOn = Boolean(account?.pay?.enabled);
   const sym = SYMBOL[account?.pay?.currency ?? "INR"] ?? "";
 
@@ -49,6 +49,27 @@ export default function BillingSection() {
   const buy = async (id: "starter" | "growth") => {
     setPaying(id);
     try {
+      const refresh = () => fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+      // First choice: a monthly plan that renews by itself. If Razorpay cannot set that up for this account or currency, pay for one month.
+      const sub = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: id }) }).then((r) => r.json()).catch(() => null);
+      if (sub?.ok) {
+        if (!(await loadCheckout())) return toast("The payment window could not open. Check your connection and try again.", "error");
+        const rzp = new window.Razorpay({
+          key: sub.keyId, subscription_id: sub.subscriptionId, name: BRAND.name,
+          description: `${PLANS[id].name} plan, renews every month`,
+          handler: async (resp: any) => {
+            const v = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) }).then((r) => r.json()).catch(() => null);
+            if (v?.ok) { toast(`Thank you. Your ${PLANS[id].name} plan is on and renews every month.`); patch({ plan: id }); refresh(); }
+            else toast(v?.error || "We could not confirm the payment yet. If money was taken, your plan switches on within a few minutes.", "error");
+          },
+          modal: { ondismiss: () => toast("Payment cancelled. Nothing was charged.") },
+          theme: { color: "#5242d8" },
+        });
+        rzp.on?.("payment.failed", () => toast("The payment did not go through. Please try another card or method.", "error"));
+        rzp.open();
+        return;
+      }
+      if (sub && sub.ok === false && !sub.fallback) return toast(sub.error || "We could not start the payment. Please try again.", "error");
       const o = await fetch("/api/billing/order", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: id }) }).then((r) => r.json()).catch(() => null);
       if (!o?.ok) return toast(o?.error || "We could not start the payment. Please try again.", "error");
       if (!(await loadCheckout())) return toast("The payment window could not open. Check your connection and try again.", "error");
@@ -60,7 +81,7 @@ export default function BillingSection() {
           if (v?.ok) {
             toast(`Thank you. Your ${PLANS[id].name} plan is on.`);
             patch({ plan: id });
-            fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, pay: d.pay })).catch(() => {});
+            fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
           } else toast(v?.error || "We could not confirm the payment yet. If money was taken, your plan switches on within a few minutes.", "error");
         },
         theme: { color: "#5242d8" },
@@ -73,6 +94,13 @@ export default function BillingSection() {
 
   const cancel = async () => {
     setBusy(true);
+    if (account?.renews) {
+      const r = await fetch("/api/billing/cancel", { method: "POST" }).then((x) => x.json()).catch(() => null);
+      setBusy(false); setConfirming(false);
+      if (!r?.ok) return toast(r?.error || "Could not stop it. Please email us.", "error");
+      setAccount((a) => a && { ...a, renews: false });
+      return toast("Renewal stopped. Your plan stays on until the month you paid for ends.");
+    }
     const res = await fetch("/api/plan", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: "free" }) }).then((r) => r.json()).catch(() => null);
     setBusy(false);
     setConfirming(false);
@@ -102,7 +130,7 @@ export default function BillingSection() {
                 ? <button className="lx-ghost w-full justify-center" disabled>Current plan</button>
                 : payOn
                   ? <button className="lx-grad w-full rounded-lg px-4 py-2.5 text-center text-[13.5px] font-semibold text-white" disabled={paying !== null} onClick={() => buy(id)}>
-                      {paying === id ? "Opening payment…" : `Pay ${sym}${account?.pay?.prices[id]} for 30 days of ${p.name}`}
+                      {paying === id ? "Opening payment…" : `Get ${p.name}: ${sym}${account?.pay?.prices[id]} a month`}
                     </button>
                   : <a className="lx-grad w-full rounded-lg px-4 py-2.5 text-center text-[13.5px] font-semibold text-white" href={upgrade(p.name)}>Email us to get {p.name}</a>}
             </div>
@@ -111,17 +139,17 @@ export default function BillingSection() {
       </div>
 
       <p className="text-[13px] lx-mut">
-        New accounts get {TRIAL_DAYS} days free. {payOn ? `Each payment buys 30 days of the plan; pay again when it ends to continue. Payments are made in ${account?.pay?.currency}, through Razorpay: we never see your card.` : `Online payment is not switched on yet: write to ${BRAND.supportEmail} to change your plan.`} Also in every plan: {INCLUDED_IN_ALL.join(", ").toLowerCase()}.
+        New accounts get {TRIAL_DAYS} days free. {payOn ? `A plan renews every month until you stop it. If a monthly plan cannot be set up for your card, you can pay for one month at a time. Payments are made in ${account?.pay?.currency}, through Razorpay: we never see your card.` : `Online payment is not switched on yet: write to ${BRAND.supportEmail} to change your plan.`} Also in every plan: {INCLUDED_IN_ALL.join(", ").toLowerCase()}.
       </p>
 
-      {paid && !account?.planUntil && (confirming ? (
+      {paid && (account?.renews || !account?.planUntil) && (confirming ? (
         <div className="lx-card2 flex flex-wrap items-center gap-3 p-4 text-[13.5px]">
-          <span className="min-w-0 flex-1 basis-60">Cancel your plan? New work stops; everything already made stays.</span>
+          <span className="min-w-0 flex-1 basis-60">{account?.renews ? "Stop renewing? Your plan stays on until the month you paid for ends; everything already made stays." : "Cancel your plan? New work stops; everything already made stays."}</span>
           <button className="lx-ghost" disabled={busy} onClick={() => setConfirming(false)}>Keep my plan</button>
-          <button className="lx-ghost" disabled={busy} style={{ color: "#f87171" }} onClick={cancel}>{busy ? "Cancelling…" : "Yes, cancel"}</button>
+          <button className="lx-ghost" disabled={busy} style={{ color: "#f87171" }} onClick={cancel}>{busy ? "Working…" : account?.renews ? "Yes, stop renewing" : "Yes, cancel"}</button>
         </div>
       ) : (
-        <button className="lx-ghost" onClick={() => setConfirming(true)}>Cancel plan</button>
+        <button className="lx-ghost" onClick={() => setConfirming(true)}>{account?.renews ? "Stop renewing" : "Cancel plan"}</button>
       ))}
     </div>
   );

@@ -16,7 +16,8 @@ export async function GET(request: NextRequest) {
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
 
   // plan_until comes from migration 051; before it is applied the plan still loads, just without an end date.
-  let q: any = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
+  let q: any = await supabase.from("tenants").select("plan, plan_until, subscription_status, daily_cap_overrides, created_at").eq("id", tenantId).single();
+  if (q.error) q = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
   if (q.error) q = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
   const { data, error } = q;
   if (error) {
@@ -30,7 +31,7 @@ export async function GET(request: NextRequest) {
     await createAdminClient().from("tenants").update({ plan: "free", plan_until: null }).eq("id", tenantId);
     plan = "free";
   }
-  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, pay: { enabled: razorpayConfigured(), currency: billingCurrency(request.headers.get("x-vercel-ip-country")), prices: await pricesFor(billingCurrency(request.headers.get("x-vercel-ip-country"))) }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
+  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, renews: plan !== "free" && (data as any)?.subscription_status === "active", pay: { enabled: razorpayConfigured(), currency: billingCurrency(request.headers.get("x-vercel-ip-country")), prices: await pricesFor(billingCurrency(request.headers.get("x-vercel-ip-country"))) }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
 }
 
 export async function POST(request: NextRequest) {

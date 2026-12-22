@@ -140,3 +140,70 @@ export async function applyPayment(admin: any, orderId: string, paymentId: strin
   }
   return { ok: true, plan: order.plan };
 }
+
+// ---------------------------------------------------------------------------------------------------------------------------------
+// Monthly auto-renewing subscriptions (Razorpay Subscriptions). A "plan" at Razorpay is a fixed amount + currency + billing period,
+// so we make one per (our plan, currency, amount) the first time it is needed and remember it in razorpay_plans.
+
+async function rz(path: string, init?: RequestInit) {
+  const res = await fetch(`https://api.razorpay.com/v1${path}`, { ...init, headers: { Authorization: auth(), "Content-Type": "application/json" }, cache: "no-store" });
+  const j: any = await res.json().catch(() => ({}));
+  return { ok: res.ok, status: res.status, j };
+}
+
+async function ensureRazorpayPlan(admin: any, plan: PaidPlan, currency: Currency, amount: number): Promise<string> {
+  const key = `${plan}:${currency}:${amount}`;
+  const { data } = await admin.from("razorpay_plans").select("razorpay_plan_id").eq("key", key).maybeSingle();
+  if (data?.razorpay_plan_id) return data.razorpay_plan_id;
+  const r = await rz("/plans", { method: "POST", body: JSON.stringify({ period: "monthly", interval: 1, item: { name: `MenCra ${plan === "starter" ? "Pro" : "Max"} (monthly)`, amount, currency, description: "30 days of the plan, renewed every month" } }) });
+  if (!r.ok || !r.j?.id) throw new Error(`Razorpay plan failed (${r.status}): ${r.j?.error?.description ?? "no reason given"}`);
+  await admin.from("razorpay_plans").upsert({ key, razorpay_plan_id: r.j.id });
+  return r.j.id;
+}
+
+/** Creates the subscription the checkout window will ask the customer to authorise. The first charge happens as soon as they do. */
+export async function createSubscription(admin: any, plan: PaidPlan, tenantId: string, currency: Currency): Promise<{ id: string }> {
+  const amount = await amountFor(plan, currency);
+  const planId = await ensureRazorpayPlan(admin, plan, currency, amount);
+  const r = await rz("/subscriptions", { method: "POST", body: JSON.stringify({ plan_id: planId, total_count: 60, quantity: 1, customer_notify: 1, notes: { tenantId, plan } }) });
+  if (!r.ok || !r.j?.id) throw new Error(`Razorpay subscription failed (${r.status}): ${r.j?.error?.description ?? "no reason given"}`);
+  await admin.from("tenants").update({ razorpay_subscription_id: r.j.id, subscription_status: r.j.status ?? "created" }).eq("id", tenantId);
+  return { id: r.j.id };
+}
+
+/** After the checkout window: the browser sends payment id, subscription id and a signature made from the pair. */
+export function verifySubscriptionSignature(paymentId: string, subscriptionId: string, signature: string, secret = process.env.RAZORPAY_KEY_SECRET || ""): boolean {
+  if (!paymentId || !subscriptionId || !signature || !secret) return false;
+  return safeEqualHex(createHmac("sha256", secret).update(`${paymentId}|${subscriptionId}`).digest("hex"), signature);
+}
+
+export async function fetchSubscription(id: string): Promise<any | null> {
+  const r = await rz(`/subscriptions/${encodeURIComponent(id)}`);
+  return r.ok && r.j?.id ? r.j : null;
+}
+
+/** Cancels renewal at the end of the paid month: the customer keeps what they paid for. */
+export async function cancelSubscription(id: string): Promise<boolean> {
+  const r = await rz(`/subscriptions/${encodeURIComponent(id)}/cancel`, { method: "POST", body: JSON.stringify({ cancel_at_cycle_end: 1 }) });
+  return r.ok;
+}
+
+/** A subscription month was paid (first charge or renewal): record it once and keep the plan on until the month's end (+1 day for slow banks).
+ *  `sub` and `pay` are Razorpay's subscription and payment objects. Safe to call twice for the same payment. */
+export async function applySubscriptionCharge(admin: any, sub: any, pay: any): Promise<{ ok: boolean; error?: string }> {
+  const tenantId = sub?.notes?.tenantId, plan = sub?.notes?.plan;
+  if (!tenantId || !isPaidPlan(plan) || !pay?.id) return { ok: false, error: "Not one of ours." };
+  const { error: insErr } = await admin.from("payments").insert({
+    tenant_id: tenantId, razorpay_order_id: pay.order_id || `sub_${pay.id}`, razorpay_payment_id: pay.id, razorpay_subscription_id: sub.id,
+    plan, amount: pay.amount, currency: pay.currency, status: "paid", paid_at: new Date().toISOString(),
+  });
+  if (insErr) return /duplicate|unique/i.test(insErr.message) ? { ok: true } : { ok: false, error: insErr.message };
+  const end = Number(sub.current_end);
+  const until = Number.isFinite(end) && end * 1000 > Date.now() ? new Date(end * 1000 + 86_400_000).toISOString() : nextPlanUntil(null);
+  const { error } = await admin.from("tenants").update({ plan, plan_until: until, razorpay_subscription_id: sub.id, subscription_status: sub.status ?? "active" }).eq("id", tenantId);
+  if (error) {
+    await admin.from("payments").delete().eq("razorpay_payment_id", pay.id);   // so the webhook retry can finish the job
+    return { ok: false, error: error.message };
+  }
+  return { ok: true };
+}
