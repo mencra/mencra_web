@@ -108,7 +108,7 @@ export async function summarizeLead(thread: Msg[], complete: (p: string, o?: any
     const a = await complete(
       [
         "The business owner is about to join a call with this customer. From the WhatsApp conversation below, write at most 3 short lines:",
-        "what they need, what was said about price or timeline, and any worry or objection. Use ONLY what is in the conversation; if something was not discussed, leave that line out. No greetings.",
+        "what they need, what was said about price or timeline, and any worry or objection. Use ONLY what is in the conversation; if something was not discussed, leave that line out. No greetings. Write in plain English, whatever language the customer used.",
         "",
         transcript,
         "",

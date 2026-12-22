@@ -63,12 +63,20 @@ export type DigestData = {
   /** `ageDays`: how long ago the lead last moved, so an item that has waited a week reads as a week, not as "today". */
   needsYou: { name: string; reason: string; ageDays?: number }[];
   optOuts: number;
+  /** The rest of the day's work, beyond WhatsApp (added 2026-12-22): what the team found, wrote and could not finish. */
+  leadsFound: number;
+  articlesWritten: number;
+  articlesPublished: number;
+  articlesWaiting: number;
+  /** Final failures only (a job that failed and then worked on its retry is not a problem), one line per agent. */
+  problems: { what: string; count: number }[];
 };
 
 export const emptyDigest = (): DigestData => ({
   received: 0, customers: 0, aiReplies: 0, humanReplies: 0, firstMessagesSent: 0,
   liveSpeed: { samples: 0, p50_s: null, fast_pct: null }, firstReplies: 0,
   hot: [], meetingsBookedToday: 0, upcoming: [], needsYou: [], optOuts: 0,
+  leadsFound: 0, articlesWritten: 0, articlesPublished: 0, articlesWaiting: 0, problems: [],
 });
 
 const dur = (s: number | null) => (s == null ? "–" : s < 60 ? `${s}s` : `${Math.round(s / 60)} min`);
@@ -85,7 +93,7 @@ export const hotWhy = (stage: string) => STAGE_WHY[stage] ?? stage.replace(/_/g,
 
 /** The message. Sections with nothing in them are left out; returns null when the day was empty. */
 export function renderDigest(d: DigestData, o: { brand: string; dayLabel: string; dashboardUrl?: string }): string | null {
-  const quiet = !d.received && !d.aiReplies && !d.humanReplies && !d.firstMessagesSent && !d.hot.length && !d.meetingsBookedToday && !d.upcoming.length && !d.needsYou.length && !d.optOuts;
+  const quiet = !d.received && !d.aiReplies && !d.humanReplies && !d.firstMessagesSent && !d.hot.length && !d.meetingsBookedToday && !d.upcoming.length && !d.needsYou.length && !d.optOuts && !d.leadsFound && !d.articlesWritten && !d.articlesPublished && !d.problems.length;
   if (quiet) return null;
   const lines: string[] = [`📊 Daily summary — ${o.brand} · ${o.dayLabel}`];
 
@@ -99,6 +107,14 @@ export function renderDigest(d: DigestData, o: { brand: string; dayLabel: string
     if (d.liveSpeed.samples >= 3) lines.push(`   Reply speed: typically ${dur(d.liveSpeed.p50_s)}, ${d.liveSpeed.fast_pct}% within 30 s`);
     if (d.firstReplies) lines.push(`   ${plural(d.firstReplies, "new conversation")} started (first replies wait 1–5 min on purpose)`);
   }
+  if (d.leadsFound || d.articlesWritten || d.articlesPublished) {
+    lines.push("", `🧰 Work done today`);
+    if (d.leadsFound) lines.push(`   Leads found: ${d.leadsFound}`);
+    if (d.articlesWritten) lines.push(`   Articles written: ${d.articlesWritten}`);
+    if (d.articlesPublished) lines.push(`   Articles published: ${d.articlesPublished}`);
+  }
+  if (d.articlesWaiting) lines.push("", `📝 ${plural(d.articlesWaiting, "article")} waiting for your approval`);
+  if (d.problems.length) lines.push("", `⚠️ Problems today`, ...d.problems.map((x) => `   • ${short(x.what, 90)}${x.count > 1 ? ` (${x.count} times)` : ""}`));
   if (d.firstMessagesSent) lines.push("", `📤 ${plural(d.firstMessagesSent, "new lead")} contacted today`);
   if (d.hot.length) lines.push("", `🔥 Hot today`, ...d.hot.map((h) => `   • ${short(h.name, 40)} — ${h.why}`));
   if (d.meetingsBookedToday || d.upcoming.length) {
@@ -115,6 +131,53 @@ export function renderDigest(d: DigestData, o: { brand: string; dayLabel: string
 /* ── gathering ───────────────────────────────────────────────────────────────────────────── */
 
 const nameOf = (l: any) => l?.company || l?.name || l?.phone || l?.whatsapp || "A customer";
+
+/** What each kind of job is called in a problem line. */
+const WORKER_NAME: Record<string, string> = {
+  leads: "Lead search", writer: "Article writing", keyword: "Keyword research", seo: "SEO check", image: "Image creation", social: "Social drafts",
+  publish: "Publishing", audit: "Website audit", crawler: "Reading your website", analyst: "Learning your business", story: "Web story", boss: "A task",
+};
+
+/** One problem line, in plain English: "Article writing — <what went wrong>". */
+export function problemLine(agent: string, message: unknown): string {
+  const m = String(message ?? "").replace(/\s+/g, " ").trim();
+  const name = WORKER_NAME[agent] ?? "A job";
+  return m ? `${name}: ${short(m, 80)}` : `${name} did not finish`;
+}
+
+/** Leads found, articles written, and what failed — the three things an owner asks about besides WhatsApp. Each query is tolerant. */
+async function gatherWork(tenantId: string, dayStart: number): Promise<Pick<DigestData, "leadsFound" | "articlesWritten" | "articlesPublished" | "articlesWaiting" | "problems">> {
+  const out = { leadsFound: 0, articlesWritten: 0, articlesPublished: 0, articlesWaiting: 0, problems: [] as { what: string; count: number }[] };
+  const since = new Date(dayStart).toISOString();
+  try {
+    const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", since);
+    out.leadsFound = count ?? 0;
+  } catch { /* leave at zero */ }
+  try {
+    const { data } = await supabase.from("content_items").select("status, created_at, updated_at").eq("tenant_id", tenantId).eq("type", "article").gte("updated_at", since).limit(500);
+    const rows = (data ?? []) as any[];
+    out.articlesWritten = rows.filter((r) => r.created_at >= since && r.status !== "failed" && r.status !== "draft").length;
+    out.articlesPublished = rows.filter((r) => r.status === "published").length;
+  } catch { /* leave at zero */ }
+  try {
+    const { count } = await supabase.from("content_items").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("type", "article").eq("status", "awaiting_approval");
+    out.articlesWaiting = count ?? 0;
+  } catch { /* leave at zero */ }
+  try {
+    const { data } = await supabase.from("jobs_log").select("agent, status, detail, created_at").eq("tenant_id", tenantId).eq("status", "error").gte("created_at", since).order("created_at", { ascending: false }).limit(60);
+    const by = new Map<string, { what: string; count: number }>();
+    for (const r of (data ?? []) as any[]) {
+      const det = r.detail ?? {};
+      // A job is retried up to its attempt limit; only the last attempt is a real failure.
+      if (typeof det.attempt === "number" && typeof det.attempts === "number" && det.attempt < det.attempts) continue;
+      const what = problemLine(String(r.agent), det.message ?? det.error ?? det.reason);
+      const cur = by.get(what);
+      if (cur) cur.count++; else by.set(what, { what, count: 1 });
+    }
+    out.problems = [...by.values()].slice(0, 4);
+  } catch { /* leave empty */ }
+  return out;
+}
 
 /** Read today's numbers. Every query is tolerant: a failure leaves that line out instead of losing the summary. */
 export async function gatherDigest(tenantId: string, nowMs: number, tz: number): Promise<DigestData> {
@@ -156,6 +219,8 @@ export async function gatherDigest(tenantId: string, nowMs: number, tz: number):
       ageDays: l.updated_at ? Math.max(0, Math.floor((nowMs - Date.parse(l.updated_at)) / DAY)) : 0,
     }));
   } catch { /* ignore */ }
+
+  Object.assign(d, await gatherWork(tenantId, dayStart));
 
   try {
     const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("opt_out_at", iso(dayStart));

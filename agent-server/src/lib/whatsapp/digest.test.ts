@@ -8,7 +8,7 @@ process.env.DATABASE_URL ||= "postgres://unit-test/none";
 process.env.SUPABASE_URL ||= "http://unit-test.invalid";
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= "unit-test";
 
-const { localDate, localDayStartMs, digestDue, renderDigest, emptyDigest, hotWhy, dayLabel } = await import("./digest.js");
+const { localDate, localDayStartMs, digestDue, renderDigest, emptyDigest, hotWhy, dayLabel, problemLine } = await import("./digest.js");
 
 const HOUR = 3_600_000;
 // Saturday 14 Nov 2026, 20:30 in Dubai (UTC+4) = 16:30 UTC
@@ -102,4 +102,26 @@ test("hotWhy and dayLabel", () => {
   assert.equal(hotWhy("some_new_stage"), "some new stage");
   assert.equal(dayLabel(EVENING, 4), "Sat 14 Nov");
   assert.equal(dayLabel(Date.UTC(2026, 10, 14, 23, 0), 4), "Sun 15 Nov", "the tenant's own date");
+});
+
+test("renderDigest: leads found, articles written and problems are in the summary, in English", () => {
+  const d = { ...emptyDigest(), leadsFound: 10, articlesWritten: 1, articlesPublished: 1, articlesWaiting: 2, problems: [{ what: "Article writing: the model did not answer in time", count: 2 }] };
+  const t = renderDigest(d, { brand: "x.com", dayLabel: "Tue 22 Dec" })!;
+  assert.match(t, /Leads found: 10/);
+  assert.match(t, /Articles written: 1/);
+  assert.match(t, /Articles published: 1/);
+  assert.match(t, /2 articles waiting for your approval/);
+  assert.match(t, /Problems today/);
+  assert.match(t, /Article writing: the model did not answer in time \(2 times\)/);
+});
+
+test("renderDigest: a day with only a problem is still sent, a day with nothing is not", () => {
+  assert.ok(renderDigest({ ...emptyDigest(), problems: [{ what: "Lead search did not finish", count: 1 }] }, { brand: "x", dayLabel: "d" }));
+  assert.equal(renderDigest(emptyDigest(), { brand: "x", dayLabel: "d" }), null);
+});
+
+test("problemLine names the job in plain words", () => {
+  assert.equal(problemLine("leads", "Daily limit reached"), "Lead search: Daily limit reached");
+  assert.equal(problemLine("writer", ""), "Article writing did not finish");
+  assert.equal(problemLine("zzz", null), "A job did not finish");
 });
