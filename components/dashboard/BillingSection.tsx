@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { RefreshCw, ShieldCheck, XCircle, Check, CalendarClock } from "lucide-react";
 import { BRAND } from "@/lib/brand";
 import { useStore } from "@/lib/store";
 import { track } from "@/lib/analytics/track";
@@ -57,7 +58,7 @@ export default function BillingSection() {
       if (sub?.ok) {
         if (!(await loadCheckout())) return toast("The payment window could not open. Check your connection and try again.", "error");
         const rzp = new window.Razorpay({
-          key: sub.keyId, subscription_id: sub.subscriptionId, name: BRAND.name,
+          key: sub.keyId, subscription_id: sub.subscriptionId, name: BRAND.name, image: `${window.location.origin}/brand/mencra-mark-512.png`,
           description: `${PLANS[id].name} plan, renews every month`,
           handler: async (resp: any) => {
             const v = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) }).then((r) => r.json()).catch(() => null);
@@ -77,13 +78,11 @@ export default function BillingSection() {
       if (!o?.ok) return toast(o?.error || "We could not start the payment. Please try again.", "error");
       if (!(await loadCheckout())) return toast("The payment window could not open. Check your connection and try again.", "error");
       const rzp = new window.Razorpay({
-        key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: BRAND.name,
+        key: o.keyId, order_id: o.orderId, amount: o.amount, currency: o.currency, name: BRAND.name, image: `${window.location.origin}/brand/mencra-mark-512.png`,
         description: `${PLANS[id].name} plan, 30 days`,
         handler: async (resp: any) => {
           const v = await fetch("/api/billing/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) }).then((r) => r.json()).catch(() => null);
           if (v?.ok) {
-            track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
-            track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
             track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
             toast(`Thank you. Your ${PLANS[id].name} plan is on.`);
             patch({ plan: id });
@@ -121,7 +120,26 @@ export default function BillingSection() {
   return (
     <div id="plans" className="space-y-4" style={{ maxWidth: 820 }}>
       <h2 className="text-lg font-bold">Plans</h2>
-      <p className="text-[14px]" style={{ color: "var(--lx-text)" }}>{status}</p>
+      <div className="lx-card2 p-5" style={paid ? { borderColor: "var(--lx-cyan)" } : undefined}>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[12px] font-semibold uppercase tracking-wide lx-mut">Your plan now</div>
+            <div className="mt-0.5 text-[22px] font-extrabold leading-tight">{now ? (now.tier === "expired" ? "No active plan" : PLANS[now.tier === "trial" ? "free" : now.tier].name) : "Loading…"}</div>
+            <p className="mt-1 text-[13.5px]" style={{ color: "var(--lx-text)" }}>{status}</p>
+          </div>
+          {paid && account?.planUntil && (
+            <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "rgba(124,58,237,.12)" }}>
+              <CalendarClock size={15} aria-hidden />
+              <span>{account.renews ? "Renews" : "Ends"} <b>{new Date(account.planUntil).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" })}</b></span>
+            </div>
+          )}
+        </div>
+        {now && now.tier !== "expired" && (
+          <ul className="mt-4 grid gap-x-6 gap-y-1.5 border-t pt-4 text-[13px] sm:grid-cols-2" style={{ borderColor: "var(--lx-border)" }}>
+            {planLines(now.tier === "trial" ? "free" : now.tier).map((l) => <li key={l} className="flex items-start gap-2"><Check size={14} className="mt-0.5 shrink-0" aria-hidden style={{ color: "var(--lx-cyan)" }} /><span>{l}</span></li>)}
+          </ul>
+        )}
+      </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
         {(["starter", "growth"] as const).map((id) => {
@@ -146,9 +164,26 @@ export default function BillingSection() {
         })}
       </div>
 
-      <p className="text-[13px] lx-mut">
-        New accounts get {TRIAL_DAYS} days free. {payOn ? `A plan renews every month until you stop it. If a monthly plan cannot be set up for your card, you can pay for one month at a time. Payments are made in ${account?.pay?.currency}, through Razorpay: we never see your card.` : `Online payment is not switched on yet: write to ${BRAND.supportEmail} to change your plan.`} Also in every plan: {INCLUDED_IN_ALL.join(", ").toLowerCase()}.
-      </p>
+      <div className="grid gap-3 sm:grid-cols-3">
+        {[
+          { Icon: RefreshCw, t: payOn ? "Renews every month" : "Monthly plans", d: payOn ? "Paid automatically until you stop it." : "Write to us to change your plan." },
+          { Icon: XCircle, t: "Stop any time", d: "Your plan stays on until the month you paid for ends." },
+          { Icon: ShieldCheck, t: "Secure payment", d: `Paid in ${account?.pay?.currency ?? "INR"} through Razorpay. We never see your card.` },
+        ].map(({ Icon, t, d }) => (
+          <div key={t} className="lx-card2 flex items-start gap-3 p-4">
+            <Icon size={18} className="mt-0.5 shrink-0" aria-hidden style={{ color: "var(--lx-cyan)" }} />
+            <div><div className="text-[13.5px] font-semibold">{t}</div><div className="mt-0.5 text-[12.5px] lx-mut">{d}</div></div>
+          </div>
+        ))}
+      </div>
+
+      <div>
+        <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide lx-mut">In every plan</div>
+        <div className="flex flex-wrap gap-2">
+          {INCLUDED_IN_ALL.map((x) => <span key={x} className="rounded-full border px-3 py-1 text-[12.5px]" style={{ borderColor: "var(--lx-border)" }}>{x}</span>)}
+        </div>
+      </div>
+      <p className="text-[12px] lx-mut">New accounts get {TRIAL_DAYS} days free, once for each website: connecting the same website from another account does not start a new trial.</p>
 
       {paid && (account?.renews || !account?.planUntil) && (confirming ? (
         <div className="lx-card2 flex flex-wrap items-center gap-3 p-4 text-[13.5px]">
