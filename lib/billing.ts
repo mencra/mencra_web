@@ -10,14 +10,41 @@ import { PRICE_USD } from "./plan-limits";
 export type PaidPlan = "starter" | "growth";
 export const PLAN_DAYS = 30;
 
-/** Prices in the whole currency unit (rupees, dollars). The owner can change them here; nothing else needs to. */
-export const PRICES: Record<string, Record<PaidPlan, number>> = {
-  INR: { starter: 449, growth: 1349 },
-  USD: { starter: PRICE_USD.starter, growth: PRICE_USD.growth },
-  AED: { starter: 19, growth: 55 },
-};
-
 export type Currency = "INR" | "USD" | "AED";
+
+/** ONE price per plan, in US dollars: PRICE_USD in lib/plan-limits.ts. Change it there and every currency follows.
+ *  Other currencies are that price times the day's exchange rate, rounded to a tidy number. */
+const FALLBACK_RATES: Record<string, number> = { INR: 90, AED: 3.6725 }; // only if the rate service is down
+let rateCache: { at: number; rates: Record<string, number> } | null = null;
+
+async function usdRates(): Promise<Record<string, number>> {
+  if (rateCache && Date.now() - rateCache.at < 12 * 3_600_000) return rateCache.rates;
+  try {
+    const res = await fetch("https://open.er-api.com/v6/latest/USD", { signal: AbortSignal.timeout(4000), cache: "no-store" });
+    const j: any = await res.json();
+    if (j?.result === "success" && j.rates?.INR > 0 && j.rates?.AED > 0) {
+      rateCache = { at: Date.now(), rates: { INR: Number(j.rates.INR), AED: Number(j.rates.AED) } };
+      return rateCache.rates;
+    }
+  } catch { /* use the last good rate, or the fallback */ }
+  return rateCache?.rates ?? FALLBACK_RATES;
+}
+
+/** The price in whole currency units: dollars as set; rupees rounded up to the next 10 minus 1 (449); dirhams rounded up to a whole number. */
+export function convertPrice(usd: number, currency: Currency, rate: number): number {
+  if (currency === "USD") return usd;
+  const x = usd * rate;
+  return currency === "INR" ? Math.ceil(x / 10) * 10 - 1 : Math.ceil(x);
+}
+
+export async function priceFor(plan: PaidPlan, currency: Currency): Promise<number> {
+  if (currency === "USD") return PRICE_USD[plan];
+  return convertPrice(PRICE_USD[plan], currency, (await usdRates())[currency]);
+}
+
+export async function pricesFor(currency: Currency): Promise<Record<PaidPlan, number>> {
+  return { starter: await priceFor("starter", currency), growth: await priceFor("growth", currency) };
+}
 
 export const isPaidPlan = (p: unknown): p is PaidPlan => p === "starter" || p === "growth";
 
@@ -30,8 +57,8 @@ export function billingCurrency(country?: string | null): Currency {
   return c === "IN" ? "INR" : c === "AE" ? "AED" : c ? "USD" : "INR";
 }
 
-/** Smallest unit (paise or cents) Razorpay wants. */
-export const amountFor = (plan: PaidPlan, currency: string = billingCurrency()) => Math.round(PRICES[currency][plan] * 100);
+/** Smallest unit (paise, cents, fils) Razorpay wants. */
+export const amountFor = async (plan: PaidPlan, currency: Currency = billingCurrency()) => Math.round((await priceFor(plan, currency)) * 100);
 
 export function razorpayConfigured(): boolean {
   return Boolean(process.env.RAZORPAY_KEY_ID && process.env.RAZORPAY_KEY_SECRET);
@@ -41,7 +68,7 @@ const auth = () => "Basic " + Buffer.from(`${process.env.RAZORPAY_KEY_ID}:${proc
 
 /** Creates a Razorpay order for one plan. Returns the order id the checkout window needs. */
 export async function createOrder(plan: PaidPlan, tenantId: string, currency: Currency = billingCurrency()): Promise<{ id: string; amount: number; currency: string }> {
-  const amount = amountFor(plan, currency);
+  const amount = await amountFor(plan, currency);
   const res = await fetch("https://api.razorpay.com/v1/orders", {
     method: "POST",
     headers: { Authorization: auth(), "Content-Type": "application/json" },

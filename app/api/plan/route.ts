@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { billingCurrency, PRICES, razorpayConfigured } from "@/lib/billing";
+import { billingCurrency, pricesFor, razorpayConfigured } from "@/lib/billing";
 
 /** The account's plan and what is left of its trial.
  *
@@ -30,7 +30,7 @@ export async function GET(request: NextRequest) {
     await createAdminClient().from("tenants").update({ plan: "free", plan_until: null }).eq("id", tenantId);
     plan = "free";
   }
-  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, pay: { enabled: razorpayConfigured(), currency: billingCurrency(request.headers.get("x-vercel-ip-country")), prices: PRICES[billingCurrency(request.headers.get("x-vercel-ip-country"))] }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
+  return NextResponse.json({ ok: true, plan, planUntil: plan === "free" ? null : until, pay: { enabled: razorpayConfigured(), currency: billingCurrency(request.headers.get("x-vercel-ip-country")), prices: await pricesFor(billingCurrency(request.headers.get("x-vercel-ip-country"))) }, createdAt: (data as any)?.created_at ?? null, overrides: (data as any)?.daily_cap_overrides ?? {} });
 }
 
 export async function POST(request: NextRequest) {

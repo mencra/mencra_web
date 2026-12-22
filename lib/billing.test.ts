@@ -1,7 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { createHmac } from "node:crypto";
-import { amountFor, billingCurrency, nextPlanUntil, verifyPaymentSignature, verifyWebhookSignature, PRICES } from "./billing";
+import { billingCurrency, convertPrice, nextPlanUntil, verifyPaymentSignature, verifyWebhookSignature } from "./billing";
 
 test("the payment signature must be Razorpay's", () => {
   const sig = createHmac("sha256", "secret").update("order_1|pay_1").digest("hex");
@@ -19,9 +19,13 @@ test("webhook signature covers the raw body", () => {
   assert.equal(verifyWebhookSignature(body, sig, ""), false);
 });
 
-test("amounts are in paise / cents", () => {
-  assert.equal(amountFor("starter", "INR"), PRICES.INR.starter * 100);
-  assert.equal(amountFor("growth", "USD"), 1500);
+test("one dollar price becomes a tidy price in each currency", () => {
+  assert.equal(convertPrice(5, "USD", 1), 5);
+  assert.equal(convertPrice(5, "INR", 90), 449);
+  assert.equal(convertPrice(15, "INR", 90), 1349);
+  assert.equal(convertPrice(5, "INR", 90.3), 459);
+  assert.equal(convertPrice(5, "AED", 3.6725), 19);
+  assert.equal(convertPrice(15, "AED", 3.6725), 56);
 });
 
 test("30 days from now, or from the current end when renewing early", () => {
