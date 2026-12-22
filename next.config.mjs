@@ -28,8 +28,9 @@ const nextConfig = {
     const csp = [
       "default-src 'self'",
       // www.googletagmanager.com: the owner's Google Tag Manager (components/Analytics.tsx).
-      // accounts.google.com/gsi/*: Google One Tap (components/GoogleOneTap.tsx) loads its script and styles from there; connect-src and frame-src already allow https:.
-      `script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://www.googletagmanager.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
+      // checkout.razorpay.com: the Razorpay payment window script (components/dashboard/BillingSection.tsx); its iframe and calls are covered by frame-src/connect-src https:.
+  // accounts.google.com/gsi/*: Google One Tap (components/GoogleOneTap.tsx) loads its script and styles from there; connect-src and frame-src already allow https:.
+      `script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://www.googletagmanager.com https://checkout.razorpay.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
       "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
       "font-src 'self' data: https://fonts.gstatic.com",
       "img-src 'self' data: blob: https:",
