@@ -3,6 +3,7 @@ import Link from "next/link";
 import { useState } from "react";
 import { Eye, EyeOff } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { track, reasonOf } from "@/lib/analytics/track";
 import { BRAND } from "@/lib/brand";
 import { PageFaq } from "@/components/PageFaq";
 import { PUBLIC_FAQ } from "@/lib/faq";
@@ -49,6 +50,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
 
   const withGoogle = async () => {
     setError("");
+    track(mode === "signup" ? "signup_started" : "login_started", { method: "google" });
     const supabase = createClient();
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
@@ -86,6 +88,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
     setLoading(true);
     const supabase = createClient();
 
+    if (mode === "signup") track("signup_started", { method: "email" });
     if (mode === "signup") {
       const { error } = await supabase.auth.signUp({
         email: email.trim(),
@@ -93,12 +96,14 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
         options: { emailRedirectTo: `${location.origin}/auth/callback`, data: { full_name: name.trim() } },
       });
       setLoading(false);
-      if (error) { setError(error.message); return; }
+      if (error) { track("signup_failed", { method: "email", reason: reasonOf(error.message) }); setError(error.message); return; }
+      track("signup_completed", { method: "email", needs_email_confirm: true });
       setSentTo(email.trim());
     } else {
       const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
       setLoading(false);
-      if (error) { setError(error.message); return; }
+      if (error) { track("login_failed", { method: "email", reason: reasonOf(error.message) }); setError(error.message); return; }
+      track("login_completed", { method: "email" });
       // Hard navigation (not router.push) — guarantees the session cookie is fully
       // written before the request that middleware checks. router.push here raced
       // the cookie write and could bounce a just-logged-in user right back to /login.

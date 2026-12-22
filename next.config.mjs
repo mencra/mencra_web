@@ -19,6 +19,15 @@ const nextConfig = {
   // The old /app/** area was retired in favour of /dashboard/**. Old bookmarks and links already
   // stored in chat messages / emails keep working through these redirects (temporary, 307).
   poweredByHeader: false,
+  // PostHog goes through our own domain, so ad blockers do not cut it and the visitor only talks to mencra.com (components/PostHogProvider.tsx).
+  skipTrailingSlashRedirect: true,
+  async rewrites() {
+    return [
+      { source: "/ingest/static/:path*", destination: "https://us-assets.i.posthog.com/static/:path*" },
+      { source: "/ingest/array/:path*", destination: "https://us-assets.i.posthog.com/array/:path*" },
+      { source: "/ingest/:path*", destination: "https://us.i.posthog.com/:path*" },
+    ];
+  },
   // Security headers on every response (website audit, 2026-11-16: only HSTS was set, and the login page could be framed by any site).
   //  - frame-ancestors 'none' + X-Frame-Options: nothing may embed this app in a frame (clickjacking). The app embeds no iframes of its own.
   //  - script-src keeps 'unsafe-inline' because Next.js writes inline bootstrap scripts; a nonce-based CSP is the next step.
@@ -38,6 +47,8 @@ const nextConfig = {
       // localhost is for the dev server only; a production page has no reason to talk to a program on the visitor's own computer.
       `connect-src 'self' https: wss:${process.env.NODE_ENV === "production" ? "" : " http://localhost:* ws://localhost:*"}`,
       "frame-src 'self' https: blob: data:",
+      // PostHog session replay compresses in a worker made from a blob.
+      "worker-src 'self' blob:",
       "frame-ancestors 'none'",
       "base-uri 'self'",
       "form-action 'self'",

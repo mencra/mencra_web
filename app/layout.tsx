@@ -5,6 +5,7 @@ import { StoreProvider } from "@/lib/store";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { ThemeProvider } from "@/components/theme-provider";
 import { Analytics } from "@/components/Analytics";
+import PostHogProvider from "@/components/PostHogProvider";
 
 // Self-hosted (app/fonts/README.md): no download from Google at build time, so a Google Fonts hiccup can no longer fail a deployment.
 const manrope = localFont({ src: "./fonts/manrope-latin-wght-normal.woff2", weight: "200 800", variable: "--font-manrope", display: "swap", adjustFontFallback: "Arial" });
@@ -28,6 +29,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
           <StoreProvider>{children}</StoreProvider>
         </ThemeProvider>
         <Analytics />
+        <PostHogProvider />
       </body>
     </html>
   );

@@ -1,5 +1,6 @@
 "use client";
 import { celebrateWebsite } from "@/lib/celebrate";
+import { track, reasonOf } from "@/lib/analytics/track";
 import { useEffect, useState, type ReactNode } from "react";
 import { Check, CircleDashed, Copy as CopyIcon, Minus, Plus, Sparkles } from "lucide-react";
 import type { LogEntry } from "@/lib/connection-log";
@@ -82,7 +83,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
     const body = platform === "wordpress" ? { type: "wordpress", siteUrl: form.siteUrl, username: form.username, appPassword: form.appPassword } : { type: "webhook", url: form.url };
     const r = await post("/api/integrations", body).catch(() => null);
     setBusy(false);
-    if (!r?.ok) return setError(r?.error ?? "Could not connect. Try again.");
+    if (!r?.ok) { track("site_verify_failed", { reason: reasonOf(r?.error) }); return setError(r?.error ?? "Could not connect. Try again."); }
     setOk(true);
     celebrateWebsite();
     onConnected();

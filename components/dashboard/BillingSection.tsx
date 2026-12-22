@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { BRAND } from "@/lib/brand";
 import { useStore } from "@/lib/store";
+import { track } from "@/lib/analytics/track";
 import { INCLUDED_IN_ALL, PLANS, planLines } from "@/lib/plans";
 import { entitlement, TRIAL_DAYS, LIMITS } from "@/lib/plan-limits";
 
@@ -48,6 +49,7 @@ export default function BillingSection() {
 
   const buy = async (id: "starter" | "growth") => {
     setPaying(id);
+    track("upgrade_clicked", { plan: id === "growth" ? "max" : "pro" });
     try {
       const refresh = () => fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
       // First choice: a monthly plan that renews by itself. If Razorpay cannot set that up for this account or currency, pay for one month.
@@ -59,13 +61,14 @@ export default function BillingSection() {
           description: `${PLANS[id].name} plan, renews every month`,
           handler: async (resp: any) => {
             const v = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) }).then((r) => r.json()).catch(() => null);
-            if (v?.ok) { toast(`Thank you. Your ${PLANS[id].name} plan is on and renews every month.`); patch({ plan: id }); refresh(); }
+            if (v?.ok) { track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "subscription" }); toast(`Thank you. Your ${PLANS[id].name} plan is on and renews every month.`); patch({ plan: id }); refresh(); }
             else toast(v?.error || "We could not confirm the payment yet. If money was taken, your plan switches on within a few minutes.", "error");
           },
-          modal: { ondismiss: () => toast("Payment cancelled. Nothing was charged.") },
+          modal: { ondismiss: () => { track("checkout_abandoned", { plan: id === "growth" ? "max" : "pro", mode: "subscription" }); toast("Payment cancelled. Nothing was charged."); } },
           theme: { color: "#5242d8" },
         });
-        rzp.on?.("payment.failed", () => toast("The payment did not go through. Please try another card or method.", "error"));
+        rzp.on?.("payment.failed", () => { track("payment_failed", { plan: id === "growth" ? "max" : "pro", mode: "subscription" }); toast("The payment did not go through. Please try another card or method.", "error"); });
+        track("checkout_opened", { plan: id === "growth" ? "max" : "pro", mode: "subscription" });
         rzp.open();
         return;
       }
@@ -79,13 +82,18 @@ export default function BillingSection() {
         handler: async (resp: any) => {
           const v = await fetch("/api/billing/verify", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(resp) }).then((r) => r.json()).catch(() => null);
           if (v?.ok) {
+            track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
+            track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
+            track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
             toast(`Thank you. Your ${PLANS[id].name} plan is on.`);
             patch({ plan: id });
             fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
           } else toast(v?.error || "We could not confirm the payment yet. If money was taken, your plan switches on within a few minutes.", "error");
         },
+        modal: { ondismiss: () => track("checkout_abandoned", { plan: id === "growth" ? "max" : "pro", mode: "one_month" }) },
         theme: { color: "#5242d8" },
       });
+      track("checkout_opened", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
       rzp.open();
     } finally {
       setPaying(null);

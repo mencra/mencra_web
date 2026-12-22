@@ -2,6 +2,7 @@
 import { useEffect, useState } from "react";
 import { ArrowRight } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
+import { track } from "@/lib/analytics/track";
 
 /** Onboarding's first question: who signed up and how they found MenCra. Kept on the account
  *  (auth user_metadata.signup); supabase/reports/signups.sql lists it for the owner. */
@@ -29,6 +30,8 @@ export default function AboutYou({ onDone }: { onDone: () => void }) {
     setBusy(true);
     // A failed save never stops the signup.
     await createClient().auth.updateUser({ data: { signup: { ...v, phone: v.phone.trim() || null, at: new Date().toISOString() } } }).catch(() => {});
+    // The four answers only. Never the phone number.
+    track("about_you_submitted", { country: v.country, business_type: v.businessType, goal: v.goal, source: v.source, gave_number: !!v.phone.trim() });
     onDone();
   };
 

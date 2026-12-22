@@ -8,6 +8,7 @@ import { useStore } from "@/lib/store";
 import { LogoMark } from "@/components/brand/MenCraLogo";
 import SitePicker from "@/components/SitePicker";
 import AboutYou from "@/components/AboutYou";
+import { track, reasonOf } from "@/lib/analytics/track";
 import { AsyncFont } from "@/components/landing-v2/AsyncFont";
 
 /** The signup flow. Nothing to describe: the customer connects their website and MenCra reads it.
@@ -47,6 +48,17 @@ export default function OnboardingWizard() {
   const [apps, setApps] = useState<{ google?: App; email?: App }>({});
   const [appNote, setAppNote] = useState("");
 
+  // Setup funnel: which step opened, which one was finished. Step names only, nothing the customer typed.
+  const prevStep = useRef<number | null>(null);
+  useEffect(() => {
+    const NAMES = ["about_you", "website", "apps", "whatsapp", "done"];
+    track("onboarding_step_viewed", { step: step + 1, name: NAMES[step] });
+    if (prevStep.current !== null && step > prevStep.current) track("onboarding_step_completed", { step: prevStep.current + 1, name: NAMES[prevStep.current] });
+    if (step === 4) track("onboarding_completed", { whatsapp_connected: waLinked });
+    prevStep.current = step;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [step]);
+
   // Back from Google's consent screen.
   useEffect(() => {
     const q = new URLSearchParams(window.location.search);
@@ -74,6 +86,7 @@ export default function OnboardingWizard() {
   const onConnected = async () => {
     try { localStorage.removeItem("mencra.pendingSite"); } catch { /* nothing to clear */ }
     setConnected(true);
+    track("site_verified");
     if (await finish()) setTimeout(() => setStep(2), 1400);
   };
 
@@ -90,7 +103,7 @@ export default function OnboardingWizard() {
     setWaStarted(true);
     fetch("/api/whatsapp/connect", { method: "POST" })
       .then((x) => x.json())
-      .then((r) => { if (!r.ok) setWaError(r.error ?? "Couldn't start the WhatsApp link."); else setWa({ status: r.status, qr: r.qr ?? null, phone: r.phone ?? null }); })
+      .then((r) => { if (!r.ok) { track("wa_pair_failed", { reason: reasonOf(r.error) }); setWaError(r.error ?? "Couldn't start the WhatsApp link."); } else { track("wa_pair_started"); setWa({ status: r.status, qr: r.qr ?? null, phone: r.phone ?? null }); } })
       .catch(() => setWaError("Couldn't reach the server."));
   }, [step, waStarted]);
 
@@ -108,6 +121,7 @@ export default function OnboardingWizard() {
   useEffect(() => {
     if (step !== 3 || wa?.status !== "connected") return;
     setWaLinked(true);
+    track("wa_pair_connected");
     const t = setTimeout(() => setStep(4), 1400);
     return () => clearTimeout(t);
   }, [step, wa?.status]);
@@ -115,6 +129,7 @@ export default function OnboardingWizard() {
   const skipWhatsapp = () => {
     // A pairing session was started for the QR; stop it if nobody scanned, so nothing is left half-open.
     if (wa?.status !== "connected") fetch("/api/whatsapp/disconnect", { method: "POST" }).catch(() => {});
+    track("wa_pair_skipped", { had_qr: !!wa?.qr });
     setStep(4);
   };
 
@@ -190,7 +205,7 @@ export default function OnboardingWizard() {
                 <AppCard icon={<MessageCircle size={24} color="#22c55e" />} title="WhatsApp" text="Message leads and answer their replies. Scan a code on the next screen." on={waLinked} />
               </div>
               <div className="ob-foot">
-                <button className="ob-link" onClick={() => setStep(4)}>Skip all</button>
+                <button className="ob-link" onClick={() => { track("onboarding_skipped", { step: 3 }); setStep(4); }}>Skip all</button>
                 <button className="ob-primary" onClick={() => setStep(3)}>Continue <ArrowRight size={16} /></button>
               </div>
             </>

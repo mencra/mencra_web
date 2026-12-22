@@ -52,6 +52,7 @@ import { useStore, PLANS } from "@/lib/store";
 import { startPolling } from "@/lib/poll";
 import { FOCUS_EVENT, takeFocusRun, runConversationTitle, type FocusRun } from "@/lib/schedule-current";
 import ScheduledRunCard from "@/components/dashboard/ScheduledRunCard";
+import { track, reasonOf } from "@/lib/analytics/track";
 import ScheduledRunView from "@/components/dashboard/ScheduledRunView";
 import {
   LayoutDashboard,
@@ -3237,13 +3238,14 @@ export default function MrLxwaDashboard({
         .filter((m) => m.text.trim() && !m.live && !m.failed)
         .slice(-8)
         .map((m) => ({ role: m.who === "user" ? "user" : "assistant", content: m.text.slice(0, 700) }));
+      track("chat_message_sent", { length: q.length, new_conversation: !convId.current });
       const res = await fetch("/api/chat", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ q, ctx: {}, history, conversationId: convId.current }),
         signal: controller.signal,
       });
-      if (!res.ok || !res.body) throw new Error(`HTTP ${res.status}`);
+      if (!res.ok || !res.body) { track("chat_error", { kind: "http", status: res.status }); throw new Error(`HTTP ${res.status}`); }
       const returned = res.headers.get("X-Conversation-Id");
       if (returned) convId.current = returned;
       const runJob = res.headers.get("X-Run-Job");
@@ -3306,6 +3308,9 @@ export default function MrLxwaDashboard({
         requestAnimationFrame(() => msgInputRef.current?.focus({ preventScroll: true }));
         return; // `finally` below still clears the timer and chatBusy
       }
+      track("chat_error", { kind: "network_or_stream", had_partial: !!full.trim(), reason: reasonOf(e?.message) });
+      track("chat_error", { kind: "network_or_stream", had_partial: !!full.trim(), reason: reasonOf(e?.message) });
+      track("chat_error", { kind: "network_or_stream", had_partial: !!full.trim(), reason: reasonOf(e?.message) });
       // Whatever streamed in stays on screen; an empty bubble forever (with no way to retry)
       // was worse than showing a plain, honest failure line.
       setThread((p) => {

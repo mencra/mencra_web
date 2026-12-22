@@ -1,3 +1,4 @@
+import { trackPayment } from "./analytics/server";
 import { createHmac, timingSafeEqual } from "node:crypto";
 import { PRICE_USD } from "./plan-limits";
 
@@ -138,6 +139,7 @@ export async function applyPayment(admin: any, orderId: string, paymentId: strin
     await admin.from("payments").update({ status: "created", paid_at: null }).eq("id", order.id);
     return { ok: false, error: error.message };
   }
+  await trackPayment(admin, order.tenant_id, order.plan, order.amount, order.currency, "one_month");
   return { ok: true, plan: order.plan };
 }
 
@@ -205,5 +207,6 @@ export async function applySubscriptionCharge(admin: any, sub: any, pay: any): P
     await admin.from("payments").delete().eq("razorpay_payment_id", pay.id);   // so the webhook retry can finish the job
     return { ok: false, error: error.message };
   }
+  await trackPayment(admin, tenantId, plan, pay.amount, pay.currency, "subscription");
   return { ok: true };
 }
