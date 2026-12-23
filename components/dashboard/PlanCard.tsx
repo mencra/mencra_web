@@ -71,18 +71,18 @@ export default function PlanCard() {
     cta = { label: `Get Pro: ${price("starter")}`, href: "/dashboard/account#plans", to: "pro" };
   } else if (now.tier === "starter" && worst && pct >= 1) {
     tone = "stop"; headline = "Pro limit reached";
-    note = `You have used all ${fmt(worst.cap)} of this month's ${worst.label.toLowerCase()}, so that work is paused${nextStart ? ` until ${nextStart}` : ""}. Max gives ${fmt(MONTHLY.growth[KEY[worst.agent]])}.`;
+    note = `You have used all ${fmt(worst.cap)} ${worst.label.toLowerCase()} for this month, so that work is paused${nextStart ? ` until ${nextStart}` : ""}. Max gives ${fmt(MONTHLY.growth[KEY[worst.agent]])}.`;
     cta = { label: `Get Max: ${price("growth")}`, href: "/dashboard/account#plans", to: "max" };
   } else if (now.tier === "starter" && worst && pct >= 0.8) {
     tone = "warn"; headline = "Pro: almost at your limit";
-    note = `${Math.round(pct * 100)}% of this month's ${worst.label.toLowerCase()} used. Max gives ${fmt(MONTHLY.growth[KEY[worst.agent]])}, so nothing waits.`;
+    note = `${Math.round(pct * 100)}% of ${worst.label.toLowerCase()} used this month. Max gives ${fmt(MONTHLY.growth[KEY[worst.agent]])}, so nothing waits.`;
     cta = { label: `Get Max: ${price("growth")}`, href: "/dashboard/account#plans", to: "max" };
   } else if (now.tier === "growth" && worst && pct >= 1) {
     tone = "stop"; headline = "Max limit reached";
-    note = `You have used all ${fmt(worst.cap)} of this month's ${worst.label.toLowerCase()}${nextStart ? `; it starts again on ${nextStart}` : ""}. Need more? Write to us and we will help.`;
+    note = `You have used all ${fmt(worst.cap)} ${worst.label.toLowerCase()} for this month${nextStart ? `; it starts again on ${nextStart}` : ""}. Need more? Write to us and we will help.`;
   } else if (now.tier === "growth" && worst && pct >= 0.8) {
     tone = "warn"; headline = "Max: almost at your limit";
-    note = `${Math.round(pct * 100)}% of this month's ${worst.label.toLowerCase()} used.`;
+    note = `${Math.round(pct * 100)}% of ${worst.label.toLowerCase()} used this month.`;
   } else {
     headline = `${PLANS[now.tier as "starter" | "growth"].name} plan`;
     note = acct.planUntil ? `${acct.renews ? "Renews" : "Ends"} on ${dateOf(acct.planUntil)}.` : "";
