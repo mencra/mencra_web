@@ -5039,7 +5039,7 @@ export default function MrLxwaDashboard({
             disabled={chatBusy}
             rows={1}
             className="lx-11 lx-scroll w-full resize-none bg-transparent py-1.5 disabled:opacity-60"
-            style={{ border: "none", color: "var(--lx-text)", overflowY: "hidden" }}
+            style={{ border: "none", background: "transparent", borderRadius: 0, padding: "6px 4px", boxShadow: "none", outline: "none", color: "var(--lx-text)", overflowY: "hidden" }}
           />
           {/* Send/Stop share one slot, ChatGPT/Claude-style: mid-reply this is a real Stop (see
               stopGenerating — aborts the fetch and, if an order was already accepted, cancels

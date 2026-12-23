@@ -114,7 +114,7 @@ export const LX_CSS = `
 .lx-chat-in{background:rgba(255,255,255,.035);border:1px solid var(--lx-border);
   border-radius:20px;transition:border-color .15s,background .15s}
 .lx-chat-in:focus-within{border-color:rgba(167,139,250,.55);background:rgba(255,255,255,.05)}
-.lx-chat-in textarea{outline:none;box-shadow:none}
+.lx-chat-in textarea,.lx-chat-in input{outline:none;box-shadow:none;background:transparent;border:none;border-radius:0;padding:6px 4px}
 /* placeholder reads smaller/dimmer than typed text and never wraps, so an empty
    box stays a slim single line instead of growing to fit a two-line placeholder */
 .lx-chat-in textarea::placeholder{font-size:11px;opacity:.5;white-space:nowrap}
