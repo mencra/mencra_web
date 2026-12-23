@@ -100,6 +100,12 @@ export default function Landing() {
           </div>
         </div>
 
+        <section className="wrap pad" id="product">
+          <h2 className="big reveal">One dashboard for all your marketing</h2>
+          <p className="lead reveal">From finding a lead to booking the meeting, see it all in one place.</p>
+          <Showcase />
+        </section>
+
         <TeamMap />
 
         <section className="wrap pad center" id="chat">
@@ -108,12 +114,6 @@ export default function Landing() {
           <div className="chips">
             {[["Find new leads", "#leads"], ["Answer on WhatsApp", "#whatsapp"], ["Send group emails", "#email"], ["Write articles", "#content"], ["Audit my website", "#audit"]].map(([l, h]) => <a key={h} href={h} className="chip">{l}</a>)}
           </div>
-        </section>
-
-        <section className="wrap pad" id="product">
-          <h2 className="big reveal">One dashboard for all your marketing</h2>
-          <p className="lead reveal">From finding a lead to booking the meeting, see it all in one place.</p>
-          <Showcase />
         </section>
 
         <div className="wrap pad">
