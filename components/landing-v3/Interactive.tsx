@@ -143,9 +143,12 @@ export function PlanCards() {
       {ORDER.map((id) => {
         const p = PLANS[id];
         const mine = signedIn && plan === id;
+        // The coloured box is the person's own plan when they have one; "Most popular" Pro is the highlight only for visitors and trials.
+        const onPaid = signedIn && (plan === "starter" || plan === "growth");
+        const hot = onPaid ? mine : id === "starter";
         return (
-          <div key={id} className={`plan ${id === "starter" ? "hot" : ""}`}>
-            <div><h3 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>{p.name}{mine ? " (your plan)" : ""}{id === "starter" ? <span className="badge"> · Most popular</span> : null}</h3><p>{p.tagline}</p></div>
+          <div key={id} className={`plan ${hot ? "hot" : ""}`}>
+            <div><h3 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>{p.name}{mine ? " (your plan)" : ""}{id === "starter" && !onPaid ? <span className="badge"> · Most popular</span> : null}</h3><p>{p.tagline}</p></div>
             <div><strong>${p.price}</strong> <span>/month</span></div>
             <ul>{planLines(id).map((l) => <li key={l}>{l}</li>)}</ul>
             <AuthLink guestHref="/signup" guestLabel={`Start free trial, then $${p.price}/month`} authedHref="/dashboard/account#plans" authedLabel={mine ? "Manage plan" : "Choose in account"} className="btn" />

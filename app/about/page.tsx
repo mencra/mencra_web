@@ -45,7 +45,7 @@ const CONTROL = [
 const LIMITS = [
   `${BRAND.name} does not guarantee sales or search rankings.`,
   `${BRAND.name} does not post to social media. It writes drafts and you publish them.`,
-  "A paid plan lasts 30 days per payment and does not renew by itself.",
+  "A paid plan renews every month until you stop it, and you can stop at any time.",
 ];
 
 export default function AboutPage() {

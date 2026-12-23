@@ -21,8 +21,8 @@ export default function RefundPage() {
       <section>
         <H2>2. Cancelling a paid plan</H2>
         <UL items={[
-          "Plans do not renew by themselves, so you will not be charged again unless you pay again. There is no cancellation fee.",
-          "When the 30 days of a plan end, the team stops starting new work until you pay again. Everything already made stays yours.",
+          "Plans renew every month until you stop them. You can stop renewing at any time on the Account page, and you are not charged again after that. There is no cancellation fee.",
+          "After you stop renewing, the plan stays on until the end of the month you paid for; then the team stops starting new work until you choose a plan again. Everything already made stays yours.",
           "Everything the team wrote for you stays yours, on any plan.",
         ]} />
       </section>

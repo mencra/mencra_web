@@ -85,7 +85,7 @@ export default function PricingPage() {
           {PRICING_FAQ.map((f) => <div key={f.q} style={{ marginTop: 22 }}><h3>{f.q}</h3><p style={{ marginTop: 6 }}>{f.a}</p></div>)}
 
           <h2 className="mid">Billing, cancelling and refunds</h2>
-          <p style={{ marginTop: 20 }}>Nothing renews by itself, so there is nothing to cancel. You can ask for a full refund within {REFUND_DAYS} days of a payment. {PAYMENT_NOTICE}</p>
+          <p style={{ marginTop: 20 }}>Plans renew every month until you stop them, and you can stop at any time on the Account page. You can ask for a full refund within {REFUND_DAYS} days of a payment. {PAYMENT_NOTICE}</p>
           <p style={{ marginTop: 16, textDecoration: "underline" }}><Link href="/refund">Refund Policy</Link> · <Link href="/terms">Terms &amp; Conditions</Link> · <Link href="/privacy">Privacy Policy</Link> · <Link href="/services">What each AI agent does</Link></p>
           <p style={{ marginTop: 16, opacity: 0.7 }}>Last updated {longDate(PAGE_UPDATED["/pricing"])}</p>
         </section>

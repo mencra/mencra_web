@@ -70,7 +70,7 @@ export const SERVICE_SEO: Record<string, ServiceSeo> = {
     faq: [
       { q: "Where does the lead data come from?", a: "From public business information such as maps, listings and business websites. MenCra does not sell or buy contact lists." },
       { q: "Is it legal to contact these businesses?", a: "That depends on your country and on how you contact them. MenCra only collects public information and leaves out people who asked to stop, but the rules for cold messages differ, so check the law where you and the business are before you send." },
-      { q: "How many leads can I get a day?", a: `${per("leads", "new leads")} One run finds at most 50, and some searches find fewer businesses with a public way to contact them.` },
+      { q: "How many leads can I get a day?", a: `${per("leads", "new leads")} One search can ask for up to 100, and some searches find fewer businesses with a public way to contact them.` },
     ],
     daily: per("leads", "new leads"),
     related: [["WhatsApp marketing automation", "/services/whatsapp"], ["AI email follow-ups", "/services/email"], ["AI business research", "/services/business-learning"]],

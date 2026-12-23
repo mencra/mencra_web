@@ -70,7 +70,7 @@ export default function TermsPage() {
           </div>
         ))}
         <p className="mt-3">
-          A daily limit is a maximum, not a promise of that many results. A paid plan lasts 30 days from payment and does not renew by itself. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
+          A daily limit is a maximum, not a promise of that many results. A paid plan renews every month until you stop it on the Account page, and stays on until the end of the month you paid for. See our <a className="text-[#5242d8] underline" href="/refund">Refund Policy</a> for refunds.
         </p>
         <p className="mt-3">{PAYMENT_NOTICE} If you are in India, the amount shown may include the taxes that apply to you.</p>
       </section>
