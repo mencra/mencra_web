@@ -46,6 +46,18 @@ export function footerFor(box: Pick<Mailbox, "senderName" | "companyName" | "pos
   ].join("\n");
 }
 
+/** People emailed for the FIRST time since a moment: those with a message since then and none before it. null = could not be counted. */
+export async function emailFirstTimerIds(admin: SupabaseClient, tenantId: string, sinceIso: string): Promise<string[] | null> {
+  const rows = () => admin.from("email_messages").select("lead_id").eq("tenant_id", tenantId).in("status", ["sending", "sent", "unknown"]).limit(20000);
+  const recent = await rows().gte("created_at", sinceIso);
+  if (recent.error) return null;
+  const ids = Array.from(new Set(((recent.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id)));
+  const older = ids.length ? await rows().lt("created_at", sinceIso).in("lead_id", ids) : { data: [], error: null };
+  if (older.error) return null;
+  const known = new Set(((older.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id));
+  return ids.filter((id) => !known.has(id));
+}
+
 /** The plan's number of people emailed for the FIRST time per day. Replies and follow-ups to
  *  somebody already written to are never held back by it. Returns why not, or null. A count that
  *  cannot be taken lets the email go: the mailbox's own daily limit still applies. */
@@ -56,27 +68,15 @@ async function planRoom(admin: SupabaseClient, tenantId: string, leadId: string)
     if (tenant.error || !tenant.data) return null;
     const t = tenant.data as any;
     const ent = entitlement(t.plan, t.created_at);
-    const rows = () => admin.from("email_messages").select("lead_id").eq("tenant_id", tenantId).in("status", ["sending", "sent", "unknown"]).limit(20000);
-    // People emailed for the first time since a moment: those with a message since then and none before it.
-    const firstTimers = async (sinceIso: string): Promise<string[] | null> => {
-      const recent = await rows().gte("created_at", sinceIso);
-      if (recent.error) return null;
-      const ids = Array.from(new Set(((recent.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id)));
-      const older = ids.length ? await rows().lt("created_at", sinceIso).in("lead_id", ids) : { data: [], error: null };
-      if (older.error) return null;
-      const known = new Set(((older.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id));
-      return ids.filter((id) => !known.has(id));
-    };
-
     const allowed = ent.limits.emailNew;
     const dayStart = new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString();
-    const today = await firstTimers(dayStart);
+    const today = await emailFirstTimerIds(admin, tenantId, dayStart);
     // This email's own record is already written, so today's list includes the lead if it is new.
     if (today && today.includes(leadId) && today.length > allowed) {
       return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Today's ${allowed} new email leads are used up (plan limit). Sending continues tomorrow.`;
     }
     // The plan's number for the whole month (the trial: its 7 days).
-    const month = await firstTimers(new Date(periodStartMs(t.plan, t.created_at, t.plan_until)).toISOString());
+    const month = await emailFirstTimerIds(admin, tenantId, new Date(periodStartMs(t.plan, t.created_at, t.plan_until)).toISOString());
     if (month && month.includes(leadId) && month.length > ent.monthly.emailNew) {
       return `This month's ${ent.monthly.emailNew} new email leads on your plan are used up. Choose Max, or sending continues next month.`;
     }

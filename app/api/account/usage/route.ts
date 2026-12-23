@@ -3,6 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
 import { entitlement, periodStartMs } from "@/lib/plan-limits";
+import { emailFirstTimerIds } from "@/lib/email/lead-send";
 
 /** What the plan has been used for in its month (the trial: in its 7 days), against the plan's monthly number, the same numbers the
  *  agent server enforces (lib/plan-limits.ts). Counted here from the database, so the page never promises room the server refuses.
@@ -30,10 +31,12 @@ export async function GET() {
       admin.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", since),
     ]);
 
+    const emailNew = await emailFirstTimerIds(admin, tenantId, since).catch(() => null);
     const m = ent.monthly;
     const usage = [
       { agent: "leads", label: "New leads found", used: leads.count ?? 0, cap: m.leads, ok: !leads.error },
       { agent: "whatsapp", label: "First WhatsApp messages", used: wa.count ?? 0, cap: m.whatsappNew, ok: !wa.error },
+      { agent: "email", label: "First emails", used: emailNew?.length ?? 0, cap: m.emailNew, ok: emailNew !== null },
       { agent: "writer", label: "Articles written", used: writer.count ?? 0, cap: m.articles, ok: !writer.error },
       { agent: "keyword", label: "Keyword research", used: keyword.count ?? 0, cap: m.keywords, ok: !keyword.error },
       { agent: "audit", label: "Website audits", used: audit.count ?? 0, cap: m.audits, ok: !audit.error },

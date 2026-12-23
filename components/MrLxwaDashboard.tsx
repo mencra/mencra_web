@@ -38,6 +38,7 @@
 
 import SetupNotice from "@/components/dashboard/SetupNotice";
 import SetupChecklist from "@/components/dashboard/SetupChecklist";
+import PlanCard from "@/components/dashboard/PlanCard";
 import AgentWork from "@/components/dashboard/AgentWork";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/MenCraLogo";
@@ -5206,6 +5207,7 @@ export default function MrLxwaDashboard({
               )}
               {!focusedRun && Network}
               <ScheduledRunCard className="mt-3" />
+              {pathname === "/dashboard" && <PlanCard />}
               {BottomBar}
               <AgentWork />
               {pathname === "/dashboard" && <SetupChecklist />}
