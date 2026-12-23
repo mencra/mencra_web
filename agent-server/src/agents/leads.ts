@@ -59,7 +59,25 @@ export class LeadsAgent extends Agent {
       loadActiveProfile(tenantId),
     ]);
     // No number in the order (Auto, the chat, an old schedule): the plan's own, 10 on the trial, 30 on Pro, 50 on Max.
-    const count = askedCount ?? LEADS_PER_RUN_DEFAULT[entitlement((tenant as any)?.plan, (tenant as any)?.created_at).tier];
+    let count = askedCount ?? LEADS_PER_RUN_DEFAULT[entitlement((tenant as any)?.plan, (tenant as any)?.created_at).tier];
+
+    // A run picked up again after a server restart asks only for what is still missing: the leads the interrupted part saved are already on the list.
+    if (((job as any).retryCount ?? 0) > 0) {
+      try {
+        const { data: prev } = await supabase.from("jobs_log").select("created_at").eq("tenant_id", tenantId).eq("agent", "leads").eq("status", "skipped").eq("detail->>orphaned", "true")
+          .gte("created_at", new Date(Date.now() - 3 * 3_600_000).toISOString()).order("created_at", { ascending: false }).limit(1).maybeSingle();
+        if (prev?.created_at) {
+          const { count: already } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).or("source.is.null,source.neq.manual").gte("created_at", prev.created_at);
+          const left = count - (already ?? 0);
+          ctx.log(`continuing after a restart: ${already ?? 0} of ${count} already saved, ${Math.max(0, left)} to go`);
+          if (left <= 0) {
+            ctx.progress(1, `${already} leads saved`);
+            return { leads: [], found: already ?? 0, saved: already ?? 0, target: count, rounds: 0, sent: false as const, note: `The server restarted, but ${already} leads were already saved, so this run is complete.` };
+          }
+          count = left;
+        }
+      } catch (e) { ctx.log(`could not work out what the first part saved: ${(e as Error).message}`); }
+    }
 
     // No lead search for a workspace without a website (owner 2026-12-19), even when the order says who to look for.
     if (tenant && !String(tenant.website_url ?? "").trim()) {

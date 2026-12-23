@@ -165,12 +165,14 @@ export async function sweepOrphanedJobs(bootedAt = new Date(), agents?: string[]
     const { error: upErr } = await supabase
       .from("jobs_log")
       .update({
-        status: "error",
+        // "skipped", not "error": nothing went wrong with the work. The queue still holds the job and hands it to the next worker by itself
+        // (a retry writes its own new row), so this row is a note that the first part was interrupted, shown as a warning.
+        status: "skipped",
         detail: {
           ...prev,
-          message: "This job did not finish — the server restarted while it was running.",
+          message: "The server restarted while this was running, so it paused. It continues by itself in a few minutes; nothing for you to do.",
           cause: `Row was still "running" when the agent server booted at ${bootedAt.toISOString()}; the process that owned it is gone.${where}`,
-          hint: "Run it again. If it stops at the same step twice, that step is what to look at — the reason is recorded here next time.",
+          hint: "If it does not start again within about 10 minutes, run it again; whatever it had already saved is kept.",
           at: new Date().toISOString(),
           orphaned: true,
         },

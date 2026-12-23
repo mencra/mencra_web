@@ -69,7 +69,9 @@ export const WA_WORKER_POLLING = { pollingIntervalSeconds: 2, notifyPollingInter
 // The audit too (2026-09-04): 200 pages at 400ms apart plus up to ten Lighthouse runs is
 // 8-10 minutes on a normal day. At the 15-minute default, one slow site meant pg-boss expired
 // and retried it three times — every retry stuck in the same place, no report ever filed.
-const CRAWLER_QUEUE_OPTIONS = { ...QUEUE_OPTIONS, expireInSeconds: 3600 };
+// heartbeatSeconds: a worker that dies (a redeploy, a crash) is noticed after about a minute and its job is handed to the next worker, instead of
+// sitting "active" until the hour is up. Long enough (90 s) that a busy moment inside a healthy run is never mistaken for a death.
+const CRAWLER_QUEUE_OPTIONS = { ...QUEUE_OPTIONS, expireInSeconds: 3600, heartbeatSeconds: 90 };
 // Mr. Lead joins this class (2026-10-02): it over-fetches several times the target and runs each
 // candidate through research + up to four LLM calls on the shared 30 rpm limiter, so a 10-lead
 // run can genuinely take well over 15 minutes. At the default expiry pg-boss killed and retried it
