@@ -701,3 +701,24 @@ test("an empty run is still a valid output, not an error", async () => {
   assert.deepEqual(validateAgainstSchema(action.output, output), []);
   assert.deepEqual(output.leads, []);
 });
+
+test("runPipeline: one business whose site blows up is skipped; the leads found before and after it are kept", async () => {
+  const good = fakeFetcher(GOOD_PAGES);
+  // The second business's site throws instead of answering (a hung connection, a crashed reader).
+  const fetchPage = async (url: string) => {
+    if (url.includes("boom.example")) throw new Error("socket hang up");
+    return good.fetchPage(url);
+  };
+  const emitted: string[] = [];
+  const result = await runPipeline({
+    candidates: [candidate(), candidate({ name: "Boom Cafe", website: "https://boom.example", domain: "boom.example" }), candidate({ name: "Al Safa Two", website: "https://alsafa.example", domain: "alsafa2.example", phone: "+971501110000" })],
+    icp: { ...ICP, count: 5 },
+    identity: IDENTITY,
+    deps: deps({ fetchPage }),
+    onLead: (l) => emitted.push(l.name),
+    onProgress: () => {},
+  });
+  assert.ok(emitted.includes("Al Safa Restaurant"), "the lead before it is kept");
+  assert.ok(result.dropped.some((d) => d.name === "Boom Cafe"), "the broken one is reported, not fatal");
+  assert.equal(result.stats.considered, 3, "the run went on to the next business");
+});

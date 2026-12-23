@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useStore } from "@/lib/store";
 import { startPolling } from "@/lib/poll";
 import { nextRunAt } from "@/lib/schedule-time";
+import { entitlement, LEADS_PER_RUN_DEFAULT } from "@/lib/plan-limits";
 
 /** /dashboard/schedule — rebuilt 2026-10-21 to match the owner-supplied reference
  *  (Downloads/Schedule.html): a Google-Material panel with a status pill, a four-tile stat
@@ -165,6 +166,14 @@ export default function ScheduleSection({ initial = null }: { initial?: Schedule
   const [scheds, setScheds] = useState<Record<Kind, Sched>>(() => first?.scheds ?? ({
     article: DEFAULT("article", "UTC"), leads: DEFAULT("leads", "UTC"), audit: DEFAULT("audit", "UTC"),
   }));
+  // A leads schedule that was never set up starts at the plan's number (10 / 30 / 50) instead of a fixed 10.
+  useEffect(() => {
+    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+      if (!d?.ok) return;
+      const n = LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier];
+      setScheds((s) => (s.leads.enabled || s.leads.lastRunAt || s.leads.nextRunAt || s.leads.count !== 10 ? s : { ...s, leads: { ...s.leads, count: n } }));
+    }).catch(() => {});
+  }, []);
   const [autoPublishAvailable, setAutoPublishAvailable] = useState(first?.autoPublishAvailable ?? true);
   const firstPublish = initial?.integrations ? publishTargetOf(initial.integrations) : null;
   const [canPublish, setCanPublish] = useState<boolean | null>(firstPublish ? firstPublish.can : null);

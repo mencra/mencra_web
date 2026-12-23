@@ -1,5 +1,6 @@
 "use client";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { entitlement, LEADS_PER_RUN_DEFAULT } from "@/lib/plan-limits";
 import { Check, Sparkles, TriangleAlert, X } from "lucide-react";
 import { C, type Gen } from "./shared";
 
@@ -30,6 +31,13 @@ export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onSt
   const [what, setWhat] = useState("");
   const [city, setCity] = useState("");
   const [count, setCount] = useState(10);
+  // The starting number follows the plan (10 / 30 / 50); once the person moves the slider it is theirs.
+  const touched = useRef(false);
+  useEffect(() => {
+    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+      if (d?.ok && !touched.current) setCount(LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier]);
+    }).catch(() => {});
+  }, []);
   const [, tick] = useState(0);
   useEffect(() => {
     if (mode !== "live") return;
@@ -131,7 +139,7 @@ export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onSt
           <div className="mt-5 flex flex-col gap-4 sm:flex-row sm:items-end sm:justify-between">
             <div className="flex-1 sm:max-w-xs">
               <label className="mb-1 block text-[12px]" style={{ color: C.sub }}>How many? <span className="font-medium tabular-nums" style={{ color: C.ink }}>{count}</span> (max {LEADS_PER_RUN_MAX})</label>
-              <input type="range" min={1} max={LEADS_PER_RUN_MAX} value={count} onChange={(e) => setCount(Number(e.target.value))} className="w-full" style={{ accentColor: C.brand }} />
+              <input type="range" min={1} max={LEADS_PER_RUN_MAX} value={count} onChange={(e) => { touched.current = true; setCount(Number(e.target.value)); }} className="w-full" style={{ accentColor: C.brand }} />
             </div>
             <button className="h-9 rounded-lg px-5 text-[13px] font-medium text-white transition-opacity duration-150 ease-out hover:opacity-90 disabled:opacity-40" style={{ background: C.brand }} onClick={go} disabled={busy || !what.trim()}>{busy ? "Starting…" : "Start generating"}</button>
           </div>

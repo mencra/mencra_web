@@ -13,7 +13,7 @@ import { expandTerms } from "../lib/leads/queryExpand.js";
 import { directoryConfigured } from "../lib/leads/discoverySources.js";
 import { buildFindLeadsOutput, runPipeline, type LeadRecord, type PipelineDeps } from "../lib/leads/pipeline.js";
 import { makeScraplingAwareFetcher, scraplingConfigured } from "../lib/leads/scraplingClient.js";
-import { POLICY, RunLedger, assertDraftOnly, domainOf, nameKey, phoneKey, stripWww, type SenderIdentity, type SuppressionEntry } from "../lib/leads/compliance.js";
+import { POLICY, RunLedger, SendAttemptError, assertDraftOnly, domainOf, nameKey, phoneKey, stripWww, type SenderIdentity, type SuppressionEntry } from "../lib/leads/compliance.js";
 
 /** Mr. Lead — finds businesses that match the tenant's ICP and drafts the first message.
  *
@@ -249,6 +249,28 @@ export class LeadsAgent extends Agent {
     };
 
     const found: LeadRecord[] = [];
+
+    // EVERY LEAD IS SAVED THE MOMENT IT IS FOUND. These used to be written once, at the very end, so a run that stopped at 70% (a restart while
+    // deploying, a time-out, one bad round) threw away everything it had already found. Now a lead is on the list as soon as it is made, one after
+    // the other in the order found, and a run that stops early keeps what it has.
+    const saveMeta = { source_segment: sourceSegment, source_query: icp.searchTerms[0] ?? null, country: countryForGeo(icp.geo) };
+    const persisted = new Set<LeadRecord>();
+    let persistedCount = 0;
+    let persistWarning: string | null = null;
+    let persistChain: Promise<void> = Promise.resolve();
+    const persist = (lead: LeadRecord) => {
+      persistChain = persistChain.then(async () => {
+        try {
+          const r = await saveLeads(tenantId, [lead], city, saveMeta);
+          persistedCount += r.count;
+          if (r.warning) persistWarning = r.warning;
+          persisted.add(lead);
+        } catch (e) {
+          // Left out of `persisted`, so the final save below tries it again.
+          ctx.log(`could not save ${lead.name} yet (${(e as Error).message}); will retry at the end`);
+        }
+      });
+    };
     // Competitors the fit gate screens out are remembered: their public client lists are a source of
     // buyers on later runs. A do-not-contact hit is a rejected domain, not necessarily a competitor.
     const competitorDomains = new Set<string>();
@@ -270,6 +292,7 @@ export class LeadsAgent extends Agent {
       ledger: new RunLedger({ maxPerRun: Math.min(target, POLICY.MAX_PER_RUN) }),
       onLead: (lead) => {
         found.push(lead);
+        persist(lead);
         // One event per user-meaningful thing (base.ts): the Leads list builds itself in front
         // of the user instead of appearing all at once at the end.
         ctx.data("lead", {
@@ -309,13 +332,21 @@ export class LeadsAgent extends Agent {
     let extraCandidates = 0;
     let alreadyKnownEarly = candidates.length - fresh.length; // dropped before round 1 by the name/phone pre-filter
     let roundNo = 1;
+    let stoppedEarly: string | null = null;
     let lastNew: number | null = fresh.length;
     let result = await runRound(fresh, icp.count);
 
     while (shouldTopUp({ found: result.leads.length, target: icp.count, round: roundNo, rounds, elapsedMs: Date.now() - startedAt, lastRoundNew: lastNew })) {
       roundNo += 1;
       ctx.onProgress({ phase: "discover", label: `${result.leads.length} of ${icp.count} so far — looking for more (round ${roundNo} of ${rounds})...`, done: result.leads.length, total: icp.count, found: result.leads.length });
-      const more = await discoverMore(icp, discoverLimit, roundNo);
+      let more: Awaited<ReturnType<typeof discoverMore>>;
+      try {
+        more = await discoverMore(icp, discoverLimit, roundNo);
+      } catch (e) {
+        stoppedEarly = (e as Error).message;
+        ctx.log(`searching for more stopped (${stoppedEarly}); keeping the ${result.leads.length} lead(s) found so far`);
+        break;
+      }
       extraReports.push(...more.reports);
       const picked = pickNew(more.candidates, seen, { domains: knownDomains, phones: knownPhones, names: knownNames });
       extraCandidates += more.candidates.length;
@@ -324,7 +355,16 @@ export class LeadsAgent extends Agent {
       ctx.log(`top-up round ${roundNo}: ${more.candidates.length} candidates, ${picked.fresh.length} new (${picked.alreadyKnown} already in your list, ${picked.repeats} seen before) — ${result.leads.length}/${icp.count} leads so far`);
       if (!picked.fresh.length) break;
 
-      const next = await runRound(picked.fresh, icp.count - result.leads.length);
+      // A later round that fails keeps everything the earlier ones found: the run ends here, with what it has, instead of failing as a whole.
+      let next: Awaited<ReturnType<typeof runRound>>;
+      try {
+        next = await runRound(picked.fresh, icp.count - result.leads.length);
+      } catch (e) {
+        if (e instanceof SendAttemptError) throw e;
+        stoppedEarly = (e as Error).message;
+        ctx.log(`round ${roundNo} stopped early (${stoppedEarly}); keeping the ${result.leads.length} lead(s) found so far`);
+        break;
+      }
       // What this round found is "known" for the next one (the pipeline's own per-run memory does not carry across calls).
       for (const l of next.leads) {
         const d = l.domain ? stripWww(l.domain) : domainOf(l.website);
@@ -366,11 +406,11 @@ export class LeadsAgent extends Agent {
 
     // ── 6 · durable ───────────────────────────────────────────────────────────────────────
     ctx.onProgress({ phase: "saving", label: `Saving ${result.leads.length} leads...` });
-    const saved = await saveLeads(tenantId, result.leads, city, {
-      source_segment: sourceSegment,
-      source_query: icp.searchTerms[0] ?? null,
-      country: countryForGeo(icp.geo), // run-level fallback when a lead's own address names no country
-    });
+    // Most are already saved, one by one, as they were found. This writes only what could not be (and waits for the last of the others).
+    await persistChain;
+    const rest = result.leads.filter((l) => !persisted.has(l));
+    const late = rest.length ? await saveLeads(tenantId, rest, city, saveMeta) : { count: 0, warning: null as string | null };
+    const saved = { count: persistedCount + late.count, warning: late.warning ?? persistWarning };
 
     ctx.progress(1, `${result.leads.length} leads, ${result.leads.filter((l) => l.band === "strong").length} strong`);
 
@@ -388,7 +428,8 @@ export class LeadsAgent extends Agent {
       sources: describeSources([...reports, ...extraReports], keptBySource),
       warnings: [
         ...warnings,
-        ...(shortfall ? [shortfall] : []),
+        ...(stoppedEarly ? [`The search stopped early (${stoppedEarly.slice(0, 120)}), so you have ${result.leads.length} of the ${icp.count} asked for. Everything it found is saved.`] : []),
+        ...(shortfall && !stoppedEarly ? [shortfall] : []),
         ...(saved.warning ? [saved.warning] : []),
       ],
       considered: candidates.length + extraCandidates,

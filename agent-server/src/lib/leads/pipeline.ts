@@ -41,6 +41,7 @@ import {
   POLICY,
   RunLedger,
   assertDraftOnly,
+  SendAttemptError,
   businessEmailsOnPage,
   domainOf,
   isSuppressed,
@@ -965,6 +966,9 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
     stats.considered += 1;
     input.onProgress?.(stats.considered, candidates.length, `Checking ${candidate.name}`);
 
+    // One business that cannot be read (a site that hangs, a model that errors on it) is skipped, not the end of the run: the leads already found
+    // stay found and the search carries on with the next one. The no-send safety check is the one error that is never swallowed.
+    try {
     const domain = candidate.domain ?? domainOf(candidate.website);
     const key = domain ?? candidate.name.toLowerCase();
     const pKey = phoneKey(candidate.phone);
@@ -1129,6 +1133,10 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
 
     leads.push(lead);
     input.onLead?.(lead);
+    } catch (e) {
+      if (e instanceof SendAttemptError) throw e;
+      drop(candidate.name, candidate.domain ?? null, "research", `could not be checked (${String((e as Error)?.message ?? e).slice(0, 120)})`);
+    }
   }
 
   return { leads, dropped, stats, region };

@@ -134,3 +134,7 @@ export function limitMessage(o: { what: string; used?: number; cap: number; scop
   const period = o.scope === "month" ? "this month" : "today";
   return `You've used all ${total} ${o.what} for ${period}${planName ? ` on your ${planName} plan` : ""}.${next}${upgrade}`;
 }
+
+/** How many leads one search asks for when the person has not chosen a number: 10 on the free trial, 30 on Pro, 50 on Max. A starting point only: it can be
+ *  changed on the Leads and Schedule pages, and the plan's monthly number is what actually limits the total. */
+export const LEADS_PER_RUN_DEFAULT: Record<Tier, number> = { trial: 10, starter: 30, growth: 50, expired: 10 };
