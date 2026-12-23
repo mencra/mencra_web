@@ -1,4 +1,5 @@
 "use client";
+import { entitlement, LEADS_PER_RUN_DEFAULT } from "@/lib/plan-limits";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Ellipsis, Mail, Plus, Search, SlidersHorizontal, Sparkles, PenLine, TriangleAlert, UserRound, Users, X } from "lucide-react";
 import dynamic from "next/dynamic";
@@ -308,6 +309,12 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
     } catch {}
   }, []);
 
+  // What "Auto" asks for: the plan's own number (10 on the trial, 30 on Pro, 50 on Max).
+  const [autoCount, setAutoCount] = useState(10);
+  useEffect(() => {
+    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => { if (d?.ok) setAutoCount(LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier]); }).catch(() => {});
+  }, []);
+
   const findLeads = async (query: string, count: number, city: string) => {
     setGenBusy(true);
     try {
@@ -556,7 +563,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
               <>
                 <div className="fixed inset-0 z-[95]" onClick={() => setGenMenuOpen(false)} />
                 <div role="menu" className={`${menu} w-72 max-w-[calc(100vw-2rem)]`} style={card}>
-                  <button role="menuitem" className={menuItem} onClick={() => { setGenMenuOpen(false); findLeads("", 10, ""); }}>
+                  <button role="menuitem" className={menuItem} onClick={() => { setGenMenuOpen(false); findLeads("", autoCount, ""); }}>
                     <Sparkles size={16} className="mt-0.5 shrink-0" style={{ color: C.sub }} />
                     <span><span className="block text-[13px] font-medium">Auto</span><span className="mt-0.5 block text-[12px]" style={{ color: C.sub }}>Finds real buyers for your business from your Ideal Customers</span></span>
                   </button>

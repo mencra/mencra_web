@@ -5,6 +5,7 @@ import { supabase } from "../supabase.js";
 import { completeJson } from "../lib/llm.js";
 import { loadActiveProfile, saveProfile, buyerProfileUsable, type SiteProfile } from "../lib/siteProfile.js";
 import { draftBuyerProfile } from "../lib/leads/buyerProfile.js";
+import { entitlement, LEADS_PER_RUN_DEFAULT } from "../config/planLimits.js";
 import { buildIcp, buildIcpFromBuyerSegment, describeIcp } from "../lib/leads/icp.js";
 import { getLeadSettings, patchLeadSettings, leadsDailyStatus, addCompetitorSites } from "../lib/outreach/settings.js";
 import { discover, discoverMore, describeSources, fetchPageForResearch, countryForGeo, serperConfigured, type SourceReport } from "../lib/leads/sources.js";
@@ -47,16 +48,18 @@ export class LeadsAgent extends Agent {
   async run(job: Job<AgentJobData>, ctx: AgentContext) {
     const { tenantId } = job.data;
     const query = typeof job.data.query === "string" ? job.data.query : typeof job.data.topic === "string" ? job.data.topic : null;
-    const count = Number(job.data.count) || null;
+    const askedCount = Number(job.data.count) || null;
     const city = typeof job.data.city === "string" && job.data.city.trim() ? job.data.city.trim() : null;
 
     ctx.onProgress({ phase: "icp", label: "Working out who to look for..." });
     ctx.progress(0.05, "Working out who to look for");
 
     const [{ data: tenant }, profileRow] = await Promise.all([
-      supabase.from("tenants").select("name, website_url, icp_profile").eq("id", tenantId).single(),
+      supabase.from("tenants").select("name, website_url, icp_profile, plan, created_at").eq("id", tenantId).single(),
       loadActiveProfile(tenantId),
     ]);
+    // No number in the order (Auto, the chat, an old schedule): the plan's own, 10 on the trial, 30 on Pro, 50 on Max.
+    const count = askedCount ?? LEADS_PER_RUN_DEFAULT[entitlement((tenant as any)?.plan, (tenant as any)?.created_at).tier];
 
     // No lead search for a workspace without a website (owner 2026-12-19), even when the order says who to look for.
     if (tenant && !String(tenant.website_url ?? "").trim()) {
