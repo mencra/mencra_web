@@ -14,7 +14,7 @@ import { BRAND, SITE_URL } from "@/lib/brand";
 import { PAGE_UPDATED, longDate } from "@/lib/page-dates";
 import { ORG_ID, breadcrumbs } from "@/lib/structured-data";
 
-export const metadata: Metadata = pageMeta(`MenCra Pricing: AI Marketing Plans from $${PLANS.starter.price}/month`, `Compare MenCra Free trial, Pro ($${PLANS.starter.price}/month) and Max ($${PLANS.growth.price}/month): leads, WhatsApp and email messages, articles and audits per day. ${TRIAL_DAYS} days free, no card.`, "/pricing");
+export const metadata: Metadata = pageMeta(`MenCra Pricing: AI Marketing Plans from $${PLANS.starter.price}/month`, `Compare MenCra Free trial, Pro ($${PLANS.starter.price}/month) and Max ($${PLANS.growth.price}/month): leads, WhatsApp and email messages, articles and audits per month. ${TRIAL_DAYS} days free, no card.`, "/pricing");
 
 const ROWS: [string, (l: MonthlyLimits) => number | string][] = [
   ["New leads found", (l) => l.leads.toLocaleString("en-US")],
@@ -63,7 +63,7 @@ export default function PricingPage() {
         <div className="scroll">
           <table className="cmp">
             <caption>What each plan allows every month (the free trial: in total, over its {TRIAL_DAYS} days)</caption>
-            <thead><tr><th scope="col">Per day</th>{COLS.map((c) => <th key={c.id} scope="col" className={c.id === "starter" ? "hot" : undefined}>{c.plan.name}{c.id === "starter" ? " (most popular)" : ""}</th>)}</tr></thead>
+            <thead><tr><th scope="col">Per month</th>{COLS.map((c) => <th key={c.id} scope="col" className={c.id === "starter" ? "hot" : undefined}>{c.plan.name}{c.id === "starter" ? " (most popular)" : ""}</th>)}</tr></thead>
             <tbody>
               {ROWS.map(([label, f]) => <tr key={label}><th scope="row">{label}</th>{COLS.map((c) => <td key={c.id} className={c.id === "starter" ? "hot" : undefined}>{f(c.lim)}</td>)}</tr>)}
               <tr><th scope="row">Price</th>{COLS.map((c) => <td key={c.id} className={c.id === "starter" ? "hot" : undefined}>{c.plan.price === 0 ? `Free for ${TRIAL_DAYS} days` : `$${c.plan.price} a month`}</td>)}</tr>
