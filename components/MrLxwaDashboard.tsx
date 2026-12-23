@@ -39,6 +39,7 @@
 import SetupNotice from "@/components/dashboard/SetupNotice";
 import SetupChecklist from "@/components/dashboard/SetupChecklist";
 import PlanCard from "@/components/dashboard/PlanCard";
+import SidebarUsage from "@/components/dashboard/SidebarUsage";
 import AgentWork from "@/components/dashboard/AgentWork";
 import React, { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { LogoMark } from "@/components/brand/MenCraLogo";
@@ -3797,20 +3798,11 @@ export default function MrLxwaDashboard({
           </div>
           <div className="lx-10 lx-mut mt-1">{connLabel}</div>
 
-          <div className="mt-3 space-y-2">
-            <div className="flex items-center justify-between lx-11">
-              <span className="lx-mut">Agents Working</span>
-              <span className="font-medium">{workingAgentsCount} / {realAgents.length}</span>
-            </div>
-            <div className="flex items-center justify-between lx-11">
-              <span className="lx-mut">Active Tasks</span>
-              <span className="font-medium">{activeTasksList.length}</span>
-            </div>
-            <div className="flex items-center justify-between lx-11">
-              <span className="lx-mut">Queued</span>
-              <span className="font-medium">{queuedTasksList.length}</span>
-            </div>
+          <div className="mt-2 flex items-center justify-between lx-10">
+            <span className="lx-mut">Working now</span>
+            <span className="font-medium">{workingAgentsCount} / {realAgents.length} agents{queuedTasksList.length ? ` · ${queuedTasksList.length} queued` : ""}</span>
           </div>
+          <SidebarUsage refreshKey={live.tasks.filter((t) => isTerminalTask(t.status)).length} />
         </div>
       </nav>
 
