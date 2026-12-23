@@ -3,7 +3,7 @@ import type { Metadata } from "next";
 import { LegalPage, H2, UL } from "@/components/legal/LegalPage";
 import { BRAND } from "@/lib/brand";
 import { PLANS, planLines } from "@/lib/plans";
-import { TRIAL_DAYS, LIMITS } from "@/lib/plan-limits";
+import { TRIAL_DAYS, MONTHLY } from "@/lib/plan-limits";
 import { PAYMENT_NOTICE } from "@/lib/legal";
 
 export const metadata: Metadata = pageMeta("Terms & Conditions | MenCra", `The terms for using ${BRAND.name}: your account, acceptable use of WhatsApp and email, plans and prices, payment through Razorpay, cancellation and refunds.`, "/terms");
@@ -61,7 +61,7 @@ export default function TermsPage() {
       <section>
         <H2>6. Plans and payment</H2>
         <p>
-          A new account gets a free trial of {TRIAL_DAYS} days with the features of {PLANS.starter.name}, finding up to {LIMITS.trial.leads} new leads a day. After that the paid plans are {PLANS.starter.name} at ${PLANS.starter.price} a month and {PLANS.growth.name} at ${PLANS.growth.price} a month (prices in US dollars; taxes may apply). Each plan has these daily limits:
+          A new account gets a free trial of {TRIAL_DAYS} days with the features of {PLANS.starter.name}, finding up to {MONTHLY.trial.leads} new leads in those days. After that the paid plans are {PLANS.starter.name} at ${PLANS.starter.price} a month and {PLANS.growth.name} at ${PLANS.growth.price} a month (prices in US dollars; taxes may apply). Each plan has these limits (counted over the last 30 days):
         </p>
         {(["starter", "growth"] as const).map((id) => (
           <div key={id} className="mt-3">

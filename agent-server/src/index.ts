@@ -113,10 +113,12 @@ app.post("/jobs/:type", async (req, res) => {
       // problem: a plan cap is commercial (upgrade, or lift it), a runaway is a bug.
       const error = !usage.runaway && usage.cap === 0
         ? "Your 7-day free trial has ended. Choose Pro or Max in Account to start new work."
+        : usage.month
+        ? `You have used this month's ${usage.month.cap} on the ${usage.plan} plan for this work (${usage.month.used} used). Choose Max, or wait for the next month, to continue. Nothing was started.`
         : usage.runaway
         ? `Safety guard tripped — the ${type} agent has started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). That is far more than anyone runs by hand, so something is looping. Nothing was started.`
         : `Daily limit reached on the ${usage.plan} plan — the ${type} agent has already run ${usage.used} time(s) today (limit ${usage.cap}). Nothing was started, and no credits were used.`;
-      return res.status(429).json({ error, used: usage.used, cap: usage.cap, plan: usage.plan, runaway: usage.runaway ?? null });
+      return res.status(429).json({ error, used: usage.used, cap: usage.cap, plan: usage.plan, runaway: usage.runaway ?? null, month: usage.month ?? null });
     }
   } catch (e: any) {
     // Budget guard, not a gate: never block real work because the count query failed.

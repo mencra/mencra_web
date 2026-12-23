@@ -16,7 +16,7 @@
 import { supabase } from "../../supabase.js";
 import { getWhatsappSettings } from "../outreach/settings.js";
 import { warmupCap, dailyAutoSendCount } from "./autoReply.js";
-import { entitlement } from "../../config/planLimits.js";
+import { entitlement, periodStartMs } from "../../config/planLimits.js";
 import { composeOpener } from "./opener.js";
 import { leadDialDigits } from "./phone.js";
 import { sendText, simulateTyping, senderOnline, checkNumbers, sessionStatus } from "./session.js";
@@ -303,15 +303,24 @@ function holdNote(tenantId: string, reason: string): void {
 async function planRoom(tenantId: string, nowMs: number, tzOffsetHours: number): Promise<{ ok: true } | { ok: false; reason: string }> {
   const offset = (Number(tzOffsetHours) || 0) * 3_600_000;
   const dayStart = new Date(Math.floor((nowMs + offset) / 86_400_000) * 86_400_000 - offset).toISOString();
-  const [tenant, today] = await Promise.all([
-    supabase.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle(),
+  const [tenantFull, today] = await Promise.all([
+    supabase.from("tenants").select("plan, plan_until, created_at").eq("id", tenantId).maybeSingle(),
     supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", dayStart),
   ]);
+  // plan_until comes from migration 051; before it exists the plan still loads.
+  const tenant = tenantFull.error ? await supabase.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle() : tenantFull;
   // A count we could not take must not stop a paying customer's messages; the warm-up cap still applies.
   if (tenant.error || today.error || !tenant.data) return { ok: true };
-  const allowed = entitlement((tenant.data as any).plan, (tenant.data as any).created_at, nowMs).limits.whatsappNew;
+  const t: any = tenant.data;
+  const ent = entitlement(t.plan, t.created_at, nowMs);
+  const allowed = ent.limits.whatsappNew;
   if (allowed === 0) return { ok: false, reason: "the free trial has ended" };
-  return (today.count ?? 0) < allowed ? { ok: true } : { ok: false, reason: `the plan's ${allowed} new WhatsApp leads for today are used` };
+  if ((today.count ?? 0) >= allowed) return { ok: false, reason: `the plan's ${allowed} new WhatsApp leads for today are used` };
+  // The plan's number for the whole month (the trial: its 7 days).
+  const since = new Date(periodStartMs(t.plan, t.created_at, t.plan_until, nowMs)).toISOString();
+  const month = await supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", since);
+  if (!month.error && (month.count ?? 0) >= ent.monthly.whatsappNew) return { ok: false, reason: `the plan's ${ent.monthly.whatsappNew} new WhatsApp leads for this month are used` };
+  return { ok: true };
 }
 
 /** Send one tenant's next due cold message, if the gate allows. Returns true if a message went. */

@@ -2,7 +2,7 @@
 import { useEffect, useRef, useState } from "react";
 import { AuthLink, usePlan } from "@/components/landing-v2/AuthLink";
 import { PLANS, planLines } from "@/lib/plans";
-import { TRIAL_DAYS, type PlanId } from "@/lib/plan-limits";
+import { MONTHLY, TRIAL_DAYS, type PlanId } from "@/lib/plan-limits";
 import { SERVICES } from "@/lib/services";
 import { shotProps } from "./Screen";
 import { shotUrl } from "@/lib/shots";
@@ -132,10 +132,13 @@ export function Team() {
   );
 }
 
-const ORDER: PlanId[] = ["free", "starter", "growth"];
+const ORDER: PlanId[] = ["starter", "growth"];
+/** Two boxes, Pro and Max. The free trial is the way in, so it is one line above them, not a third box to compare. */
 export function PlanCards() {
   const { signedIn, plan } = usePlan();
   return (
+    <>
+    <p className="trialline"><b>Try it free for {TRIAL_DAYS} days.</b> No card. See your first {MONTHLY.trial.leads} leads, {MONTHLY.trial.whatsappNew + MONTHLY.trial.emailNew} first messages and {MONTHLY.trial.articles} articles, then choose a plan to keep going.</p>
     <div className="plans">
       {ORDER.map((id) => {
         const p = PLANS[id];
@@ -143,12 +146,13 @@ export function PlanCards() {
         return (
           <div key={id} className={`plan ${id === "starter" ? "hot" : ""}`}>
             <div><h3 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>{p.name}{mine ? " (your plan)" : ""}{id === "starter" ? <span className="badge"> · Most popular</span> : null}</h3><p>{p.tagline}</p></div>
-            <div><strong>${p.price}</strong> <span>{id === "free" ? `for ${TRIAL_DAYS} days` : "/month"}</span></div>
+            <div><strong>${p.price}</strong> <span>/month</span></div>
             <ul>{planLines(id).map((l) => <li key={l}>{l}</li>)}</ul>
-            <AuthLink guestHref="/signup" guestLabel={id === "free" ? "Start your free trial" : `Start free trial, then $${p.price}/month`} authedHref="/dashboard/account#plans" authedLabel={mine ? "Manage plan" : "Choose in account"} className="btn" />
+            <AuthLink guestHref="/signup" guestLabel={`Start free trial, then $${p.price}/month`} authedHref="/dashboard/account#plans" authedLabel={mine ? "Manage plan" : "Choose in account"} className="btn" />
           </div>
         );
       })}
     </div>
+    </>
   );
 }

@@ -1,5 +1,6 @@
 import { supabase } from "./supabase.js";
 import { capFor, runawayLimit, planFor } from "./config/caps.js";
+import { entitlement, periodStartMs, type MonthlyLimits } from "./config/planLimits.js";
 
 /** Records every job start/finish/error to Supabase jobs_log — the audit trail the
  *  dashboard's "activity feed" and daily reports will eventually read from. */
@@ -192,6 +193,8 @@ export type Usage = {
   cap: number | null;
   over: boolean;
   plan: string;
+  /** Set when the plan's MONTHLY number is used up (the daily cap is a separate, smaller guard). */
+  month?: { used: number; cap: number };
   /** Set only when the technical runaway guard fired, never for an ordinary plan cap. */
   runaway?: { usedThisHour: number; limit: number };
 };
@@ -199,19 +202,30 @@ export type Usage = {
 /** The tenant's commercial position: which plan they're on and any per-tenant overrides.
  *  One small select; the alternative is a flat cap for everyone, which is what made a paying
  *  customer hit the same wall as a free trial. */
-async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown> }> {
-  const { data, error } = await supabase
+async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown>; monthly?: MonthlyLimits; since?: string }> {
+  let { data, error } = await supabase
     .from("tenants")
-    .select("plan, daily_cap_overrides, created_at")
+    .select("plan, plan_until, daily_cap_overrides, created_at")
     .eq("id", tenantId)
     .single();
+  // plan_until comes from migration 051; before it exists the plan still loads.
+  if (error) ({ data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single() as any);
 
   // Before migration 009 these columns don't exist. Falling back to "free" would ration a
   // paying customer on a schema detail, so the fallback is the paid tier — the worst case is
   // a slightly generous day, not a customer being told no.
   if (error) return { plan: "starter", overrides: {} };
-  return { plan: planFor((data as any)?.plan, (data as any)?.created_at), overrides: ((data as any)?.daily_cap_overrides as any) ?? {} };
+  const row: any = data;
+  return {
+    plan: planFor(row?.plan, row?.created_at),
+    overrides: (row?.daily_cap_overrides as any) ?? {},
+    monthly: entitlement(row?.plan, row?.created_at).monthly,
+    since: new Date(periodStartMs(row?.plan, row?.created_at, row?.plan_until)).toISOString(),
+  };
 }
+
+/** The plan's monthly number for each job agent that has one. Agents not listed here only have the daily cap. */
+const MONTHLY_FOR_AGENT: Record<string, keyof MonthlyLimits> = { writer: "articles", keyword: "keywords", audit: "audits" };
 
 async function countSince(tenantId: string, agent: string, sinceIso: string, onlyDone = false): Promise<number | null> {
   let query = supabase
@@ -239,7 +253,7 @@ export async function dailyUsage(tenantId: string, agent: string): Promise<Usage
   startOfDay.setHours(0, 0, 0, 0);
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-  const [{ plan, overrides }, used, usedThisHour] = await Promise.all([
+  const [{ plan, overrides, monthly, since }, used, usedThisHour] = await Promise.all([
     tenantPlan(tenantId),
     countSince(tenantId, agent, startOfDay.toISOString(), true),
     countSince(tenantId, agent, hourAgo.toISOString()),
@@ -257,6 +271,15 @@ export async function dailyUsage(tenantId: string, agent: string): Promise<Usage
   const limit = runawayLimit(agent);
   if (usedThisHour !== null && usedThisHour >= limit) {
     return { used, cap, over: true, plan, runaway: { usedThisHour, limit } };
+  }
+
+  // The month: what the plan was bought for. A tenant override that lifts the daily cap (null) also lifts this.
+  const field = MONTHLY_FOR_AGENT[agent];
+  if (field && monthly && since && !(overrides && Object.prototype.hasOwnProperty.call(overrides, agent) && (overrides as any)[agent] === null)) {
+    const usedMonth = await countSince(tenantId, agent, since, true);
+    if (usedMonth !== null && usedMonth >= monthly[field]) {
+      return { used, cap, over: true, plan, month: { used: usedMonth, cap: monthly[field] } };
+    }
   }
 
   if (cap === null) return { used, cap: null, over: false, plan };

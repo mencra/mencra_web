@@ -41,6 +41,7 @@ export default function AccountSection() {
   // null = still loading, [] = loaded and genuinely empty. Kept separate from `data` — see
   // app/api/account/usage/route.ts's header for why this is its own call.
   const [usage, setUsage] = useState<UsageItem[] | null>(null);
+  const [period, setPeriod] = useState<"month" | "trial">("month");
 
   const load = () => {
     fetch("/api/account", { cache: "no-store" })
@@ -50,7 +51,7 @@ export default function AccountSection() {
     setUsage(null);
     fetch("/api/account/usage", { cache: "no-store" })
       .then((r) => r.json())
-      .then((d) => setUsage(d?.ok ? d.usage : []))
+      .then((d) => { setUsage(d?.ok ? d.usage : []); if (d?.period === "trial") setPeriod("trial"); else setPeriod("month"); })
       .catch(() => setUsage([]));
   };
   useEffect(load, []);
@@ -103,7 +104,7 @@ export default function AccountSection() {
 
             {(usage === null || usage.length > 0) && (
               <div className="mt-3.5 space-y-3 border-t pt-3.5" style={{ borderColor: "var(--lx-border)" }}>
-                <div className="lx-10" style={{ color: "#9a9ab2" }}>Today's usage</div>
+                <div className="lx-10" style={{ color: "#9a9ab2" }}>{period === "trial" ? "Used in your free trial" : "Used this month"}</div>
                 {usage === null
                   ? <div className="lx-11" style={{ color: "#9a9ab2" }}>Loading…</div>
                   : usage.map((u) => <UsageRow key={u.agent} label={u.label} used={u.used} cap={u.cap} />)}

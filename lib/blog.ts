@@ -3,8 +3,8 @@
  *  MenCra that the product does not do, and uses no invented numbers, customers or results. Agent descriptions, plans
  *  and limits are read from the same files as the rest of the site, so the article cannot drift from them. */
 import { GROUPS } from "./services";
-import { dailyLines, INCLUDED_IN_ALL, PLANS } from "./plans";
-import { LIMITS, TRIAL_DAYS } from "./plan-limits";
+import { monthlyLines, INCLUDED_IN_ALL, PLANS } from "./plans";
+import { MONTHLY, TRIAL_DAYS } from "./plan-limits";
 import type { ShotId } from "./shots";
 import { MORE_POSTS } from "./blog-more";
 
@@ -71,19 +71,19 @@ export const POSTS: Post[] = [
         "Every day has a report in your dashboard. On days with WhatsApp activity, a summary is also sent to your team's numbers on WhatsApp: who wrote, who looks ready, which calls are booked and who asked to stop.",
       ] },
       { id: "pricing", links: [["MenCra plans and prices", "/pricing"], ["Refund policy", "/refund"]], heading: "MenCra pricing and daily limits", table: {
-        caption: "Daily maximums on each plan (these are limits, not promises of results)",
+        caption: "Maximums on each plan: per month for Pro and Max, in total for the free trial (these are limits, not promises of results)",
         head: ["", `Free trial (${TRIAL_DAYS} days)`, `Pro ($${PLANS.starter.price}/month)`, `Max ($${PLANS.growth.price}/month)`],
         rows: [
-          ["New leads found", String(LIMITS.trial.leads), String(LIMITS.starter.leads), String(LIMITS.growth.leads)],
-          ["Articles", String(LIMITS.trial.articles), String(LIMITS.starter.articles), String(LIMITS.growth.articles)],
-          ["Website audits", String(LIMITS.trial.audits), String(LIMITS.starter.audits), String(LIMITS.growth.audits)],
-          ["Keyword searches", String(LIMITS.trial.keywords), String(LIMITS.starter.keywords), String(LIMITS.growth.keywords)],
-          ["New WhatsApp contacts", String(LIMITS.trial.whatsappNew), String(LIMITS.starter.whatsappNew), String(LIMITS.growth.whatsappNew)],
-          ["New email contacts", String(LIMITS.trial.emailNew), String(LIMITS.starter.emailNew), String(LIMITS.growth.emailNew)],
+          ["New leads found", String(MONTHLY.trial.leads), MONTHLY.starter.leads.toLocaleString("en-US"), MONTHLY.growth.leads.toLocaleString("en-US")],
+          ["Articles", String(MONTHLY.trial.articles), String(MONTHLY.starter.articles), String(MONTHLY.growth.articles)],
+          ["Website audits", String(MONTHLY.trial.audits), String(MONTHLY.starter.audits), String(MONTHLY.growth.audits)],
+          ["Keyword searches", String(MONTHLY.trial.keywords), String(MONTHLY.starter.keywords), String(MONTHLY.growth.keywords)],
+          ["New WhatsApp contacts", String(MONTHLY.trial.whatsappNew), String(MONTHLY.starter.whatsappNew), String(MONTHLY.growth.whatsappNew)],
+          ["New email contacts", String(MONTHLY.trial.emailNew), String(MONTHLY.starter.emailNew), String(MONTHLY.growth.emailNew)],
         ],
-      }, text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${LIMITS.trial.leads} new leads a day, and needs no card. To start a paid plan, choose it on the Account page and pay online. The daily numbers are maximums.`], list: [
-        `${PLANS.starter.name}, $${PLANS.starter.price} a month: ${dailyLines(LIMITS.starter).join("; ")}.`,
-        `${PLANS.growth.name}, $${PLANS.growth.price} a month: ${dailyLines(LIMITS.growth).join("; ")}.`,
+      }, text: [`The free trial lasts ${TRIAL_DAYS} days, has the features of ${PLANS.starter.name} with up to ${MONTHLY.trial.leads} new leads in those days, and needs no card. To start a paid plan, choose it on the Account page and pay online. The numbers are maximums.`], list: [
+        `${PLANS.starter.name}, $${PLANS.starter.price} a month: ${monthlyLines(MONTHLY.starter).join("; ")}.`,
+        `${PLANS.growth.name}, $${PLANS.growth.price} a month: ${monthlyLines(MONTHLY.growth).join("; ")}.`,
         `In both plans: ${INCLUDED_IN_ALL.join("; ")}.`,
       ] },
       { id: "control", links: [["Privacy policy", "/privacy"], ["Terms of service", "/terms"]], heading: "Your control and your data", text: ["Your data is kept per account and used to run your team. Every connection is optional and can be disconnected. You can cancel from your Account page, and what the team already made for you stays yours."], list: ["Automatic messaging is your switch.", "New leads are approved by default; remove any you do not want contacted.", "You can correct what the team learned about your business.", "You can edit, approve or reject every article unless auto-publish is on."] },

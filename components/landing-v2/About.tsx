@@ -3,7 +3,7 @@ import { SCREENS } from "@/lib/screens";
 import { AGENT_ART } from "./agentIcons";
 import { AuthLink } from "./AuthLink";
 import { PLANS } from "@/lib/plans";
-import { LIMITS } from "@/lib/plan-limits";
+import { MONTHLY } from "@/lib/plan-limits";
 
 /** The bento of daily jobs, the schedule, the product itself, the plain facts, the connections and what stays in the owner's hands. */
 const POINTS: [string, string][] = [
@@ -47,7 +47,7 @@ const SCHEDULE = [
   ["Lead finding, articles, audits", "Daily, weekdays or weekly"], ["WhatsApp replies", "Any time, day or night, while connected and running"],
   ["First messages", "Within your sending hours"], ["Follow-ups", "After 2 days, then 5 days later, then 7 days after that, if there is no reply"], ["Daily summary", "Evenings with WhatsApp activity, 8 pm by default"],
 ];
-const FACTS = [["Your team", "9", "AI agents, each with one job"], ["Always on", "24/7", "WhatsApp replies while connected"], [`On ${PLANS.starter.name}, up to`, `${LIMITS.starter.leads}`, "new leads a day"], ["Plans from", `$${PLANS.starter.price}`, "a month, after a 7-day free trial"]];
+const FACTS = [["Your team", "9", "AI agents, each with one job"], ["Always on", "24/7", "WhatsApp replies while connected"], [`On ${PLANS.starter.name}, up to`, `${MONTHLY.starter.leads.toLocaleString("en-US")}`, "new leads a month"], ["Plans from", `$${PLANS.starter.price}`, "a month, after a 7-day free trial"]];
 const TOOLS = ["Your website", "WhatsApp", "Gmail", "Google Calendar", "Search Console", "Google Analytics", "WordPress", "Webhook"];
 const CONTROL = [
   { icon: CalendarClock, t: "Your schedule", b: "Set daily, weekday or weekly schedules; pause or change them any time." },

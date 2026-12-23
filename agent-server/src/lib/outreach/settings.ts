@@ -18,7 +18,7 @@
 
 import { supabase } from "../../supabase.js";
 import { leadsPerDayCap, planFor } from "../../config/caps.js";
-import { entitlement } from "../../config/planLimits.js";
+import { entitlement, periodStartMs } from "../../config/planLimits.js";
 
 export type LeadSettings = {
   segment_cursor: number;
@@ -93,8 +93,13 @@ export async function leadsDailyStatus(tenantId: string): Promise<{ cap: number 
   const settings = await getLeadSettings(tenantId);
   let plan = "free";
   let overrides: Record<string, unknown> = {};
+  let monthlyCap: number | null = null;
+  let since = "";
   try {
-    const { data } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
+    let { data, error } = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
+    if (error) ({ data } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single() as any);
+    monthlyCap = entitlement((data as any)?.plan, (data as any)?.created_at).monthly.leads;
+    since = new Date(periodStartMs((data as any)?.plan, (data as any)?.created_at, (data as any)?.plan_until)).toISOString();
     const trial = entitlement((data as any)?.plan, (data as any)?.created_at).tier === "trial";
     plan = trial ? "trial" : planFor((data as any)?.plan, (data as any)?.created_at);
     overrides = ((data as any)?.daily_cap_overrides as Record<string, unknown>) ?? {};
@@ -118,7 +123,15 @@ export async function leadsDailyStatus(tenantId: string): Promise<{ cap: number 
   } catch {
     return { cap, used: 0, remaining: cap }; // count failed → do not block
   }
-  return { cap, used, remaining: Math.max(0, cap - used) };
+  let remaining = Math.max(0, cap - used);
+  // The plan's number for the whole month (the trial: its whole 7 days) holds the day's number back once it is used up.
+  if (monthlyCap !== null && since && !(overrides && Object.prototype.hasOwnProperty.call(overrides, "leads_per_day"))) {
+    try {
+      const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", since);
+      remaining = Math.min(remaining, Math.max(0, monthlyCap - (count ?? 0)));
+    } catch { /* count failed → the daily number still holds */ }
+  }
+  return { cap, used, remaining };
 }
 
 /** Is WhatsApp auto-reply ON for this tenant? Stored in agent_settings(agent='whatsapp').

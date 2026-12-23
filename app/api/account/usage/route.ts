@@ -1,40 +1,46 @@
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
-import { getDailyUsage } from "@/lib/agent-caps";
+import { entitlement, periodStartMs } from "@/lib/plan-limits";
 
-/** Today's per-agent usage — split out from /api/account/route.ts on purpose (2026-09-09).
- *
- *  getDailyUsage's cap side calls agent-server's own /version (lib/agent-caps.ts's
- *  loadCapTable) to know each plan's daily limit — a real network hop to Railway that measured
- *  ~1.1-1.2s round-trip even warm, not just on a cold start. Bundled into the main account
- *  call, that made the whole panel (name, plan, business info — all otherwise local-DB-only
- *  data) wait on it, and a hard deadline there just made this section randomly vanish instead
- *  (owner report: "kabhi dikhta hai kabhi nahi"). This route can take its own time; the client
- *  renders everything else first and lets usage arrive a beat later instead of gating on it. */
-
-const SHOWN = [
-  { agent: "writer", label: "Articles written" },
-  { agent: "keyword", label: "Keyword research" },
-  { agent: "audit", label: "Website audits" },
-];
+/** What the plan has been used for in its month (the trial: in its 7 days), against the plan's monthly number, the same numbers the
+ *  agent server enforces (lib/plan-limits.ts). Counted here from the database, so the page never promises room the server refuses.
+ *  The tenant comes from the signed-in session; the counts use the service role only because some tables have no member read rule. */
+export const dynamic = "force-dynamic";
 
 export async function GET() {
   try {
     const supabase = await createClient();
     const tenantId = await getCurrentTenantId(supabase);
     if (!tenantId) return NextResponse.json({ ok: false, error: "No workspace yet." }, { status: 401 });
+    const admin = createAdminClient();
 
-    const usage = await Promise.all(
-      SHOWN.map(async (s) => ({ ...s, ...(await getDailyUsage(supabase, tenantId, s.agent).catch(() => null)) }))
-    );
+    let t: any = await admin.from("tenants").select("plan, plan_until, created_at").eq("id", tenantId).maybeSingle();
+    if (t.error) t = await admin.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle();
+    const row = t.data as any;
+    const ent = entitlement(row?.plan, row?.created_at);
+    const since = new Date(periodStartMs(row?.plan, row?.created_at, row?.plan_until)).toISOString();
 
-    return NextResponse.json({ ok: true, usage: usage.filter((u) => u && "used" in u) });
+    const jobs = (agent: string) => admin.from("jobs_log").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("agent", agent)
+      .gte("created_at", since).or("detail->>attempt.is.null,detail->>attempt.eq.1").not("status", "in", "(error,skipped)");
+    const [writer, keyword, audit, leads, wa] = await Promise.all([
+      jobs("writer"), jobs("keyword"), jobs("audit"),
+      admin.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", since),
+      admin.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", since),
+    ]);
+
+    const m = ent.monthly;
+    const usage = [
+      { agent: "leads", label: "New leads found", used: leads.count ?? 0, cap: m.leads, ok: !leads.error },
+      { agent: "whatsapp", label: "First WhatsApp messages", used: wa.count ?? 0, cap: m.whatsappNew, ok: !wa.error },
+      { agent: "writer", label: "Articles written", used: writer.count ?? 0, cap: m.articles, ok: !writer.error },
+      { agent: "keyword", label: "Keyword research", used: keyword.count ?? 0, cap: m.keywords, ok: !keyword.error },
+      { agent: "audit", label: "Website audits", used: audit.count ?? 0, cap: m.audits, ok: !audit.error },
+    ].filter((u) => u.ok).map(({ ok, ...u }) => u);
+
+    return NextResponse.json({ ok: true, period: ent.tier === "trial" ? "trial" : "month", since, usage });
   } catch (e: any) {
-    // Same reasoning as app/api/account/route.ts's catch: always real JSON back, even on an
-    // unexpected failure, so the caller's own quiet-skip handling (this route's failures were
-    // always meant to just hide the usage section, never surface an error) actually gets a
-    // clean response to quietly skip, instead of a thrown parse error.
     console.error("[api/account/usage] unexpected error:", e?.message ?? e);
     return NextResponse.json({ ok: false, error: "Usage unavailable." }, { status: 500 });
   }

@@ -1,6 +1,6 @@
 import { BRAND } from "./brand";
 import { PLANS, planLines } from "./plans";
-import { TRIAL_DAYS, LIMITS } from "./plan-limits";
+import { TRIAL_DAYS } from "./plan-limits";
 /** What this product does beyond the agent actions in the brain's registry — the one place the chat reads it from.
  *
  *  WHY. The "what can you do" text came only from the agent manifests (write an article, find keywords, find leads…). WhatsApp, meetings, reminders
@@ -25,9 +25,9 @@ export const PLATFORM_KNOWLEDGE = [
   "- In more than a year of running, no customer's number has been banned. It is fair to say that, because it is true, but always as 'so far', never as a promise.",
   "- Do NOT tell the customer to message only people who opted in, and do not suggest they stop using WhatsApp outreach. Do say: contact businesses with a real reason to contact them, keep the message relevant, and stop when they say stop. Match the customer's language (Hinglish for Hinglish).",
   "PLANS AND LIMITS (these are the only correct numbers; never state any other):",
-  `- New accounts get a free ${TRIAL_DAYS}-day trial with the features of ${PLANS.starter.name}, no card. In the trial up to ${LIMITS.trial.leads} new leads are found a day; the other daily limits match ${PLANS.starter.name}.`,
-  `- ${PLANS.starter.name}: $${PLANS.starter.price} a month. Per day: ${planLines("starter").join("; ")}.`,
-  `- ${PLANS.growth.name}: $${PLANS.growth.price} a month. Per day: ${planLines("growth").join("; ")}.`,
+  `- New accounts get a free ${TRIAL_DAYS}-day trial with the features of ${PLANS.starter.name}, no card. The trial allows, in total over its days: ${planLines("free").join("; ")}.`,
+  `- ${PLANS.starter.name}: $${PLANS.starter.price} a month. Per month: ${planLines("starter").join("; ")}.`,
+  `- ${PLANS.growth.name}: $${PLANS.growth.price} a month. Per month: ${planLines("growth").join("; ")}.`,
   `- Plans are paid online from the Account page (Razorpay); each payment buys 30 days and does not renew by itself. Billing questions: ${BRAND.supportEmail}. Replies and follow-ups do not count in the daily number of new leads messaged.`,
   "- So when asked whether you can talk to, message, follow up with or book calls with leads: YES, through WhatsApp and email. Never say you cannot. To say what is switched on for this customer right now, or what is missing, use the autopilot lookup.",
   "- All of it runs as one AUTOPILOT with a single switch, on the Autopilot page (sidebar) — and the customer can also just tell you: turn it on or off, how many leads a day, at what time, the sending hours, follow-ups, reminders, the daily summary. You can do those changes yourself with the autopilot tool; questions about its state are lookups.",

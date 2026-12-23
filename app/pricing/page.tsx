@@ -7,7 +7,7 @@ import { Footer } from "@/components/landing-v3/Footer";
 import { PlanCards } from "@/components/landing-v3/Interactive";
 import { pageMeta } from "@/lib/page-meta";
 import { INCLUDED_IN_ALL, PLANS } from "@/lib/plans";
-import { LIMITS, TRIAL_DAYS } from "@/lib/plan-limits";
+import { MONTHLY, TRIAL_DAYS, type MonthlyLimits } from "@/lib/plan-limits";
 import { REFUND_DAYS, PAYMENT_NOTICE } from "@/lib/legal";
 import { PRICING_FAQ } from "@/lib/faq";
 import { BRAND, SITE_URL } from "@/lib/brand";
@@ -16,15 +16,16 @@ import { ORG_ID, breadcrumbs } from "@/lib/structured-data";
 
 export const metadata: Metadata = pageMeta(`MenCra Pricing: AI Marketing Plans from $${PLANS.starter.price}/month`, `Compare MenCra Free trial, Pro ($${PLANS.starter.price}/month) and Max ($${PLANS.growth.price}/month): leads, WhatsApp and email messages, articles and audits per day. ${TRIAL_DAYS} days free, no card.`, "/pricing");
 
-const ROWS: [string, (l: typeof LIMITS.trial) => number | string][] = [
-  ["New leads found a day", (l) => l.leads],
-  ["First WhatsApp messages a day", (l) => l.whatsappNew],
-  ["First emails a day", (l) => l.emailNew],
-  ["Articles a day", (l) => l.articles],
-  ["Website audits a day", (l) => l.audits],
-  ["Keyword research runs a day", (l) => l.keywords],
+const ROWS: [string, (l: MonthlyLimits) => number | string][] = [
+  ["New leads found", (l) => l.leads.toLocaleString("en-US")],
+  ["First WhatsApp messages", (l) => l.whatsappNew.toLocaleString("en-US")],
+  ["First emails", (l) => l.emailNew.toLocaleString("en-US")],
+  ["Articles", (l) => l.articles],
+  ["Website audits", (l) => l.audits],
+  ["Keyword research runs", (l) => l.keywords],
+  ["AI images", (l) => l.images],
 ];
-const COLS = [{ id: "free", plan: PLANS.free, lim: LIMITS.trial }, { id: "starter", plan: PLANS.starter, lim: LIMITS.starter }, { id: "growth", plan: PLANS.growth, lim: LIMITS.growth }] as const;
+const COLS = [{ id: "free", plan: PLANS.free, lim: MONTHLY.trial }, { id: "starter", plan: PLANS.starter, lim: MONTHLY.starter }, { id: "growth", plan: PLANS.growth, lim: MONTHLY.growth }] as const;
 
 const url = `${SITE_URL}/pricing`;
 const data = [
@@ -53,7 +54,7 @@ export default function PricingPage() {
       <Nav />
       <main id="main" className="wrap" style={{ paddingTop: 122, paddingBottom: 64 }}>
         <h1 className="big">MenCra pricing: free for {TRIAL_DAYS} days, then ${PLANS.starter.price} or ${PLANS.growth.price} a month</h1>
-        <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Prices are in US dollars; the payment window shows the exact amount in your own currency (rupees, dirhams or dollars) before you pay. Every number below is a daily maximum.</p>
+        <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Prices are in US dollars; the payment window shows the exact amount in your own currency (rupees, dirhams or dollars) before you pay. Every number below is a maximum for 30 days.</p>
 
         <h2 className="mid" style={{ marginTop: 40 }}>Compare the plans</h2>
         <PlanCards />
@@ -61,7 +62,7 @@ export default function PricingPage() {
 
         <div className="scroll">
           <table className="cmp">
-            <caption>What each plan allows every day</caption>
+            <caption>What each plan allows every month (the free trial: in total, over its {TRIAL_DAYS} days)</caption>
             <thead><tr><th scope="col">Per day</th>{COLS.map((c) => <th key={c.id} scope="col" className={c.id === "starter" ? "hot" : undefined}>{c.plan.name}{c.id === "starter" ? " (most popular)" : ""}</th>)}</tr></thead>
             <tbody>
               {ROWS.map(([label, f]) => <tr key={label}><th scope="row">{label}</th>{COLS.map((c) => <td key={c.id} className={c.id === "starter" ? "hot" : undefined}>{f(c.lim)}</td>)}</tr>)}
@@ -76,9 +77,9 @@ export default function PricingPage() {
 
           <h2 className="mid">Which plan should I choose?</h2>
           <h3 style={{ marginTop: 18 }}>Choose Pro if you are one business starting out</h3>
-          <p style={{ marginTop: 6 }}>Pro finds up to {LIMITS.starter.leads} new leads a day and sends up to {LIMITS.starter.whatsappNew + LIMITS.starter.emailNew} first messages a day. That is enough to learn how MenCra works for your business.</p>
+          <p style={{ marginTop: 6 }}>Pro finds up to {MONTHLY.starter.leads.toLocaleString("en-US")} new leads a month and sends up to {(MONTHLY.starter.whatsappNew + MONTHLY.starter.emailNew).toLocaleString("en-US")} first messages a month. That is enough to learn how MenCra works for your business.</p>
           <h3 style={{ marginTop: 18 }}>Choose Max if you need more leads and messages</h3>
-          <p style={{ marginTop: 6 }}>Max finds up to {LIMITS.growth.leads} new leads a day and sends up to {LIMITS.growth.whatsappNew + LIMITS.growth.emailNew} first messages a day, with more articles and audits.</p>
+          <p style={{ marginTop: 6 }}>Max finds up to {MONTHLY.growth.leads.toLocaleString("en-US")} new leads a month and sends up to {(MONTHLY.growth.whatsappNew + MONTHLY.growth.emailNew).toLocaleString("en-US")} first messages a month, with more articles and audits.</p>
 
           <h2 className="mid">Pricing questions</h2>
           {PRICING_FAQ.map((f) => <div key={f.q} style={{ marginTop: 22 }}><h3>{f.q}</h3><p style={{ marginTop: 6 }}>{f.a}</p></div>)}

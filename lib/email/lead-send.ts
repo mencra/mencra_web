@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendFromMailbox, type Mailbox } from "./mailbox";
 import { isSuppressed, normalizeEmail } from "./suppression";
 import { unsubscribeUrl } from "./unsubscribe";
-import { entitlement } from "../plan-limits";
+import { entitlement, periodStartMs } from "../plan-limits";
 
 export type BlockCode = "plan_limit" | "no_lead" | "no_address" | "role_address" | "opted_out" | "suppressed" | "footer_incomplete" | "no_public_url" | "dead_domain" | "check_failed";
 
@@ -51,21 +51,36 @@ export function footerFor(box: Pick<Mailbox, "senderName" | "companyName" | "pos
  *  cannot be taken lets the email go: the mailbox's own daily limit still applies. */
 async function planRoom(admin: SupabaseClient, tenantId: string, leadId: string): Promise<string | null> {
   try {
-    const tenant = await admin.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle();
+    let tenant: any = await admin.from("tenants").select("plan, plan_until, created_at").eq("id", tenantId).maybeSingle();
+    if (tenant.error) tenant = await admin.from("tenants").select("plan, created_at").eq("id", tenantId).maybeSingle();
     if (tenant.error || !tenant.data) return null;
-    const allowed = entitlement((tenant.data as any).plan, (tenant.data as any).created_at).limits.emailNew;
+    const t = tenant.data as any;
+    const ent = entitlement(t.plan, t.created_at);
+    const rows = () => admin.from("email_messages").select("lead_id").eq("tenant_id", tenantId).in("status", ["sending", "sent", "unknown"]).limit(20000);
+    // People emailed for the first time since a moment: those with a message since then and none before it.
+    const firstTimers = async (sinceIso: string): Promise<string[] | null> => {
+      const recent = await rows().gte("created_at", sinceIso);
+      if (recent.error) return null;
+      const ids = Array.from(new Set(((recent.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id)));
+      const older = ids.length ? await rows().lt("created_at", sinceIso).in("lead_id", ids) : { data: [], error: null };
+      if (older.error) return null;
+      const known = new Set(((older.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id));
+      return ids.filter((id) => !known.has(id));
+    };
+
+    const allowed = ent.limits.emailNew;
     const dayStart = new Date(new Date().setUTCHours(0, 0, 0, 0)).toISOString();
-    const rows = () => admin.from("email_messages").select("lead_id").eq("tenant_id", tenantId).in("status", ["sending", "sent", "unknown"]);
-    const today = await rows().gte("created_at", dayStart);
-    if (today.error) return null;
-    const ids = Array.from(new Set(((today.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id)));
-    const older = ids.length ? await rows().lt("created_at", dayStart).in("lead_id", ids) : { data: [], error: null };
-    if (older.error) return null;
-    const known = new Set(((older.data ?? []) as { lead_id: string }[]).map((r) => r.lead_id));
-    const fresh = ids.filter((id) => !known.has(id));
+    const today = await firstTimers(dayStart);
     // This email's own record is already written, so today's list includes the lead if it is new.
-    if (!fresh.includes(leadId) || fresh.length <= allowed) return null;
-    return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Today's ${allowed} new email leads are used up (plan limit). Sending continues tomorrow.`;
+    if (today && today.includes(leadId) && today.length > allowed) {
+      return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Today's ${allowed} new email leads are used up (plan limit). Sending continues tomorrow.`;
+    }
+    // The plan's number for the whole month (the trial: its 7 days).
+    const month = await firstTimers(new Date(periodStartMs(t.plan, t.created_at, t.plan_until)).toISOString());
+    if (month && month.includes(leadId) && month.length > ent.monthly.emailNew) {
+      return `This month's ${ent.monthly.emailNew} new email leads on your plan are used up. Choose Max, or sending continues next month.`;
+    }
+    return null;
   } catch {
     return null;
   }

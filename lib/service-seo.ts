@@ -2,7 +2,7 @@
  *  actually does, and the questions people ask. From the website audit of 2026-12-21 (mencra site issues/MenCra Fix Plan).
  *  The wording follows lib/services.ts and lib/agent-guides.ts. Do not add claims: no promise of leads, sales or rankings,
  *  no invented numbers, customers or results. Daily numbers are read from lib/plan-limits.ts. */
-import { LIMITS, TRIAL_DAYS } from "./plan-limits";
+import { MONTHLY, TRIAL_DAYS } from "./plan-limits";
 import { PLANS } from "./plans";
 
 export type ServiceSeo = {
@@ -29,7 +29,7 @@ export type ServiceSeo = {
 };
 
 const per = (field: "leads" | "whatsappNew" | "emailNew" | "articles" | "audits" | "keywords", what: string) =>
-  `The ${PLANS.free.name.toLowerCase()} allows up to ${LIMITS.trial[field]} ${what} a day, ${PLANS.starter.name} up to ${LIMITS.starter[field]} and ${PLANS.growth.name} up to ${LIMITS.growth[field]}. These are maximums, not promises.`;
+  `The ${PLANS.free.name.toLowerCase()} allows up to ${MONTHLY.trial[field]} ${what} in its ${TRIAL_DAYS} days, ${PLANS.starter.name} up to ${MONTHLY.starter[field].toLocaleString("en-US")} a month and ${PLANS.growth.name} up to ${MONTHLY.growth[field].toLocaleString("en-US")} a month. These are maximums, not promises.`;
 
 export const SERVICE_SEO: Record<string, ServiceSeo> = {
   whatsapp: {

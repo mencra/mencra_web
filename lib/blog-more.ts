@@ -4,7 +4,7 @@
  *  Not written yet because they need facts only the owner has: the comparison with other tools (needs checked facts about them) and
  *  "first customer results" (needs real customers). */
 import type { Post } from "./blog";
-import { LIMITS, TRIAL_DAYS } from "./plan-limits";
+import { MONTHLY, TRIAL_DAYS } from "./plan-limits";
 
 const D = "2026-12-21";
 const U = "2026-12-22";
@@ -67,7 +67,7 @@ export const MORE_POSTS: Post[] = [
       { id: "mencra", heading: "What does MenCra do by default?", links: [["Mr. WhatsApp", "/services/whatsapp"], ["WhatsApp FAQ", "/faq"]], text: ["Mr. WhatsApp follows these habits so that you do not have to remember them. Nothing is sent until you switch sending on."], list: [
         "A new number starts with fewer messages and builds up.",
         "Messages go one at a time, with a pause, inside the sending hours you set.",
-        `Your plan has a daily maximum for first messages: ${LIMITS.starter.whatsappNew} on Pro and ${LIMITS.growth.whatsappNew} on Max. Replies and follow-ups do not count.`,
+        `Your plan has a monthly maximum for first messages, spread over the days: ${MONTHLY.starter.whatsappNew} on Pro and ${MONTHLY.growth.whatsappNew} on Max. Replies and follow-ups do not count.`,
         "Anyone who asks to stop is never messaged again.",
         "When you take over a chat, the assistant steps back.",
       ] },
@@ -82,7 +82,7 @@ export const MORE_POSTS: Post[] = [
     ],
     faq: [
       { q: "Is automated WhatsApp messaging allowed?", a: "WhatsApp limits unwanted and automated messages. Its business rules ask for consent, and the official Business API has its own rules. MenCra uses your own number linked with a QR code, so check WhatsApp's current terms before you start." },
-      { q: "How many messages can I send a day?", a: `WhatsApp does not publish a safe number. MenCra's daily maximum for first messages is ${LIMITS.starter.whatsappNew} on Pro and ${LIMITS.growth.whatsappNew} on Max, and a new number starts lower.` },
+      { q: "How many first messages can I send?", a: `WhatsApp does not publish a safe number. MenCra's maximum for first messages is ${MONTHLY.starter.whatsappNew} a month on Pro and ${MONTHLY.growth.whatsappNew} a month on Max, and a new number starts lower.` },
       { q: "Do replies count in the daily limit?", a: "No. The limit is for people contacted for the first time. Replies and follow-ups do not count." },
       { q: "What should I do if my number is restricted?", a: "Stop sending, read the message WhatsApp showed you and follow its steps to ask for a review. Switch to email for new leads in the meantime." },
       { q: "Can I use my personal number?", a: "It works, but it is a risk: if the number is restricted you lose it for personal use too. A separate business number is safer." },
@@ -136,9 +136,9 @@ export const MORE_POSTS: Post[] = [
         ],
       }, links: [["How Mr. Brain learns your business", "/services/business-learning"]] },
       { id: "step2", heading: "Step 2: Where do the leads come from?", text: ["Mr. Leads searches public business information: maps, business listings and business websites. It does not use private lists or bought databases. Where a phone number, WhatsApp number or email address is public, it is added to the lead."], list: ["Duplicates are removed", "People who asked not to be contacted are left out", "One run finds at most 50 leads, and your plan has a daily maximum"], table: {
-        caption: "Daily maximum of new leads on each plan",
+        caption: "Maximum of new leads: per month for Pro and Max, in total for the free trial",
         head: ["Free trial", "Pro", "Max"],
-        rows: [[String(LIMITS.trial.leads), String(LIMITS.starter.leads), String(LIMITS.growth.leads)]],
+        rows: [[String(MONTHLY.trial.leads), MONTHLY.starter.leads.toLocaleString("en-US"), MONTHLY.growth.leads.toLocaleString("en-US")]],
       }, links: [["AI lead generation with Mr. Leads", "/services/lead-finding"]] },
       { id: "step3", heading: "Step 3: Why read the reason for each lead?", text: ["Every lead shows why it was chosen, so you can judge the match in seconds. Read a few before you trust the list. If the reasons are wrong, change your description and run again."], shot: "leads" },
       { id: "step4", heading: "Step 4: Which leads should you remove?", text: ["Remove any business you do not want contacted. New leads are approved by default, so this step is yours. A lead is not a customer: finding a business does not mean it will buy."] },
@@ -149,7 +149,7 @@ export const MORE_POSTS: Post[] = [
       ] },
     ],
     faq: [
-      { q: "How many leads can I find a day?", a: `The free trial allows up to ${LIMITS.trial.leads} new leads a day, Pro ${LIMITS.starter.leads} and Max ${LIMITS.growth.leads}. These are maximums, and one run finds at most 50.` },
+      { q: "How many leads can I find?", a: `The free trial allows up to ${MONTHLY.trial.leads} new leads in its days, Pro ${MONTHLY.starter.leads.toLocaleString("en-US")} a month and Max ${MONTHLY.growth.leads.toLocaleString("en-US")} a month. These are maximums, and one run finds at most 50.` },
       { q: "Where do the leads come from?", a: "From public business information such as maps, listings and business websites." },
       { q: "Does MenCra guarantee customers?", a: "No. It finds and contacts businesses. Whether they buy depends on your offer and on them." },
       { q: "Can I choose which city or kind of business?", a: "Yes. You describe the buyer in plain words, including the place, or let Mr. Brain take the description from your website." },

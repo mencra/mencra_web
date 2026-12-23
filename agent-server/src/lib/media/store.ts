@@ -179,6 +179,13 @@ export async function imagesForArticle(articleId: string): Promise<StoredImage[]
 /** How many images this tenant has had GENERATED today (UTC, because that is when Cloudflare's
  *  free quota resets). Template cards are not counted — they cost nothing and must never use
  *  up an allowance. */
+/** AI pictures made since a moment (the plan's month); cards cost nothing and are not counted. Fails open like generatedToday. */
+export async function generatedSince(tenantId: string, sinceIso: string): Promise<number> {
+  const { count, error } = await supabase.from("media").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).neq("provider", "template").gte("created_at", sinceIso);
+  if (error) { console.error(`[media] could not count the month's images: ${error.message}`); return 0; }
+  return count ?? 0;
+}
+
 export async function generatedToday(tenantId: string): Promise<number> {
   const since = new Date();
   since.setUTCHours(0, 0, 0, 0);

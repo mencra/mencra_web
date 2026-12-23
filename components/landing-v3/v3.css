@@ -128,7 +128,8 @@
 .v3 .box.yellow{background:#fbffe0}.v3 .box.peach{background:#fff3ed}
 
 /* plans and questions */
-.v3 .plans{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;margin-top:40px}
+.v3 .plans{display:grid;grid-template-columns:repeat(2,1fr);gap:16px;margin:20px auto 0;max-width:880px}
+.v3 .trialline{margin:28px auto 0;max-width:880px;padding:14px 18px;border:1px dashed var(--line);border-radius:16px;font-size:15px;color:var(--muted);text-align:center}
 .v3 .plan{display:flex;flex-direction:column;gap:16px;border:1px solid var(--line);border-radius:24px;padding:28px;background:var(--card)}
 .v3 .plan.hot{background:#eef773;border-color:#eef773}
 .v3 .plan h3{font-size:24px;font-weight:600}

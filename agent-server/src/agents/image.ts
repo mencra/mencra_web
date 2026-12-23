@@ -5,9 +5,10 @@ import { loadActiveProfile } from "../lib/siteProfile.js";
 import { planImages, buildPrompt, seedFor, type ImageSlot, type ArticleSection } from "../lib/media/plan.js";
 import { generateImage, NoProviderAnswered } from "../lib/media/providers.js";
 import { toShape, templateCard, contentCard, type Shape } from "../lib/media/render.js";
-import { saveImage, generatedToday, type StoredImage, removeStoredFile } from "../lib/media/store.js";
+import { saveImage, generatedToday, generatedSince, type StoredImage, removeStoredFile } from "../lib/media/store.js";
 import { embedImagesInBody, type EmbeddableImage } from "../lib/media/embed.js";
 import { capFor, planFor } from "../config/caps.js";
+import { entitlement, periodStartMs } from "../config/planLimits.js";
 import { supabase } from "../supabase.js";
 
 /** Mr. Image — the pictures that go with an article (MASTER_PLAN §19.4).
@@ -104,6 +105,11 @@ export class ImageAgent extends Agent {
     const cap = capFor("image", plan_.plan, plan_.overrides);
     const usedToday = await generatedToday(tenantId);
     let budget = cap === null ? Number.POSITIVE_INFINITY : Math.max(0, cap - usedToday);
+    // The plan's pictures for the month (the trial: its 7 days). Cards cost nothing, so running out only turns pictures into cards.
+    if (cap !== null) {
+      const monthUsed = await generatedSince(tenantId, plan_.since);
+      budget = Math.min(budget, Math.max(0, plan_.monthlyImages - monthUsed));
+    }
     if (cap !== null) ctx.log(`Image budget today: ${usedToday}/${cap} used${budget === 0 ? " — this article's pictures will be template cards" : ""}.`);
 
     // "Another image" on ONE picture (the Approvals card's per-image button, §19.4.7): only
@@ -193,6 +199,10 @@ export class ImageAgent extends Agent {
     const plan_ = await tenantPlan(tenantId);
     const cap = capFor("image", plan_.plan, plan_.overrides);
     const usedToday = await generatedToday(tenantId);
+    const monthUsed = cap === null ? 0 : await generatedSince(tenantId, plan_.since);
+    if (cap !== null && monthUsed >= plan_.monthlyImages) {
+      return { made: false, question: `This month's ${plan_.monthlyImages} pictures on your plan are used up. Choose Max, or wait for the next month.`, images: [] };
+    }
     if (cap !== null && usedToday >= cap) {
       return {
         made: false,
@@ -538,8 +548,15 @@ async function updateReview(tenantId: string, article: LoadedArticle, redone: Im
 }
 
 /** The tenant's plan and any per-tenant override — same source jobsLog.ts reads for job caps. */
-async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown> }> {
-  const { data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single();
-  if (error) return { plan: "starter", overrides: {} };
-  return { plan: planFor((data as any)?.plan, (data as any)?.created_at), overrides: ((data as any)?.daily_cap_overrides as any) ?? {} };
+async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown>; monthlyImages: number; since: string }> {
+  let { data, error } = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
+  if (error) ({ data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single() as any);
+  if (error) return { plan: "starter", overrides: {}, monthlyImages: entitlement("starter", null).monthly.images, since: new Date(Date.now() - 30 * 86_400_000).toISOString() };
+  const row: any = data;
+  return {
+    plan: planFor(row?.plan, row?.created_at),
+    overrides: (row?.daily_cap_overrides as any) ?? {},
+    monthlyImages: entitlement(row?.plan, row?.created_at).monthly.images,
+    since: new Date(periodStartMs(row?.plan, row?.created_at, row?.plan_until)).toISOString(),
+  };
 }

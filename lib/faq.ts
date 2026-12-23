@@ -1,13 +1,14 @@
 /** Every question and answer on the site, written once. The home page, the public pages, each dashboard page and the search
  *  engines' FAQ data all read from here, so two pages cannot give two different answers. Numbers come from plans.ts. */
 import { BRAND } from "./brand";
-import { LIMITS, TRIAL_DAYS } from "./plan-limits";
+import { MONTHLY, TRIAL_DAYS } from "./plan-limits";
 import { PLANS } from "./plans";
 import { REFUND_DAYS } from "./legal";
 
 export type Faq = { q: string; a: string };
 
-const pro = LIMITS.starter, max = LIMITS.growth;
+const pro = MONTHLY.starter, max = MONTHLY.growth;
+const fmt = (x: number) => x.toLocaleString("en-US");
 const price = (id: "starter" | "growth") => `$${PLANS[id].price} a month`;
 const support = BRAND.supportEmail;
 
@@ -23,10 +24,10 @@ const Q = {
   social: { q: "Do you post on my social media?", a: `No. ${BRAND.name} writes the drafts and you publish them.` },
   guarantee: { q: "Do you guarantee rankings or sales?", a: `No. ${BRAND.name} provides marketing automation, content workflows and website checks; it cannot guarantee sales or search rankings.` },
   language: { q: "Which languages does the chat understand?", a: "English, Hinglish and Roman Urdu." },
-  price: { q: "How much does it cost?", a: `${PLANS.starter.name} is ${price("starter")} and ${PLANS.growth.name} is ${price("growth")}. You first get a free ${TRIAL_DAYS}-day trial with up to ${LIMITS.trial.leads} new leads a day.` },
-  trial: { q: "What is in the free trial?", a: `The features of ${PLANS.starter.name} for ${TRIAL_DAYS} days with no card, finding up to ${LIMITS.trial.leads} new leads a day. When the trial ends your work stays readable, and new work starts again once you choose a plan.` },
-  pro: { q: `What does ${PLANS.starter.name} include each day?`, a: `${pro.leads} new leads, first messages to ${pro.whatsappNew + pro.emailNew} of them (${pro.whatsappNew} on WhatsApp and ${pro.emailNew} by email), ${pro.articles} articles, ${pro.audits} website audit and ${pro.keywords} keyword research runs.` },
-  max: { q: `What does ${PLANS.growth.name} include each day?`, a: `${max.leads} new leads, first messages to ${max.whatsappNew + max.emailNew} of them (${max.whatsappNew} on WhatsApp and ${max.emailNew} by email), ${max.articles} articles, ${max.audits} website audits and ${max.keywords} keyword research runs.` },
+  price: { q: "How much does it cost?", a: `${PLANS.starter.name} is ${price("starter")} and ${PLANS.growth.name} is ${price("growth")}. You first get a free ${TRIAL_DAYS}-day trial with up to ${MONTHLY.trial.leads} new leads in those days.` },
+  trial: { q: "What is in the free trial?", a: `The features of ${PLANS.starter.name} for ${TRIAL_DAYS} days with no card, finding up to ${MONTHLY.trial.leads} new leads in those days. When the trial ends your work stays readable, and new work starts again once you choose a plan.` },
+  pro: { q: `What does ${PLANS.starter.name} include each month?`, a: `${fmt(pro.leads)} new leads, first messages to ${fmt(pro.whatsappNew + pro.emailNew)} of them (${fmt(pro.whatsappNew)} on WhatsApp and ${fmt(pro.emailNew)} by email), ${pro.articles} articles, ${pro.audits} website audits, ${pro.keywords} keyword research runs and ${pro.images} AI images.` },
+  max: { q: `What does ${PLANS.growth.name} include each month?`, a: `${fmt(max.leads)} new leads, first messages to ${fmt(max.whatsappNew + max.emailNew)} of them (${fmt(max.whatsappNew)} on WhatsApp and ${fmt(max.emailNew)} by email), ${max.articles} articles, ${max.audits} website audits, ${max.keywords} keyword research runs and ${max.images} AI images.` },
   upgrade: { q: "How do I pay or upgrade?", a: `Open the Account page in your dashboard and choose Pro or Max. You pay online through Razorpay (card, UPI or net banking) and the plan switches on at once. Each payment buys 30 days. Billing questions: ${support}.` },
   cancel: { q: "Can I cancel?", a: "A plan does not renew by itself, so there is nothing to cancel: when the 30 days end, new work pauses until you pay again. Everything the team already made for you stays yours." },
   replies: { q: "Do replies and follow-ups count in the daily number?", a: "No. The daily number is how many new people are contacted for the first time." },
@@ -39,7 +40,7 @@ const Q = {
   waAllowed: { q: "Is automated WhatsApp messaging allowed?", a: `WhatsApp limits unwanted and automated messages, and its business rules ask for a person's consent before a business writes to them. ${BRAND.name} links your own number with a QR code, which is not the official WhatsApp Business API, so read WhatsApp's current terms and the law where you work before you start.` },
   waConsent: { q: "Who should I message on WhatsApp?", a: "Only people you have a lawful reason to contact and who would expect to hear from you. Messaging strangers in bulk is what gets numbers restricted." },
   waStop: { q: "What happens when someone asks me to stop?", a: "They are never messaged again. The assistant also steps back when you take over a chat." },
-  waLimits: { q: "How many WhatsApp messages are sent each day?", a: `New people are contacted one at a time, with a pause, inside your sending hours. The daily maximum is ${pro.whatsappNew} first messages on ${PLANS.starter.name} and ${max.whatsappNew} on ${PLANS.growth.name}, and a new number starts lower. Replies and follow-ups do not count.` },
+  waLimits: { q: "How many WhatsApp messages are sent each day?", a: `New people are contacted one at a time, with a pause, inside your sending hours. Each month ${PLANS.starter.name} allows ${pro.whatsappNew} first messages and ${PLANS.growth.name} ${max.whatsappNew}, spread over the days, and a new number starts lower. Replies and follow-ups do not count.` },
   afterTrial: { q: "What happens after the 7-day trial?", a: `Your work stays readable. New work (finding leads, sending messages, writing articles) starts again once you choose ${PLANS.starter.name} or ${PLANS.growth.name}. You pay online from the Account page.` },
   noCard: { q: "Do I need a credit card for the trial?", a: `No. The ${TRIAL_DAYS}-day trial needs no card.` },
   countLead: { q: 'What counts as a "new lead" and a "first message"?', a: "A new lead is a business added to your list for the first time. A first message is the first WhatsApp message or email to a new person. Replies and follow-ups to people you already messaged do not count in the daily number." },
