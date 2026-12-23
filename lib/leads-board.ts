@@ -34,7 +34,10 @@ export async function genState(supabase: any, tenantId: string) {
     .order("created_at", { ascending: false })
     .limit(5);
   const gRows = (genRows ?? []) as { status: string; action: string; detail: any; created_at: string }[];
-  const runningRow = gRows.find((r) => r.status === "queued" || r.status === "running");
+  // A search paused by a server restart is still going to finish (the queue starts it again by itself), so for about 20 minutes it counts as running,
+  // with a note saying so, instead of the page showing nothing.
+  const pausedRow = gRows[0] && gRows[0].status === "skipped" && gRows[0].detail?.orphaned === true && Date.now() - Date.parse(gRows[0].created_at) < 20 * 60_000 ? gRows[0] : undefined;
+  const runningRow = gRows.find((r) => r.status === "queued" || r.status === "running") ?? pausedRow;
   const lastDone = gRows.find((r) => r.status === "success" || r.status === "error");
   const d = (lastDone?.detail ?? {}) as any;
   // The running job's live progress (agent writes detail.progress every few seconds). Leads
@@ -44,7 +47,7 @@ export async function genState(supabase: any, tenantId: string) {
   return {
     running: runningRow != null,
     running_found: typeof rp.found === "number" ? rp.found : null,
-    running_label: typeof rp.label === "string" ? rp.label : null,
+    running_label: pausedRow && runningRow === pausedRow ? "The server restarted. Paused for a moment, continuing by itself; leads found so far are kept." : typeof rp.label === "string" ? rp.label : null,
     running_done: typeof rp.done === "number" ? rp.done : null,
     running_total: typeof rp.total === "number" ? rp.total : null,
     // When the live run started — the Leads page counts rows newer than this as "found so far".
