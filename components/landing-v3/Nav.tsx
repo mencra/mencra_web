@@ -23,7 +23,7 @@ export function Nav() {
     <header className="nav">
       <div className="wrap">
         <div className="navbar">
-          <Link href="/" className="logo"><Logo size={30} /></Link>
+          <Link href="/" className="logo"><Logo size={36} /></Link>
           {LINKS.map(([l, h]) => h !== "/services" ? <a key={h} href={h} className="navlink">{l}</a> : (
             <div key={h} className={menu ? "drop open" : "drop"} onKeyDown={(e) => e.key === "Escape" && close()} onBlur={(e) => !e.currentTarget.contains(e.relatedTarget) && setMenu(false)}>
               <button type="button" className="navlink" aria-expanded={menu} aria-controls="services-menu" onClick={() => setMenu(!menu)}>{l} <i aria-hidden>▾</i></button>

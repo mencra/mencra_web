@@ -154,7 +154,7 @@ export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onSt
                   {mode === "live" ? "Collecting leads…" : failed ? "It hit a problem" : doneFound != null ? `Done: ${doneFound} new lead${doneFound === 1 ? "" : "s"}` : "Done"}
                 </div>
                 <div className="mt-0.5 text-[13px]" style={{ color: C.sub }}>
-                  {mode === "live" ? "Looking across several sources. You can leave this page; leads save by themselves." : failed ? (gen?.last_note ?? "Try again in a minute; the reason is logged in Reports.") : "Fresh leads are in the table below, marked “Added today”."}
+                  {mode === "live" ? (gen?.running_total ? `Checked ${gen.running_done ?? 0} of ${gen.running_total} businesses so far${foundSoFar === 0 ? "; the strict quality checks have not passed one yet" : ""}. You can leave this page; leads save by themselves.` : "Looking across several sources. You can leave this page; leads save by themselves.") : failed ? (gen?.last_note ?? "Try again in a minute; the reason is logged in Reports.") : "Fresh leads are in the table below, marked “Added today”."}
                 </div>
               </div>
             </div>
