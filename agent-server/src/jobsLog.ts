@@ -1,6 +1,6 @@
 import { supabase } from "./supabase.js";
 import { capFor, runawayLimit, planFor } from "./config/caps.js";
-import { entitlement, periodStartMs, type MonthlyLimits } from "./config/planLimits.js";
+import { entitlement, periodStartMs, monthlyResetMs, nextDayResetMs, limitMessage, type MonthlyLimits } from "./config/planLimits.js";
 
 /** Records every job start/finish/error to Supabase jobs_log — the audit trail the
  *  dashboard's "activity feed" and daily reports will eventually read from. */
@@ -194,7 +194,9 @@ export type Usage = {
   over: boolean;
   plan: string;
   /** Set when the plan's MONTHLY number is used up (the daily cap is a separate, smaller guard). */
-  month?: { used: number; cap: number };
+  month?: { used: number; cap: number; resetAt: number | null; trial: boolean };
+  /** When the daily number starts again (next midnight UTC). */
+  dayResetAt?: number;
   /** Set only when the technical runaway guard fired, never for an ordinary plan cap. */
   runaway?: { usedThisHour: number; limit: number };
 };
@@ -202,7 +204,7 @@ export type Usage = {
 /** The tenant's commercial position: which plan they're on and any per-tenant overrides.
  *  One small select; the alternative is a flat cap for everyone, which is what made a paying
  *  customer hit the same wall as a free trial. */
-async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown>; monthly?: MonthlyLimits; since?: string }> {
+async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown>; monthly?: MonthlyLimits; since?: string; resetAt?: number | null; trial?: boolean }> {
   let { data, error } = await supabase
     .from("tenants")
     .select("plan, plan_until, daily_cap_overrides, created_at")
@@ -221,6 +223,8 @@ async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: 
     overrides: (row?.daily_cap_overrides as any) ?? {},
     monthly: entitlement(row?.plan, row?.created_at).monthly,
     since: new Date(periodStartMs(row?.plan, row?.created_at, row?.plan_until)).toISOString(),
+    resetAt: monthlyResetMs(row?.plan, row?.plan_until),
+    trial: entitlement(row?.plan, row?.created_at).tier === "trial",
   };
 }
 
@@ -253,7 +257,7 @@ export async function dailyUsage(tenantId: string, agent: string): Promise<Usage
   startOfDay.setHours(0, 0, 0, 0);
   const hourAgo = new Date(Date.now() - 60 * 60 * 1000);
 
-  const [{ plan, overrides, monthly, since }, used, usedThisHour] = await Promise.all([
+  const [{ plan, overrides, monthly, since, resetAt, trial }, used, usedThisHour] = await Promise.all([
     tenantPlan(tenantId),
     countSince(tenantId, agent, startOfDay.toISOString(), true),
     countSince(tenantId, agent, hourAgo.toISOString()),
@@ -278,16 +282,29 @@ export async function dailyUsage(tenantId: string, agent: string): Promise<Usage
   if (field && monthly && since && !(overrides && Object.prototype.hasOwnProperty.call(overrides, agent) && (overrides as any)[agent] === null)) {
     const usedMonth = await countSince(tenantId, agent, since, true);
     if (usedMonth !== null && usedMonth >= monthly[field]) {
-      return { used, cap, over: true, plan, month: { used: usedMonth, cap: monthly[field] } };
+      return { used, cap, over: true, plan, month: { used: usedMonth, cap: monthly[field], resetAt: resetAt ?? null, trial: !!trial } };
     }
   }
 
   if (cap === null) return { used, cap: null, over: false, plan };
-  return { used, cap, over: used >= cap, plan };
+  return { used, cap, over: used >= cap, plan, dayResetAt: nextDayResetMs() };
 }
 
 export async function isOverDailyCap(tenantId: string, agent: string): Promise<boolean> {
   return (await dailyUsage(tenantId, agent)).over;
+}
+
+/** Words for the work each agent does, as they read in "You've used all 30 articles…". */
+const WHAT: Record<string, string> = { writer: "articles", keyword: "keyword research runs", audit: "website audits", leads: "lead searches", boss: "chat tasks", social: "social posts", seo: "SEO tasks", image: "images", crawler: "site scans", analyst: "analyses", publish: "publishes" };
+
+/** One sentence for a refused job, saying what was used and when it comes back. null when the job is allowed. */
+export function usageRefusal(usage: Usage, agent: string): string | null {
+  if (!usage.over) return null;
+  const what = WHAT[agent] ?? "runs";
+  if (!usage.runaway && usage.cap === 0) return "Your 7-day free trial has ended. Choose Pro or Max in Account to start new work.";
+  if (usage.month) return limitMessage({ what, cap: usage.month.cap, scope: "month", plan: usage.plan, resetAt: usage.month.resetAt, trial: usage.month.trial });
+  if (usage.runaway) return `Safety guard tripped: ${what} started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). Nothing was started. It clears by itself within the hour.`;
+  return limitMessage({ what, cap: usage.cap ?? usage.used, scope: "day", plan: usage.plan, resetAt: usage.dayResetAt ?? null });
 }
 
 /** A job that was refused, not attempted. It MUST leave a row: the cap check used to run

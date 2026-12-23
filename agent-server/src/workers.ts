@@ -16,7 +16,7 @@ import { CrawlerAgent } from "./agents/crawler.js";
 import { AnalystAgent } from "./agents/analyst.js";
 import { PublishAgent } from "./agents/publish.js";
 import type { Agent, AgentContext, AgentJobData } from "./agents/base.js";
-import { dailyUsage, logJobStart, logJobFinish, logJobError, logJobProgress, logJobSkipped } from "./jobsLog.js";
+import { dailyUsage, usageRefusal, logJobStart, logJobFinish, logJobError, logJobProgress, logJobSkipped } from "./jobsLog.js";
 import { emitAgentStatus } from "./socket.js";
 import { explainAgentError } from "./lib/errors.js";
 import { brainRefOf } from "./brain/adapter.js";
@@ -93,13 +93,7 @@ async function processJob(type: AgentType, job: JobWithMetadata<AgentJobData>) {
     const usage = await dailyUsage(tenantId, type);
     if (usage.over) {
       const who = AGENT_LABEL[type] ?? type;
-      const reason = !usage.runaway && usage.cap === 0
-        ? "Your 7-day free trial has ended. Choose Pro or Max in Account to start new work."
-        : usage.month
-        ? `This month's ${usage.month.cap} on the ${usage.plan} plan is used up for ${who} (${usage.month.used} done). Choose Max, or wait for the next month, to continue. Nothing was started.`
-        : usage.runaway
-        ? `Safety guard tripped — ${who} started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). Nothing was started.`
-        : `Daily limit reached on the ${usage.plan} plan — ${who} has already run ${usage.used} time(s) today (limit ${usage.cap}). Nothing was started.`;
+      const reason = `${usageRefusal(usage, type)} Nothing was started.`;
       const hint = usage.runaway
         ? `Nobody runs this much by hand, so this is almost certainly a loop somewhere. It clears by itself within the hour; check what is enqueueing jobs before then.`
         : `Your plan's allowance (daily or monthly). Upgrade the plan, or set this tenant's daily_cap_overrides in Supabase (e.g. {"${type}": null} for no limit at all).`;

@@ -9,7 +9,7 @@ import { C, type Gen } from "./shared";
  *  The numbers are real: "found so far" counts rows that actually landed since the run started; the
  *  step trail advances on elapsed time (the server records no per-step signal) and jumps to "Saving
  *  to database" the moment real rows appear. Nothing here loops or pulses. */
-const LEADS_PER_RUN_MAX = 25; // client-side convenience cap; per-plan/day enforcement is a TODO (server-side)
+const LEADS_PER_RUN_MAX = 100; // the most one run may ask for; what the plan still has left is enforced on the server, which trims the run and says why
 const GEN_STEPS = ["Searching sources", "Filtering leads", "Verifying info", "Saving to database"];
 
 export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onStart, onClose, onViewNew, onOpenBuyerProfile }: {

@@ -9,7 +9,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { sendFromMailbox, type Mailbox } from "./mailbox";
 import { isSuppressed, normalizeEmail } from "./suppression";
 import { unsubscribeUrl } from "./unsubscribe";
-import { entitlement, periodStartMs } from "../plan-limits";
+import { entitlement, periodStartMs, monthlyResetMs, nextDayResetMs, limitMessage } from "../plan-limits";
 
 export type BlockCode = "plan_limit" | "no_lead" | "no_address" | "role_address" | "opted_out" | "suppressed" | "footer_incomplete" | "no_public_url" | "dead_domain" | "check_failed";
 
@@ -73,12 +73,12 @@ async function planRoom(admin: SupabaseClient, tenantId: string, leadId: string)
     const today = await emailFirstTimerIds(admin, tenantId, dayStart);
     // This email's own record is already written, so today's list includes the lead if it is new.
     if (today && today.includes(leadId) && today.length > allowed) {
-      return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : `Today's ${allowed} new email leads are used up (plan limit). Sending continues tomorrow.`;
+      return allowed === 0 ? "Your free trial has ended. Choose a plan to email new leads." : limitMessage({ what: "new email leads", cap: allowed, scope: "day", plan: t.plan === "growth" || t.plan === "starter" ? t.plan : "free", resetAt: nextDayResetMs(), trial: ent.tier === "trial" });
     }
     // The plan's number for the whole month (the trial: its 7 days).
     const month = await emailFirstTimerIds(admin, tenantId, new Date(periodStartMs(t.plan, t.created_at, t.plan_until)).toISOString());
     if (month && month.includes(leadId) && month.length > ent.monthly.emailNew) {
-      return `This month's ${ent.monthly.emailNew} new email leads on your plan are used up. Choose Max, or sending continues next month.`;
+      return limitMessage({ what: "new email leads", cap: ent.monthly.emailNew, scope: "month", plan: t.plan === "growth" || t.plan === "starter" ? t.plan : "free", resetAt: monthlyResetMs(t.plan, t.plan_until), trial: ent.tier === "trial" });
     }
     return null;
   } catch {

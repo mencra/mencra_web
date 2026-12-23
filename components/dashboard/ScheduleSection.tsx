@@ -91,7 +91,7 @@ const TZS = ["UTC", "Asia/Dubai", "Asia/Karachi", "Asia/Kolkata", "Asia/Dhaka", 
 
 const META: Record<Kind, { icon: string; name: string; desc: string; q: string; max: number; hasCount: boolean; hasAuto: boolean }> = {
   article: { icon: "article", name: "Articles", desc: "The team writes articles on its own.", q: "When should the team write?", max: 5, hasCount: true, hasAuto: true },
-  leads: { icon: "people", name: "Leads", desc: "Fresh buyer leads, delivered after you approve them.", q: "When should the team find leads?", max: 50, hasCount: true, hasAuto: false },
+  leads: { icon: "people", name: "Leads", desc: "Fresh buyer leads, delivered after you approve them.", q: "When should the team find leads?", max: 100, hasCount: true, hasAuto: false },
   audit: { icon: "search", name: "Site audit (Mr Audit)", desc: "A report on how your site is doing.", q: "When should Mr Audit check your site?", max: 5, hasCount: false, hasAuto: false },
 };
 

@@ -16,7 +16,7 @@
 import { supabase } from "../../supabase.js";
 import { getWhatsappSettings } from "../outreach/settings.js";
 import { warmupCap, dailyAutoSendCount } from "./autoReply.js";
-import { entitlement, periodStartMs } from "../../config/planLimits.js";
+import { entitlement, periodStartMs, monthlyResetMs, resetPhrase, nextDayResetMs } from "../../config/planLimits.js";
 import { composeOpener } from "./opener.js";
 import { leadDialDigits } from "./phone.js";
 import { sendText, simulateTyping, senderOnline, checkNumbers, sessionStatus } from "./session.js";
@@ -315,11 +315,11 @@ async function planRoom(tenantId: string, nowMs: number, tzOffsetHours: number):
   const ent = entitlement(t.plan, t.created_at, nowMs);
   const allowed = ent.limits.whatsappNew;
   if (allowed === 0) return { ok: false, reason: "the free trial has ended" };
-  if ((today.count ?? 0) >= allowed) return { ok: false, reason: `the plan's ${allowed} new WhatsApp leads for today are used` };
+  if ((today.count ?? 0) >= allowed) return { ok: false, reason: `the plan's ${allowed} new WhatsApp leads for today are used; the limit resets ${resetPhrase(nextDayResetMs(nowMs), "day", nowMs)}` };
   // The plan's number for the whole month (the trial: its 7 days).
   const since = new Date(periodStartMs(t.plan, t.created_at, t.plan_until, nowMs)).toISOString();
   const month = await supabase.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", since);
-  if (!month.error && (month.count ?? 0) >= ent.monthly.whatsappNew) return { ok: false, reason: `the plan's ${ent.monthly.whatsappNew} new WhatsApp leads for this month are used` };
+  if (!month.error && (month.count ?? 0) >= ent.monthly.whatsappNew) return { ok: false, reason: `the plan's ${ent.monthly.whatsappNew} new WhatsApp leads for this month are used; ${(() => { const r = monthlyResetMs(t.plan, t.plan_until, nowMs); return r ? `the limit resets ${resetPhrase(r, "month", nowMs)}` : "the limit resets when the plan renews"; })()}` };
   return { ok: true };
 }
 

@@ -86,3 +86,51 @@ export function periodStartMs(plan: string | null | undefined, createdAt: string
   const signedUp = createdAt ? Date.parse(createdAt) : NaN;
   return Number.isFinite(signedUp) ? Math.max(signedUp, Date.parse(TRIAL_FROM)) : thirty;
 }
+
+// ── WHEN A USED-UP ALLOWANCE COMES BACK ───────────────────────────────────────────────────────────────────────────────
+// Every "limit reached" message in the product says what was used, what the plan gives and WHEN it resets, the way a good app does,
+// instead of leaving someone to guess whether to wait an hour or a month. One place builds those sentences so they all read the same.
+
+/** When this plan's monthly numbers start again, or null when there is no such moment (the trial's numbers are for its 7 days in total and never come back;
+ *  a paid account with no renewal date on file cannot be told). */
+export function monthlyResetMs(plan: string | null | undefined, planUntil: string | null | undefined, now: number = Date.now()): number | null {
+  if (plan !== "starter" && plan !== "growth") return null;
+  const until = planUntil ? Date.parse(planUntil) : NaN;
+  return Number.isFinite(until) && until > now ? until : null;
+}
+
+/** Midnight UTC that ends today: when every per-day number starts again. */
+export function nextDayResetMs(now: number = Date.now()): number {
+  return new Date(now).setUTCHours(24, 0, 0, 0);
+}
+
+function inWords(ms: number): string {
+  const mins = Math.max(1, Math.round(ms / 60_000));
+  if (mins < 60) return `${mins} minute${mins === 1 ? "" : "s"}`;
+  const hours = Math.round(mins / 60);
+  if (hours < 48) return `${hours} hour${hours === 1 ? "" : "s"}`;
+  const days = Math.round(hours / 24);
+  return `${days} days`;
+}
+
+/** "tomorrow at 12:00 am UTC (in 5 hours)" or "on 23 Jan 2027 (in 29 days)". */
+export function resetPhrase(at: number, kind: "day" | "month", now: number = Date.now()): string {
+  const left = inWords(at - now);
+  if (kind === "day") return `at 12:00 am UTC (in ${left})`;
+  const d = new Date(at).toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" });
+  return `on ${d} (in ${left})`;
+}
+
+/** The one sentence shown when a plan number is used up.
+ *  what: "new leads", "articles", "keyword research runs"…  scope "month" or "day".
+ *  Always ends with what to do next: wait for the reset, or move up to Max (when already on Max, just wait). */
+export function limitMessage(o: { what: string; used?: number; cap: number; scope: "day" | "month"; plan: string; resetAt: number | null; trial?: boolean; now?: number }): string {
+  const now = o.now ?? Date.now();
+  const total = o.cap.toLocaleString("en-US");
+  const planName = o.plan === "growth" ? "Max" : o.plan === "starter" ? "Pro" : null;
+  if (o.trial && o.scope === "month") return `You've used all ${total} ${o.what} that your free trial includes. Choose Pro or Max in Account to keep going.`;
+  const next = o.resetAt != null ? ` Your limit resets ${resetPhrase(o.resetAt, o.scope, now)}.` : o.scope === "day" ? ` Your limit resets ${resetPhrase(nextDayResetMs(now), "day", now)}.` : " Your limit resets when your plan renews.";
+  const upgrade = o.plan === "starter" ? " Or move to Max for a much higher limit." : "";
+  const period = o.scope === "month" ? "this month" : "today";
+  return `You've used all ${total} ${o.what} for ${period}${planName ? ` on your ${planName} plan` : ""}.${next}${upgrade}`;
+}

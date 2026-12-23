@@ -169,14 +169,15 @@ export class LeadsAgent extends Agent {
     // honestly when the day is used up. null = no cap (top plan / override).
     const dc = await leadsDailyStatus(tenantId);
     if (dc.remaining !== null && dc.remaining <= 0) {
-      ctx.progress(1, "Daily lead limit reached");
+      ctx.progress(1, dc.limit === "month" ? "Monthly lead limit reached" : "Daily lead limit reached");
       return {
         leads: [],
         found: 0,
         capped: true,
         daily_cap: dc.cap,
         sent: false as const,
-        note: `Today's lead limit (${dc.cap}) is used up; ${dc.used} leads were made today. More can be found tomorrow, or upgrade your plan.`,
+        limit: dc.limit ?? "day",
+        note: dc.message ?? `Today's lead limit (${dc.cap}) is used up. More can be found tomorrow.`,
       };
     }
     if (dc.remaining !== null && icp.count > dc.remaining) {

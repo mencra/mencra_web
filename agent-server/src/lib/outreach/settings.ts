@@ -18,7 +18,7 @@
 
 import { supabase } from "../../supabase.js";
 import { leadsPerDayCap, planFor } from "../../config/caps.js";
-import { entitlement, periodStartMs } from "../../config/planLimits.js";
+import { entitlement, periodStartMs, monthlyResetMs, nextDayResetMs, limitMessage } from "../../config/planLimits.js";
 
 export type LeadSettings = {
   segment_cursor: number;
@@ -89,18 +89,29 @@ export async function addNegativeDomain(tenantId: string, domain: string): Promi
  *  `leads` table since local midnight against the lead/day cap. `cap: null` ⇒ no limit; `remaining`
  *  is then null too. Never throws — on any error it reports "no cap", because a count hiccup must
  *  not block a paying run. */
-export async function leadsDailyStatus(tenantId: string): Promise<{ cap: number | null; used: number; remaining: number | null }> {
+export type LeadsStatus = {
+  cap: number | null; used: number; remaining: number | null;
+  /** Which number is the one stopping new leads, and the sentence to show when it is used up (null while there is room). */
+  limit?: "day" | "month" | null; message?: string | null;
+};
+export async function leadsDailyStatus(tenantId: string): Promise<LeadsStatus> {
   const settings = await getLeadSettings(tenantId);
   let plan = "free";
   let overrides: Record<string, unknown> = {};
   let monthlyCap: number | null = null;
   let since = "";
+  let planRaw: string | null = null;
+  let planUntil: string | null = null;
+  let isTrial = false;
   try {
     let { data, error } = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
     if (error) ({ data } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single() as any);
     monthlyCap = entitlement((data as any)?.plan, (data as any)?.created_at).monthly.leads;
     since = new Date(periodStartMs((data as any)?.plan, (data as any)?.created_at, (data as any)?.plan_until)).toISOString();
     const trial = entitlement((data as any)?.plan, (data as any)?.created_at).tier === "trial";
+    planRaw = (data as any)?.plan ?? null;
+    planUntil = (data as any)?.plan_until ?? null;
+    isTrial = trial;
     plan = trial ? "trial" : planFor((data as any)?.plan, (data as any)?.created_at);
     overrides = ((data as any)?.daily_cap_overrides as Record<string, unknown>) ?? {};
   } catch {
@@ -118,20 +129,30 @@ export async function leadsDailyStatus(tenantId: string): Promise<{ cap: number 
       .from("leads")
       .select("id", { count: "exact", head: true })
       .eq("tenant_id", tenantId)
+      // Leads the team FOUND. One the owner typed in by hand is not "found" and does not use the plan's number.
+      .or("source.is.null,source.neq.manual")
       .gte("created_at", startOfDay.toISOString());
     used = count ?? 0;
   } catch {
     return { cap, used: 0, remaining: cap }; // count failed → do not block
   }
   let remaining = Math.max(0, cap - used);
+  let limit: "day" | "month" | null = remaining <= 0 ? "day" : null;
+  let message: string | null = remaining <= 0 ? limitMessage({ what: "new leads", cap, scope: "day", plan: plan === "growth" ? "growth" : plan === "starter" ? "starter" : plan, resetAt: nextDayResetMs() }) : null;
   // The plan's number for the whole month (the trial: its whole 7 days) holds the day's number back once it is used up.
   if (monthlyCap !== null && since && !(overrides && Object.prototype.hasOwnProperty.call(overrides, "leads_per_day"))) {
     try {
-      const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", since);
-      remaining = Math.min(remaining, Math.max(0, monthlyCap - (count ?? 0)));
+      const { count } = await supabase.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).or("source.is.null,source.neq.manual").gte("created_at", since);
+      const monthLeft = Math.max(0, monthlyCap - (count ?? 0));
+      if (monthLeft <= 0) {
+        // The month is the number the customer bought, so it is the one named, ahead of the day's.
+        limit = "month";
+        message = limitMessage({ what: "new leads", cap: monthlyCap, scope: "month", plan: planRaw === "growth" ? "growth" : planRaw === "starter" ? "starter" : "free", resetAt: monthlyResetMs(planRaw, planUntil), trial: isTrial });
+      }
+      remaining = Math.min(remaining, monthLeft);
     } catch { /* count failed → the daily number still holds */ }
   }
-  return { cap, used, remaining };
+  return { cap, used, remaining, limit, message };
 }
 
 /** Is WhatsApp auto-reply ON for this tenant? Stored in agent_settings(agent='whatsapp').

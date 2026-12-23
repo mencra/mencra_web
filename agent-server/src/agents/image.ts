@@ -8,7 +8,7 @@ import { toShape, templateCard, contentCard, type Shape } from "../lib/media/ren
 import { saveImage, generatedToday, generatedSince, type StoredImage, removeStoredFile } from "../lib/media/store.js";
 import { embedImagesInBody, type EmbeddableImage } from "../lib/media/embed.js";
 import { capFor, planFor } from "../config/caps.js";
-import { entitlement, periodStartMs } from "../config/planLimits.js";
+import { entitlement, periodStartMs, monthlyResetMs, limitMessage, nextDayResetMs } from "../config/planLimits.js";
 import { supabase } from "../supabase.js";
 
 /** Mr. Image — the pictures that go with an article (MASTER_PLAN §19.4).
@@ -201,12 +201,12 @@ export class ImageAgent extends Agent {
     const usedToday = await generatedToday(tenantId);
     const monthUsed = cap === null ? 0 : await generatedSince(tenantId, plan_.since);
     if (cap !== null && monthUsed >= plan_.monthlyImages) {
-      return { made: false, question: `This month's ${plan_.monthlyImages} pictures on your plan are used up. Choose Max, or wait for the next month.`, images: [] };
+      return { made: false, question: limitMessage({ what: "AI images", cap: plan_.monthlyImages, scope: "month", plan: plan_.plan, resetAt: plan_.resetAt ?? null, trial: plan_.trial }), images: [] };
     }
     if (cap !== null && usedToday >= cap) {
       return {
         made: false,
-        question: `Today's image limit is used up (${usedToday}/${cap}). It resets at midnight UTC.`,
+        question: limitMessage({ what: "AI images", cap, scope: "day", plan: plan_.plan, resetAt: nextDayResetMs() }),
         images: [],
       };
     }
@@ -548,7 +548,7 @@ async function updateReview(tenantId: string, article: LoadedArticle, redone: Im
 }
 
 /** The tenant's plan and any per-tenant override — same source jobsLog.ts reads for job caps. */
-async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown>; monthlyImages: number; since: string }> {
+async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: Record<string, unknown>; monthlyImages: number; since: string; resetAt?: number | null; trial?: boolean }> {
   let { data, error } = await supabase.from("tenants").select("plan, plan_until, daily_cap_overrides, created_at").eq("id", tenantId).single();
   if (error) ({ data, error } = await supabase.from("tenants").select("plan, daily_cap_overrides, created_at").eq("id", tenantId).single() as any);
   if (error) return { plan: "starter", overrides: {}, monthlyImages: entitlement("starter", null).monthly.images, since: new Date(Date.now() - 30 * 86_400_000).toISOString() };
@@ -558,5 +558,7 @@ async function tenantPlan(tenantId: string): Promise<{ plan: string; overrides: 
     overrides: (row?.daily_cap_overrides as any) ?? {},
     monthlyImages: entitlement(row?.plan, row?.created_at).monthly.images,
     since: new Date(periodStartMs(row?.plan, row?.created_at, row?.plan_until)).toISOString(),
+    resetAt: monthlyResetMs(row?.plan, row?.plan_until),
+    trial: entitlement(row?.plan, row?.created_at).tier === "trial",
   };
 }

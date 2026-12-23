@@ -27,7 +27,8 @@ export async function GET() {
       .gte("created_at", since).or("detail->>attempt.is.null,detail->>attempt.eq.1").not("status", "in", "(error,skipped)");
     const [writer, keyword, audit, leads, wa] = await Promise.all([
       jobs("writer"), jobs("keyword"), jobs("audit"),
-      admin.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).gte("created_at", since),
+      // Leads the team found: one typed in by hand is not "found" and does not use the plan's number (the server counts it the same way).
+      admin.from("leads").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).or("source.is.null,source.neq.manual").gte("created_at", since),
       admin.from("wa_outbound_queue").select("id", { count: "exact", head: true }).eq("tenant_id", tenantId).eq("status", "sent").gte("updated_at", since),
     ]);
 

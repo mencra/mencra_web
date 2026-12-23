@@ -10,7 +10,7 @@ import { boss } from "./db.js";
 import { initSocket } from "./socket.js";
 import { startWorkers } from "./workers.js";
 import { startScheduler, stopScheduler, rankTrackingPause } from "./scheduler.js";
-import { dailyUsage, sweepOrphanedJobs } from "./jobsLog.js";
+import { dailyUsage, usageRefusal, sweepOrphanedJobs } from "./jobsLog.js";
 import { CAP_TABLE } from "./config/caps.js";
 import { nvidiaWindow } from "./lib/nvidia.js";
 import { mountBrain, startBrain, getRegistry } from "./brain/server.js";
@@ -111,13 +111,7 @@ app.post("/jobs/:type", async (req, res) => {
     if (usage.over) {
       // Two different refusals, and conflating them would send someone chasing the wrong
       // problem: a plan cap is commercial (upgrade, or lift it), a runaway is a bug.
-      const error = !usage.runaway && usage.cap === 0
-        ? "Your 7-day free trial has ended. Choose Pro or Max in Account to start new work."
-        : usage.month
-        ? `You have used this month's ${usage.month.cap} on the ${usage.plan} plan for this work (${usage.month.used} used). Choose Max, or wait for the next month, to continue. Nothing was started.`
-        : usage.runaway
-        ? `Safety guard tripped — the ${type} agent has started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). That is far more than anyone runs by hand, so something is looping. Nothing was started.`
-        : `Daily limit reached on the ${usage.plan} plan — the ${type} agent has already run ${usage.used} time(s) today (limit ${usage.cap}). Nothing was started, and no credits were used.`;
+      const error = usageRefusal(usage, type) ?? "Limit reached.";
       return res.status(429).json({ error, used: usage.used, cap: usage.cap, plan: usage.plan, runaway: usage.runaway ?? null, month: usage.month ?? null });
     }
   } catch (e: any) {

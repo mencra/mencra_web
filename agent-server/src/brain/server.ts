@@ -37,7 +37,7 @@ import {
 import { makeStepRunner } from "./adapter.js";
 import { replay } from "./events.js";
 import type { Intent } from "./types.js";
-import { dailyUsage } from "../jobsLog.js";
+import { dailyUsage, usageRefusal } from "../jobsLog.js";
 
 let registry: Registry | null = null;
 
@@ -71,9 +71,7 @@ export async function startBrain(): Promise<Registry> {
       try {
         const usage = await dailyUsage(tenantId, agentId as any);
         if (!usage.over) return null;
-        return usage.runaway
-          ? `Safety guard tripped: ${agentId} started ${usage.runaway.usedThisHour} jobs in the last hour (limit ${usage.runaway.limit}). Nothing ran.`
-          : `Today's limit is used up: ${agentId} has run ${usage.used} times (${usage.plan} plan limit ${usage.cap}). Nothing ran and nothing was charged.`;
+        return usageRefusal(usage, agentId);
       } catch (e: any) {
         // A cap check that cannot run is a budget guard failing open, not a gate.
         console.error("[brain] cap check failed, allowing:", e?.message);
