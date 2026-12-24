@@ -3007,6 +3007,9 @@ export default function MrLxwaDashboard({
     const el = msgInputRef.current;
     if (!el) return;
     el.style.height = "auto";
+    // While the panel is hidden scrollHeight reads 0; writing "0px" would leave a squashed box with the cursor
+    // sitting low once it opens. Keep the natural one-line height instead.
+    if (!el.scrollHeight) return;
     const cap = Math.min(Math.round(window.innerHeight * 0.4), 280);
     el.style.height = `${Math.min(el.scrollHeight, cap)}px`;
     el.style.overflowY = el.scrollHeight > cap ? "auto" : "hidden";
@@ -3016,7 +3019,7 @@ export default function MrLxwaDashboard({
     window.addEventListener("resize", fitMsgInput);
     return () => window.removeEventListener("resize", fitMsgInput);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [msg, aTab, botOpen]);
+  }, [msg, aTab, botOpen, desktopAssistantOpen]);
   const helloSent = useRef(false); // React 18 strict-mode double-invokes effects in dev — without
   // this the real /api/chat "__hello__" greeting was requested twice on one mount.
 
