@@ -21,7 +21,7 @@ export function TeamMap() {
             <ul className="people">
               {d.members.map((m) => (
                 <li key={m.slug} className="person">
-                  {SHOT[m.slug] ? <AgentPicture slug={m.slug} sizes="(max-width: 820px) 90vw, 480px" className="peek" /> : <Art id={m.slug} alt={`${m.role} by ${m.agent}, illustration`} />}
+                  <div className={SHOT[m.slug] ? "well" : "well art-well"}>{SHOT[m.slug] ? <AgentPicture slug={m.slug} sizes="(max-width: 820px) 90vw, 480px" className="peek" /> : <Art id={m.slug} alt={`${m.role} by ${m.agent}, illustration`} />}</div>
                   <div className="who"><img src={`/agents/${m.slug}-c.svg`} alt="" width={44} height={44} loading="lazy" /><h4><Link href={`/services/${m.slug}`}>{m.agent}</Link><span className="vh"> – </span><span>{m.role}</span></h4></div>
                   <p className="clamp">{m.does}</p>
                   <More of={m.agent} />
@@ -29,7 +29,7 @@ export function TeamMap() {
                   <Link href={`/services/${m.slug}`} className="more">How {m.agent} works <i aria-hidden>→</i></Link>
                 </li>
               ))}
-              {d.extra?.map((x) => <li key={x.title} className="person note"><Art id={x.title} alt={`${x.title}, illustration`} /><h4>{x.title}</h4><p className="clamp">{x.text}</p><More of={x.title} /></li>)}
+              {d.extra?.map((x) => <li key={x.title} className="person note"><div className="well art-well"><Art id={x.title} alt={`${x.title}, illustration`} /></div><h4>{x.title}</h4><p className="clamp">{x.text}</p><More of={x.title} /></li>)}
             </ul>
           </li>
         ))}

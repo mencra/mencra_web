@@ -32,7 +32,7 @@ export default function BlogPage() {
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
         <div className="wrap">
-          <h1 className="big">{BRAND.name} blog: AI marketing for small business</h1>
+          <h1 className="big bloghead">{BRAND.name} blog: AI marketing for small business</h1>
           <p className="lead" style={{ maxWidth: 620 }}>{description}</p>
           <h2 className="mid" style={{ marginTop: 32 }}>Latest articles</h2>
           <ul className="featured">
