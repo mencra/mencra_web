@@ -9,11 +9,11 @@ copying anything in; a repo that is not listed here is not cleared for use.
 - **Repository:** https://github.com/kaymen99/sales-outreach-automation-langgraph
 - **Used for:** the LangGraph structure of the Leads agent (research → qualify → personalise →
   draft outreach), as described in the rebuild plan §17 and §20.
-- **Permission:** explicit permission from the author, obtained by Samiul Islam (musab@cgheven.com)
+- **Permission:** explicit permission from the author, obtained by the MenCra team
   on 2026-08-27.
-- **Proof:** <!-- TODO (Samiul): paste the author's message / link to the issue, DM or email, with date -->
-- **Scope granted:** <!-- TODO (Samiul): e.g. "use, modify and deploy commercially in MrLxwa"; anything the author excluded -->
-- **Attribution required:** <!-- TODO (Samiul): yes/no, and the exact wording if the author asked for one -->
+- **Proof:** <!-- TODO (MenCra team): paste the author's message / link to the issue, DM or email, with date -->
+- **Scope granted:** <!-- TODO (MenCra team): e.g. "use, modify and deploy commercially in MrLxwa"; anything the author excluded -->
+- **Attribution required:** <!-- TODO (MenCra team): yes/no, and the exact wording if the author asked for one -->
 - **Local changes:** none yet (Phase 1 fork will live in its own `mrlxwa-agent-leads` repo).
 
 ## Postiz (gitroomhq/postiz-app) — Mr. Social scheduling backend

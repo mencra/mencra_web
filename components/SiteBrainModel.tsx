@@ -661,8 +661,8 @@ export const FIELD_GROUPS: FieldGroup[] = [
       {
         field: "owner_name",
         label: "Your name",
-        hint: "Used on the first WhatsApp message and every reply: “I\u2019m Samiul from yourwebsite.com”. Leave it empty and the AI words it as it does today.",
-        prompt: "e.g. Samiul",
+        hint: "Used on the first WhatsApp message and every reply: “I\u2019m Alex from yourwebsite.com”. Leave it empty and the AI words it as it does today.",
+        prompt: "e.g. Alex",
       },
     ],
   },
