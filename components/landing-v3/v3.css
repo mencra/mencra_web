@@ -797,10 +797,10 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3.agent .steps{margin-top:24px}
 .v3.agent .bento{margin-top:24px}
 .v3 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:20px}
-.v3 .panel{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:26px;padding:28px 28px 12px;box-shadow:0 1px 2px rgba(27,26,24,.04),0 14px 34px -22px rgba(27,26,24,.22)}
-.v3 .panel h2{font-size:24px;line-height:1.2;font-weight:650;letter-spacing:-.025em;margin:0 0 16px}
-.v3 .panel .ticks{margin:0 0 16px;gap:10px}
-.v3 .panel .ticks li{background:none;border:0;box-shadow:none;padding:0;font-size:16px;line-height:25px;color:#33312d}
+.v3 .svcpanel{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:26px;padding:28px 28px 12px;box-shadow:0 1px 2px rgba(27,26,24,.04),0 14px 34px -22px rgba(27,26,24,.22)}
+.v3 .svcpanel h2{font-size:24px;line-height:1.2;font-weight:650;letter-spacing:-.025em;margin:0 0 16px}
+.v3 .svcpanel .ticks{margin:0 0 16px;gap:10px}
+.v3 .svcpanel .ticks li{background:none;border:0;box-shadow:none;padding:0;font-size:16px;line-height:25px;color:#33312d}
 .v3 .faqgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
 .v3 .faqcard{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:22px;padding:24px 26px;box-shadow:0 1px 2px rgba(27,26,24,.04)}
 .v3 .faqcard h3{font-size:18px;line-height:26px;font-weight:650;letter-spacing:-.01em;margin:0 0 8px}
@@ -812,7 +812,7 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .relposts a:hover{background:var(--cream);color:#3859f9}
 .v3 .chip.dark{background:#1b1a18;color:#fff;border-color:#1b1a18}
 .v3 .updated{text-align:center;margin-top:22px;color:var(--muted);opacity:.8}
-@media (max-width:900px){.v3 .twocol,.v3 .faqgrid{grid-template-columns:1fr}.v3 .panel{padding:22px 20px 8px}}
+@media (max-width:900px){.v3 .twocol,.v3 .faqgrid{grid-template-columns:1fr}.v3 .svcpanel{padding:22px 20px 8px}}
 
 /* ===== Blog index in the AI Fiesta layout: plain header, one lead story, a tight grid, no boxes around text ===== */
 .v3 .blh{padding:8px 0 36px;max-width:760px}
@@ -849,3 +849,34 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .narrow h2.mid{margin-top:40px}
 .v3 .narrow>h2.mid:first-child{margin-top:0}
 .v3 .narrow h3{margin-top:18px}
+
+/* ===== Round 3: narrower contents list, wider reading area, no empty space under cards, clearer Q&A ===== */
+.v3 .legal-grid{grid-template-columns:200px minmax(0,1fr);gap:40px}
+.v3 .legal-main{max-width:none}
+.v3 .legal-body p,.v3 .legal-body li{font-size:17px;line-height:28px}
+.v3 .legal-toc b{font-size:13px;margin-bottom:8px}
+.v3 .legal-toc a{padding:5px 12px;font-size:13px;line-height:18px}
+.v3 .people{align-items:start}
+.v3 .person{padding-bottom:18px}
+
+/* question and answer pairs on pricing, about and service pages */
+.v3 .narrow h3{font-size:19px;line-height:26px;font-weight:650;letter-spacing:-.01em;color:#111;margin:22px 0 6px}
+.v3 .narrow h3+p{font-size:16.5px;line-height:27px;color:#5a5852;margin:0}
+
+/* article page: questions as cards, contents list shows from 1000px */
+.v3 .post #faq>div{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:18px;padding:18px 22px;margin:0 0 12px}
+.v3 .post #faq h3{margin:0 0 6px;font-size:18px;line-height:26px}
+.v3 .post #faq p{margin:0;font-size:16.5px;line-height:27px;color:#5a5852}
+.v3 .post .nextlist{list-style:none;padding:0;background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:18px;overflow:hidden}
+.v3 .post .nextlist a{display:block;padding:14px 20px;font-size:16px;font-weight:550;color:#1b1a18;text-decoration:none;border-top:1px solid rgba(27,26,24,.07)}
+.v3 .post .nextlist li:first-child a{border-top:0}
+.v3 .post .nextlist a:hover{background:var(--cream);color:#3859f9}
+@media (min-width:1000px) and (max-width:1179px){
+  .v3 .post{max-width:960px;display:grid;grid-template-columns:210px minmax(0,1fr);column-gap:40px;align-items:start}
+  .v3 .post>*{grid-column:2;min-width:0}
+  .v3 .post>.toc{grid-column:1;grid-row:1/span 60;position:sticky;top:96px;align-self:start;margin:0;padding:0 0 0 16px;border:0;border-left:1px solid var(--line);border-radius:0;max-height:calc(100vh - 120px);overflow:auto}
+  .v3 .post>.toc ol{columns:1;list-style:none;padding:0;margin:10px 0 0}
+  .v3 .post>.toc li{font-size:14px;line-height:20px;padding:6px 0}
+  .v3 .post>.toc a{color:var(--muted);text-decoration:none}
+}
+.v3 main .wrap>h2.mid{font-size:clamp(26px,3vw,34px);font-weight:650;letter-spacing:-.03em;line-height:1.15;margin:8px 0 14px}

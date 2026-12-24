@@ -117,8 +117,8 @@ export default async function ServicePage({ params }: Props) {
 
           <section className="pad">
             <div className="twocol">
-              <div className="panel"><h2>Everything {s.agent} does</h2><ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul></div>
-              <div className="panel"><h2>{s.agent}: limits to know about</h2><ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul></div>
+              <div className="svcpanel"><h2>Everything {s.agent} does</h2><ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul></div>
+              <div className="svcpanel"><h2>{s.agent}: limits to know about</h2><ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul></div>
             </div>
           </section>
 
