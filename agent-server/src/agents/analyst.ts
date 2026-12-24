@@ -3,6 +3,7 @@ import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { supabase } from "../supabase.js";
 import { completeJson } from "../lib/llm.js";
+import { draftBuyerProfile } from "../lib/leads/buyerProfile.js";
 import { detectPricing, rangeIsGrounded } from "../lib/pricing.js";
 import { detectBusinessDetails } from "../lib/businessDetails.js";
 import { embed } from "../lib/embeddings.js";
@@ -12,6 +13,7 @@ import {
   saveProfile,
   diffProfiles,
   emptyProfile,
+  buyerProfileUsable,
   type SiteProfile,
   type Offering,
   type Proof,
@@ -734,6 +736,26 @@ export class AnalystAgent extends Agent {
         failures,
         reason: "Nothing could be established from the crawled pages — no version was written.",
       };
+    }
+
+    // WHO BUYS FROM THIS BUSINESS comes with the Site Brain, so the first lead search has a buyer profile waiting instead of drafting one on the spot.
+    // A rebuild starts from an empty profile, which used to wipe the buyer profile (a confirmed one too, the client's own work); now it is carried forward
+    // untouched, and only a Site Brain without one gets a fresh draft. Never allowed to fail the build: without a draft the first lead search drafts it, as before.
+    try {
+      if (previous?.profile.buyer_profile && buyerProfileUsable(previous.profile)) {
+        profile.buyer_profile = previous.profile.buyer_profile;
+      } else {
+        ctx.onProgress({ phase: "buyers", label: "Working out who buys from you..." });
+        const drafted = await draftBuyerProfile(profile, (p) => completeJson(p));
+        if (drafted.ok) {
+          profile.buyer_profile = drafted.buyerProfile;
+          ctx.log(`drafted buyer profile: ${drafted.buyerProfile.buyer_segments.map((x) => x.name).join(", ")}`);
+        } else {
+          ctx.log(`buyer profile not drafted: ${drafted.reason}`);
+        }
+      }
+    } catch (e: any) {
+      ctx.log(`buyer profile step skipped: ${e?.message ?? e}`);
     }
 
     ctx.onProgress({ phase: "saving", label: "Writing the site profile..." });
