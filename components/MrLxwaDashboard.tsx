@@ -5211,7 +5211,8 @@ export default function MrLxwaDashboard({
           (see desktopAssistantOpen above) — reopens the panel without eating main-content width
           until the owner actually wants it. Mobile already has its own always-visible open
           button in the topbar above, so this stays hidden there. */}
-      {!desktopAssistantOpen && (
+      {/* Not on the WhatsApp page: the button sits on top of that page's own send button, and the chat there is the conversation itself. */}
+      {!desktopAssistantOpen && !pathname?.startsWith("/dashboard/whatsapp") && (
         // A bottom-right floating action button, out of the content flow — the old top-right
         // placement sat over every page's header and forced a reserved right strip (lg:pr-14)
         // that showed as an empty gap beside full-width pages like Leads. As a FAB it needs no
