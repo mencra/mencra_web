@@ -3173,14 +3173,8 @@ export default function MrLxwaDashboard({
     if (el) el.scrollTop = el.scrollHeight;
   }, [thread, aTab]);
 
-  // grows the chat textarea to fit whatever's typed (capped, then it scrolls internally)
-  // instead of hiding the tail of a long message behind a fixed one-line box.
-  useEffect(() => {
-    const el = msgInputRef.current;
-    if (!el) return;
-    el.style.height = "auto";
-    el.style.height = `${Math.min(el.scrollHeight, 88)}px`;
-  }, [msg]);
+  // The message box is sized by fitMsgInput above (grows to ~40% of the screen, then scrolls). A second resizer
+  // used to sit here with an 88px cap and no scrolling, which squeezed long messages into a box that could not be scrolled.
 
   // Typing anywhere on the dashboard (outside another input/textarea/editable element)
   // drops the keystroke straight into the chat box instead of being lost on the page —

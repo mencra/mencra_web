@@ -1081,6 +1081,25 @@ export async function POST(req: NextRequest) {
     }
     capabilities = turn.capabilities ?? "";
 
+    // ---- SAFETY NET: A CLEAR ORDER MUST NEVER END AS "I DIDN'T CATCH THAT" ----
+    //
+    // The brain reads the sentence with a model, and a model can fail: a timeout, a rate limit, a half-formed tool call,
+    // or a confidence score just under the floor. When that happens the message used to fall through to the chat model,
+    // whose instructions for exactly this case say to apologise and ask for the request again — live 2026-12-24, on
+    // "write a sales-focused article targeting the UAE market to help increase our sales", an order the plain-text
+    // detector below reads correctly in 0ms. So when the brain has not handled the message and no lookup was asked for,
+    // the deterministic detector gets its say, and a plain "write / research / plan" order is carried out. Questions,
+    // negations ("don't write it") and anything ambiguous still return null there and stay conversation.
+    if (!turn.handled && !isReadTool(turn.action) && !isWriteTool(turn.action) && tenantId) {
+      const rescue = detectChatIntent(q);
+      if (rescue && (rescue.kind === "write" || rescue.kind === "research" || rescue.kind === "plan")) {
+        console.warn(`[chat] brain did not handle a clear order, running it from the fast path: ${rescue.kind}`);
+        const order = await startWork(rescue, tenantId, userId, q, supabase);
+        lap("rescue");
+        return reply(order.text, order);
+      }
+    }
+
     // ---- THE MODEL ASKED TO LOOK SOMETHING UP ----
     //
     // This is the whole point of the read tools. The same model that read the question chose
