@@ -63,6 +63,19 @@ export async function draftBuyerProfile(profile: SiteProfile | null | undefined,
 
 /** The prompt. Industry-neutral on purpose: it describes the SHAPE of the answer and the rules
  *  that keep buyers and competitors apart, and lets the Site Brain supply every specific. */
+/** A segment that names nobody in particular: "Organisations of any size or sector", "All businesses", "Companies". A map or web search for it
+ *  returns whatever organisations happen to exist (live 2026-12-24: a labour union, a gift shop, the US Small Business Administration and
+ *  a CPR course for a certification marketplace), and the fit gate then throws most of it away: 9 leads of 25 asked for. Such a segment is
+ *  dropped when a profile is drafted and skipped when one is used, so the search always starts from a concrete kind of buyer. */
+export function isVagueSegment(name: string, terms: readonly string[] = []): boolean {
+  const n = String(name ?? "").toLowerCase().replace(/\s+/g, " ").trim();
+  if (!n) return true;
+  if (/\b(any|all|every)\b[^.]{0,30}\b(size|sizes|sector|sectors|industry|industries|kind|kinds|type|types)\b/.test(n)) return true;
+  if (/^(all |any |every )?(organi[sz]ations?|businesses|business|companies|company|firms|clients|customers|people|everyone|anyone)$/.test(n)) return true;
+  const generic = /^(organi[sz]ations?|businesses|business|companies|company|firms|clients|customers|enterprises)$/;
+  return terms.length > 0 && terms.every((t) => generic.test(String(t).toLowerCase().trim()));
+}
+
 export function buildDraftPrompt(brainBlock: string): string {
   return [
     "You map a business to the kinds of organisations that BUY from it, so a sales tool can go",
@@ -101,6 +114,10 @@ export function buildDraftPrompt(brainBlock: string): string {
     "   SITE BRAIN line it is justified by. If you cannot justify an item from the SITE BRAIN, do",
     "   NOT invent it — return a shorter list. Quality over quantity.",
     "5. Give 2 to 6 buyer_segments. Prefer fewer, well-justified ones.",
+    "   Every segment must name a CONCRETE kind of organisation a person could type into a map search: \"manufacturing companies\",",
+    "   \"dental clinics\", \"logistics firms\". NEVER write a segment like \"organisations of any size or sector\", \"all businesses\" or",
+    "   \"companies\": it matches nothing in particular and the search returns random organisations.",
+    "   When the offer fits many sectors, give one segment per sector that the SITE BRAIN names, not one segment for all of them.",
     "6. If the business sells to consumers rather than organisations, buyer_segments may describe",
     "   the kinds of places those consumers are reached through (still generic categories).",
   ].join("\n");
@@ -144,6 +161,10 @@ export function validateDraft(raw: unknown, profile: SiteProfile | null): { buye
         return null;
       }
       const search_terms = cleanTerms(b.search_terms);
+      if (isVagueSegment(name, search_terms)) {
+        warnings.push(`Dropped buyer segment "${name}" — it names no particular kind of organisation.`);
+        return null;
+      }
       if (!search_terms.length) {
         warnings.push(`Dropped buyer segment "${name}" — it had no search terms to find it by.`);
         return null;

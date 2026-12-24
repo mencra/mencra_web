@@ -11,7 +11,7 @@ process.env.DATABASE_URL ||= "postgres://unit-test/none";
 process.env.SUPABASE_URL ||= "http://unit-test.invalid";
 process.env.SUPABASE_SERVICE_ROLE_KEY ||= "unit-test";
 
-const { draftBuyerProfile, validateDraft, buildDraftPrompt } = await import("./buyerProfile.js");
+const { draftBuyerProfile, validateDraft, buildDraftPrompt, isVagueSegment } = await import("./buyerProfile.js");
 const { emptyProfile, buyerProfileReady, buyerProfileUsable, normalizeProfile } = await import("../siteProfile.js");
 
 type SiteProfile = import("../siteProfile.js").SiteProfile;
@@ -161,4 +161,24 @@ test("the prompt tells the model buyers are customers, not peers, and forbids in
   assert.match(prompt, /A BUYER is a CUSTOMER/);
   assert.match(prompt, /NEVER an organisation that provides the same/i);
   assert.match(prompt, /do\s*\n?\s*NOT invent/i);
+});
+
+test("a segment that names nobody in particular is vague; a concrete one is not", () => {
+  for (const v of ["Organisations of any size or sector", "All businesses", "companies", "Every organization", "Businesses of all sizes"]) assert.equal(isVagueSegment(v), true, v);
+  assert.equal(isVagueSegment("Dental clinics", ["dentist"]), false);
+  assert.equal(isVagueSegment("Dental clinics", ["organisations"]), true); // the words searched for are what the map sees
+  assert.equal(isVagueSegment("Anything", ["companies", "businesses"]), true);
+  for (const ok of ["Organisations seeking ISO certification", "Manufacturing companies", "Logistics firms in the UAE"]) assert.equal(isVagueSegment(ok, ["iso consultants"]), false, ok);
+});
+
+test("a drafted vague segment is dropped with a warning, the concrete ones stay", () => {
+  const { buyerProfile, warnings } = validateDraft({
+    offer: "x",
+    buyer_segments: [
+      { name: "Organisations of any size or sector", search_terms: ["organisations"], evidence_from: "e" },
+      { name: "Manufacturing companies", search_terms: ["manufacturers"], evidence_from: "e" },
+    ],
+  }, null);
+  assert.deepEqual(buyerProfile.buyer_segments.map((s) => s.name), ["Manufacturing companies"]);
+  assert.ok(warnings.some((w) => /names no particular kind/.test(w)));
 });

@@ -38,6 +38,7 @@
  *      Usage Policy above is the rule that applies, and it is the one we follow.
  */
 
+import { mapsQueries } from "./geoFanOut.js";
 import * as cheerio from "cheerio";
 import type { Icp } from "./icp.js";
 import { domainOf } from "./compliance.js";
@@ -527,9 +528,9 @@ export async function serperSearch(icp: Icp, limit: number, fetchImpl: typeof fe
   const seen = new Set<string>();
   const gl = countryCodeFor(icp.geo);
 
-  for (const term of icp.searchTerms) {
+  // The country's main cities are searched too (lib/leads/geoFanOut.ts): one Maps query is one short list, and most of it is dropped by the gates.
+  for (const q of mapsQueries(icp.searchTerms, icp.geo)) {
     if (out.length >= limit) break;
-    const q = icp.geo ? `${term} in ${icp.geo}` : term;
     const cacheKey = `serper:${q.toLowerCase()}:${limit}${page > 1 ? `:p${page}` : ""}`;
     const hit = cached<Candidate[]>(cacheKey);
     const rows =

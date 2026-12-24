@@ -4,7 +4,7 @@ import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { supabase } from "../supabase.js";
 import { completeJson } from "../lib/llm.js";
 import { loadActiveProfile, saveProfile, buyerProfileUsable, type SiteProfile } from "../lib/siteProfile.js";
-import { draftBuyerProfile } from "../lib/leads/buyerProfile.js";
+import { draftBuyerProfile, isVagueSegment } from "../lib/leads/buyerProfile.js";
 import { entitlement, LEADS_PER_RUN_DEFAULT } from "../config/planLimits.js";
 import { buildIcp, buildIcpFromBuyerSegment, describeIcp } from "../lib/leads/icp.js";
 import { getLeadSettings, patchLeadSettings, leadsDailyStatus, addCompetitorSites } from "../lib/outreach/settings.js";
@@ -135,7 +135,11 @@ export class LeadsAgent extends Agent {
       icpResult = buildIcp({ profile, query, count });
     } else {
       const bp = profile!.buyer_profile!; // guaranteed usable by step 0 (drafted or already present)
-      const segs = bp.buyer_segments;
+      // A vague segment ("organisations of any size or sector") already stored by an earlier draft is skipped, not searched for. If every
+      // segment is vague the run still goes ahead with them, since some search is better than none.
+      const concrete = bp.buyer_segments.filter((x) => !isVagueSegment(x.name, x.search_terms));
+      const segs = concrete.length ? concrete : bp.buyer_segments;
+      if (concrete.length && concrete.length < bp.buyer_segments.length) ctx.log(`skipping ${bp.buyer_segments.length - concrete.length} vague buyer segment(s)`);
       const idx = segs.length ? settings.segment_cursor % segs.length : 0;
       const seg = segs[idx];
       sourceSegment = seg?.name ?? null;
