@@ -3,6 +3,7 @@ import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { publishContentItem, type PublishImage } from "../lib/publish.js";
 import { requiredImageFloor, countRealImages } from "../lib/media/plan.js";
 import { supabase } from "../supabase.js";
+import { PUBLISH_MIN_SCORE } from "../lib/qualityGate.js";
 
 /** Mr. Publish — the only agent that touches the customer's live website.
  *
@@ -63,7 +64,8 @@ export class PublishAgent extends Agent {
 
     // ── Guard 1: it must have passed the gate ───────────────────────────────────────────
     const gate = (item.meta as any)?.qualityGate;
-    if (gate && gate.passed === false) {
+    // A draft saved under the older, stricter rule keeps passed:false; its score decides now.
+    if (gate && gate.passed === false && !(gate.score >= PUBLISH_MIN_SCORE)) {
       const why = Array.isArray(gate.reasons) && gate.reasons.length ? gate.reasons.join("; ") : "quality gate failed";
       throw new Error(
         `This draft did not pass the quality check, so it was not published: ${why}. ` +

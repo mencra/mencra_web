@@ -126,7 +126,7 @@ test("a good draft passes; the score is emitted once and every issue separately"
   const scores = data.filter((d) => d.kind === "score");
   assert.equal(scores.length, 1, "exactly one score event");
   assert.equal(scores[0].payload.score, out.score);
-  assert.equal(scores[0].payload.threshold, 75);
+  assert.equal(scores[0].payload.threshold, 50);
   assert.equal(scores[0].payload.serpCompared, false);
   assert.equal(scores[0].payload.keyword, KW);
 

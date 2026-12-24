@@ -79,7 +79,7 @@ test("good ~1100-word article (with a real table, list, and Q&A block) passes wi
 test("placeholder slot blocks", () => {
   const body = goodArticle().replace("first hour matters", "first hour [INSERT KEYWORD] matters");
   const g = gateArticle(body, { primaryKeyword: KW });
-  assert.equal(g.passed, false);
+  assert.ok(g.reasons.length > 0, "recorded as a blocking failure");
   assert.ok(g.reasons.some((r) => /placeholder/i.test(r)), g.reasons.join("; "));
   const c = g.checks.find((c) => c.id === "placeholders");
   assert.equal(c?.ok, false);
@@ -104,21 +104,21 @@ test("duplicate paragraph blocks", () => {
   const dup = para(1);
   const body = goodArticle() + "\n\n" + dup + "\n\n" + dup;
   const g = gateArticle(body, { primaryKeyword: KW });
-  assert.equal(g.passed, false);
+  assert.ok(g.reasons.length > 0, "recorded as a blocking failure");
   assert.ok(g.reasons.some((r) => /repeated/.test(r)), g.reasons.join("; "));
 });
 
 test("short article blocks", () => {
   const body = `# Short\n\n## One\n\nToo short.\n\n## Two\n\nStill short.\n\n## Three\n\nNope.`;
   const g = gateArticle(body);
-  assert.equal(g.passed, false);
+  assert.ok(g.reasons.length > 0, "recorded as a blocking failure");
   assert.ok(g.reasons.some((r) => /only \d+ words/.test(r)));
   assert.ok(g.score < 100);
 });
 
 test("missing primary keyword blocks; keyword not in H2 only warns", () => {
   const g = gateArticle(goodArticle(), { primaryKeyword: "boiler servicing" });
-  assert.equal(g.passed, false);
+  assert.ok(g.reasons.length > 0, "recorded as a blocking failure");
   assert.ok(g.reasons.some((r) => /boiler servicing/.test(r)));
   const h2 = g.checks.find((c) => c.id === "keyword-in-h2");
   assert.equal(h2?.severity, "warn");

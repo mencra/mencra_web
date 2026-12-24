@@ -149,7 +149,7 @@ test("title: missing blocks, wrong length warns, keyword position warns", async 
   const noTitle = await runSeoChecks({ body: articleBody().replace(/^# .*$/m, "") }, { keywords: CLUSTER });
   assert.equal(check(noTitle, "title-present").ok, false);
   assert.equal(check(noTitle, "title-present").severity, "block");
-  assert.equal(noTitle.passed, false);
+  assert.ok(noTitle.blockers.length > 0, "recorded as a blocker");
 
   const short = await runSeoChecks({ ...good(), metaTitle: "Plumber in Leeds" }, OPTS);
   const len = check(short, "title-length");
@@ -174,7 +174,7 @@ test("title without the keyword blocks", async () => {
   const c = check(r, "title-keyword");
   assert.equal(c.ok, false);
   assert.equal(c.severity, "block");
-  assert.equal(r.passed, false);
+  assert.ok(r.blockers.length > 0, "recorded as a blocker");
   assert.ok(c.fix!.includes(KW));
 });
 
@@ -209,14 +209,14 @@ test("two H1s block; one section blocks; two sections warn", async () => {
   const twoH1 = await runSeoChecks({ ...good(), body: articleBody() + "\n\n# A second title\n" }, OPTS);
   assert.equal(check(twoH1, "h1-unique").ok, false);
   assert.equal(check(twoH1, "h1-unique").severity, "block");
-  assert.equal(twoH1.passed, false);
+  assert.ok(twoH1.blockers.length > 0, "recorded as a blocker");
 
   const one = await runSeoChecks({ ...good(), body: articleBody({ headings: [`## Only section about an emergency plumber in Leeds`] }) }, OPTS);
   const c1 = check(one, "h2-count");
   assert.equal(c1.severity, "block");
   assert.equal(c1.ok, false);
   assert.equal(c1.value, 1);
-  assert.equal(one.passed, false);
+  assert.ok(one.blockers.length > 0, "recorded as a blocker");
 
   const two = await runSeoChecks(
     { ...good(), body: articleBody({ headings: [`## Emergency plumber in Leeds`, `## Burst pipe repair and boiler leak`] }) },
@@ -259,7 +259,7 @@ test("a stuffed article is caught and blocked", async () => {
   assert.equal(c.severity, "block");
   assert.equal(c.ok, false);
   assert.ok(Number(c.value) > 3.5, `density was ${c.value}%`);
-  assert.equal(r.passed, false);
+  assert.ok(r.blockers.length > 0, "recorded as a blocker");
   assert.ok(c.fix!.match(/Cut the repetition/));
 });
 
@@ -286,7 +286,7 @@ test("keyword missing from the first 100 words blocks", async () => {
   const c = check(r, "keyword-first-100");
   assert.equal(c.ok, false);
   assert.equal(c.severity, "block");
-  assert.equal(r.passed, false);
+  assert.ok(r.blockers.length > 0, "recorded as a blocker");
 });
 
 /* ---------------------------------------------------------------- links ----------------- */
@@ -314,7 +314,7 @@ test("an internal link to a page we never crawled blocks", async () => {
   assert.equal(c.ok, false);
   assert.equal(c.value, 1);
   assert.ok(c.fix!.includes("/prices-2024"));
-  assert.equal(r.passed, false);
+  assert.ok(r.blockers.length > 0, "recorded as a blocker");
 
   // With no crawled pages supplied there is nothing to check against, and we say so rather
   // than blocking on evidence we do not have.
@@ -430,21 +430,19 @@ test("scoring: 100 − 25 per blocker − 5 per warning, and info costs nothing"
   const blocked = await runSeoChecks({ ...good(), metaDescription: undefined, metaTitle: "A guide to burst pipes at night" }, OPTS);
   assert.equal(blocked.blockers.length, 1, blocked.blockers.join("; "));
   assert.equal(blocked.score, 100 - 25 - blocked.warnings.length * 5);
-  assert.equal(blocked.passed, false);
+  assert.ok(blocked.blockers.length > 0, "recorded as a blocker");
 
   // The floor is 0, never negative.
   const wreck = await runSeoChecks({ body: "nothing" }, { keywords: CLUSTER, pages: PAGES });
   assert.equal(wreck.score, 0);
-  assert.equal(wreck.passed, false);
+  assert.ok(wreck.blockers.length > 0, "recorded as a blocker");
 });
 
-test("passed is false on any block, and on a warning-only draft under the pass mark", async () => {
+test("passed follows the score alone: 50 or more passes", async () => {
   const r = await runSeoChecks({ ...good(), metaTitle: "A guide to burst pipes at night" }, OPTS);
-  assert.ok(r.blockers.length > 0);
-  assert.equal(r.passed, false);
+  assert.ok(r.blockers.length > 0, "recorded as a blocker");
 
-  // Six warnings and not one blocker: 70, under SEO_PASS_SCORE. Plan §17.2 sends this back to
-  // the writer, so it must not report itself as passed to a step that would publish it.
+  // Six warnings and not one blocker: 70, which clears the pass mark of 50.
   const warnOnly = await runSeoChecks(
     {
       // Nothing here is fatal: the keyword is in the title and the opening, there are three
@@ -460,8 +458,8 @@ test("passed is false on any block, and on a warning-only draft under the pass m
     OPTS,
   );
   assert.deepEqual(warnOnly.blockers, [], summarizeSeo(warnOnly));
-  assert.ok(warnOnly.score < SEO_PASS_SCORE, summarizeSeo(warnOnly));
-  assert.equal(warnOnly.passed, false);
+  assert.ok(warnOnly.score >= SEO_PASS_SCORE, summarizeSeo(warnOnly));
+  assert.equal(warnOnly.passed, true);
 });
 
 /* ---------------------------------------------------------------- SERP ------------------ */

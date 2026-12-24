@@ -207,7 +207,7 @@ const SERP_MIN_READABLE = 3;
 
 /** Plan §17.2 step 6 and §7.3: under 75 the draft goes back to the writer (at most twice —
  *  the loop belongs to the orchestrator, the threshold belongs here). */
-export const SEO_PASS_SCORE = 75;
+export const SEO_PASS_SCORE = 50;
 
 /** What counts as an About/Contact-style trust page — exported so agents/writer.ts's
  *  `loadWriterContext` finds the SAME page this file's own "About/Contact linked" check looks
@@ -968,11 +968,7 @@ export async function runSeoChecks(article: SeoArticle, opts: SeoOptions = {}): 
 /** Scoring, exactly the quality gate's: 100 − 25·block − 5·warn, clamped. `info` never costs a
  *  point — it is a note or a check we could not run, and neither is the draft's fault.
  *
- *  `passed` has two conditions, and both come from the plan:
- *    · any block failure (§7.3: the draft is not fit to publish); and
- *    · score under SEO_PASS_SCORE (§17.2 step 6: under 75 it goes back to the writer).
- *  Publish needs `seo_passed`, so a draft that is merely mediocre must not be able to reach a
- *  customer's live site on warnings alone. */
+ *  `passed` is the score alone (owner, 2026-12-24): SEO_PASS_SCORE or more passes, blockers included. */
 function rollUp(
   checks: SeoCheck[],
   extra: { serpCompared: boolean; serpNote: string; primaryKeyword: string | null; wordCount: number },
@@ -990,7 +986,7 @@ function rollUp(
 
   return {
     score,
-    passed: blockers.length === 0 && score >= SEO_PASS_SCORE,
+    passed: score >= SEO_PASS_SCORE,
     checks,
     issues,
     blockers,
