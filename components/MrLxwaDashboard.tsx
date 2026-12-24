@@ -3795,10 +3795,16 @@ export default function MrLxwaDashboard({
           </div>
           <div className="lx-10 lx-mut mt-1">{connLabel}</div>
 
-          <div className="mt-2 flex items-center justify-between lx-10">
-            <span className="lx-mut">Working now</span>
-            <span className="font-medium">{workingAgentsCount} / {realAgents.length} agents{queuedTasksList.length ? ` · ${queuedTasksList.length} queued` : ""}</span>
+          <div className="mt-2 flex items-center justify-between gap-2 whitespace-nowrap lx-10">
+            <span className="lx-mut min-w-0 truncate">Agents busy</span>
+            <span className="shrink-0 font-medium tabular-nums">{workingAgentsCount} / {realAgents.length}</span>
           </div>
+          {queuedTasksList.length > 0 && (
+            <div className="mt-1 flex items-center justify-between gap-2 whitespace-nowrap lx-10">
+              <span className="lx-mut min-w-0 truncate">Queued</span>
+              <span className="shrink-0 font-medium tabular-nums">{queuedTasksList.length}</span>
+            </div>
+          )}
           <SidebarUsage refreshKey={live.tasks.filter((t) => isTerminalTask(t.status)).length} />
         </div>
       </nav>
