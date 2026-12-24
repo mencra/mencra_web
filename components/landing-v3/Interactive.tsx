@@ -133,13 +133,26 @@ export function Team() {
 }
 
 const ORDER: PlanId[] = ["starter", "growth"];
-/** Two boxes, Pro and Max. The free trial is the way in, so it is one line above them, not a third box to compare. */
+/** Free trial, Pro and Max side by side: the trial is the way in, Pro is the highlight for visitors. */
 export function PlanCards() {
   const { signedIn, plan } = usePlan();
   return (
     <>
-    <p className="trialline"><b>Try it free for {TRIAL_DAYS} days.</b> No card. See your first {MONTHLY.trial.leads} leads, {MONTHLY.trial.whatsappNew + MONTHLY.trial.emailNew} first messages and {MONTHLY.trial.articles} articles, then choose a plan to keep going.</p>
     <div className="plans">
+      <div className="plan trial">
+        <div><h3 style={{ fontSize: 24, fontWeight: 600, margin: 0 }}>Free trial</h3><p>Try the whole team for {TRIAL_DAYS} days</p></div>
+        <div><strong>$0</strong> <span>/{TRIAL_DAYS} days, no card</span></div>
+        <ul>
+          <li>{MONTHLY.trial.leads} new leads found</li>
+          <li>{MONTHLY.trial.whatsappNew + MONTHLY.trial.emailNew} new leads messaged ({MONTHLY.trial.whatsappNew} on WhatsApp, {MONTHLY.trial.emailNew} by email)</li>
+          <li>{MONTHLY.trial.articles} articles</li>
+          <li>{MONTHLY.trial.audits} website audits</li>
+          <li>{MONTHLY.trial.keywords} keyword research runs</li>
+          <li>{MONTHLY.trial.images} AI images</li>
+        </ul>
+        <p className="lucky"><b>Feeling lucky?</b> Your free trial may be extended if you are one of our lucky customers.</p>
+        <AuthLink guestHref="/signup" guestLabel="Start free trial" authedHref="/dashboard" authedLabel="Go to dashboard" className="btn" />
+      </div>
       {ORDER.map((id) => {
         const p = PLANS[id];
         const mine = signedIn && plan === id;

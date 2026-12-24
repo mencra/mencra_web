@@ -907,3 +907,15 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .pricing .narrow{margin-top:24px}
 .v3 .pricing .trialline{max-width:1000px;margin-top:32px;border:0;background:#f4f3f0;border-radius:18px;padding:14px 22px;font-size:15.5px}
 .v3 .pricing .narrow{max-width:1000px}
+
+/* Free trial, Pro and Max in one row */
+.v3 .plans{grid-template-columns:repeat(3,minmax(0,1fr));max-width:1040px;gap:18px}
+.v3 .pricing .plans{max-width:1040px}
+.v3 .plan.trial{background:#fff}
+.v3 .plan .lucky{font-size:14.5px;line-height:22px;color:#33312d;background:#f4f3f0;border-radius:14px;padding:12px 14px;margin:0}
+.v3 .plan.hot .lucky{background:rgba(255,255,255,.55)}
+.v3 .plan.trial .btn{background:#fff;color:#000;border:1.5px solid #1b1a18;box-shadow:none}
+.v3 .plan strong{font-size:48px}
+.v3 .plan span{font-size:15px}
+@media (max-width:900px){.v3 .plans{grid-template-columns:1fr}}
+.v3 .pricing .trialline,.v3 .pricing .waitlist,.v3 .pricing .scroll{max-width:1040px}
