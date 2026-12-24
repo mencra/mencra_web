@@ -880,3 +880,30 @@ html:has(.lightbox[open]){overflow:hidden}
   .v3 .post>.toc a{color:var(--muted);text-decoration:none}
 }
 .v3 main .wrap>h2.mid{font-size:clamp(26px,3vw,34px);font-weight:650;letter-spacing:-.03em;line-height:1.15;margin:8px 0 14px}
+
+/* Home blog cards: framed screenshot, arrow hint that the whole card opens the article */
+.v3 .blogcard .bd{position:relative;padding-right:64px}
+.v3 .blogcard .bd::after{content:"→";position:absolute;top:18px;right:18px;width:34px;height:34px;border-radius:50%;display:grid;place-items:center;background:#f4f3f0;color:#1b1a18;font-size:16px;transition:background-color .25s ease,color .25s ease,transform .25s var(--glide)}
+.v3 .blogcard:hover .bd::after{background:#1b1a18;color:#fff;transform:translateX(2px)}
+@media (max-width:900px) and (min-width:521px){
+  .v3 .blogcard .cv{padding:16px 0 0 16px;display:flex;align-items:flex-start;background:linear-gradient(160deg,#dff3ea,#cfe6f5 55%,#e6defb)}
+  .v3 .blogcard .cv img{width:100%;height:auto;min-height:100%;object-fit:cover;object-position:top left;border-radius:12px 0 0 0;border-right:0}
+  .v3 .blogcard .bd{justify-content:center;padding:22px 64px 22px 24px}
+}
+
+/* Pricing page: centred title, plan cards and table share one width */
+.v3 .pricing h1.big{text-align:center;margin:0 auto;max-width:900px}
+.v3 .pricing h1.big+.lead{text-align:center;margin:16px auto 0;max-width:700px!important}
+.v3 .pricing .plans{max-width:1000px;gap:20px;margin-top:36px}
+.v3 .pricing .plan{border-radius:28px;padding:32px;box-shadow:0 1px 2px rgba(27,26,24,.04),0 18px 40px -26px rgba(27,26,24,.3)}
+.v3 .pricing .plan h3{font-size:26px;font-weight:650;letter-spacing:-.02em}
+.v3 .pricing .plan li{font-size:15.5px;padding:8px 0}
+.v3 .pricing .waitlist{max-width:1000px;margin:24px auto 0;text-align:center;background:#f4f3f0;border-radius:18px;padding:16px 22px;font-size:15.5px;line-height:25px}
+.v3 .pricing .scroll{max-width:1000px;margin:32px auto 0;background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:24px;overflow:hidden;box-shadow:0 1px 2px rgba(27,26,24,.04)}
+.v3 .pricing .cmp{margin:0;font-size:15.5px}
+.v3 .pricing .cmp caption{padding:18px 20px 12px;font-weight:600;color:#1b1a18}
+.v3 .pricing .cmp th,.v3 .pricing .cmp td{padding:14px 20px}
+.v3 .pricing .cmp tbody tr:hover{background:#faf9f7}
+.v3 .pricing .narrow{margin-top:24px}
+.v3 .pricing .trialline{max-width:1000px;margin-top:32px;border:0;background:#f4f3f0;border-radius:18px;padding:14px 22px;font-size:15.5px}
+.v3 .pricing .narrow{max-width:1000px}
