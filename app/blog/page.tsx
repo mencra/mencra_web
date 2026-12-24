@@ -32,31 +32,45 @@ export default function BlogPage() {
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
         <div className="wrap">
-          <h1 className="big bloghead">{BRAND.name} blog: AI marketing for small business</h1>
-          <p className="lead" style={{ maxWidth: 620 }}>{description}</p>
-          <h2 className="mid" style={{ marginTop: 32 }}>Latest articles</h2>
-          <ul className="featured">
-            {POSTS.map((p) => (
+          <header className="blh">
+            <h1>{BRAND.name} blog: AI marketing for small business</h1>
+            <p>{description}</p>
+          </header>
+          {POSTS[0] && (
+            <Link href={`/blog/${POSTS[0].slug}`} className="leadpost">
+              <span className="pic"><img {...shotProps(POSTS[0].cover)} sizes="(max-width: 900px) 92vw, 640px" alt="" /></span>
+              <span className="txt">
+                <span className="meta"><b>{POSTS[0].category}</b> · <time dateTime={POSTS[0].updated ?? POSTS[0].date}>{longDate(POSTS[0].updated ?? POSTS[0].date)}</time></span>
+                <h2>{POSTS[0].title}</h2>
+                <p>{POSTS[0].answer}</p>
+                <span className="go">Read the post <i aria-hidden>→</i></span>
+              </span>
+            </Link>
+          )}
+          <h2 className="subh">Latest</h2>
+          <ul className="pgrid">
+            {POSTS.slice(1).map((p) => (
               <li key={p.slug}>
-                <div>
-                  <time dateTime={p.updated ?? p.date}>{longDate(p.updated ?? p.date)}</time>
-                  <h3><Link href={`/blog/${p.slug}`}>{p.title}</Link></h3>
-                  <p>{p.answer}</p>
-                  <Link href={`/blog/${p.slug}`} className="btn">Read the article <i>→</i></Link>
-                </div>
-                <Link href={`/blog/${p.slug}`} className="cover" tabIndex={-1} aria-hidden="true"><img {...shotProps(p.cover)} sizes="(max-width: 900px) 90vw, 560px" /></Link>
+                <Link href={`/blog/${p.slug}`} className="pc">
+                  <span className="pic"><img {...shotProps(p.cover)} sizes="(max-width: 900px) 92vw, 380px" alt="" loading="lazy" /></span>
+                  <span className="meta"><b>{p.category}</b> · <time dateTime={p.updated ?? p.date}>{longDate(p.updated ?? p.date)}</time></span>
+                  <h3>{p.title}</h3>
+                  <p>{p.description}</p>
+                </Link>
               </li>
             ))}
           </ul>
           <section className="pad">
-            <h2 className="mid">Guides by topic</h2>
-            {CATEGORIES.map((c) => {
-              const list = POSTS.filter((p) => p.category === c);
-              return list.length ? <div key={c}><h3 style={{ marginTop: 20 }}>{c}</h3><ul className="ticks">{list.map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`} style={{ textDecoration: "underline" }}>{p.title}</Link></li>)}</ul></div> : null;
-            })}
+            <h2 className="subh">Guides by topic</h2>
+            <div className="topics">
+              {CATEGORIES.map((c) => {
+                const list = POSTS.filter((p) => p.category === c);
+                return list.length ? <div key={c} className="topic"><h3>{c}</h3><ul>{list.map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`}>{p.title}</Link></li>)}</ul></div> : null;
+              })}
+            </div>
           </section>
-          <section className="pad center">
-            <h2 className="mid">Meet the agents</h2>
+          <section className="pad">
+            <h2 className="subh">Meet the agents</h2>
             <p className="chiprow center">{SERVICES.map((x) => <Link key={x.slug} href={`/services/${x.slug}`}>{x.agent}: {x.name}</Link>)}</p>
           </section>
         </div>

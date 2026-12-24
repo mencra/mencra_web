@@ -8,7 +8,6 @@ import { Nav } from "@/components/landing-v3/Nav";
 import { Footer } from "@/components/landing-v3/Footer";
 import { Lightbox } from "@/components/landing-v3/Lightbox";
 import { Screen } from "@/components/landing-v3/Screen";
-import { AgentPicture } from "@/components/landing-v3/AgentPicture";
 import { SERVICES } from "@/lib/services";
 import { POSTS } from "@/lib/blog";
 import type { ShotId } from "@/lib/shots";
@@ -29,7 +28,6 @@ export const generateStaticParams = () => SERVICES.map((s) => ({ slug: s.slug })
 
 const find = (slug: string) => SERVICES.find((s) => s.slug === slug);
 
-const ART: Record<string, string> = { "business-learning": "audit", "keyword-research": "leads", "lead-finding": "leads", whatsapp: "talk", email: "talk", articles: "write", "seo-check": "write", "images-and-social": "story", "website-audit": "audit" };
 
 /** The dashboard screen for each member; those without one yet show none. */
 const SHOT: Record<string, ShotId> = { "business-learning": "dashboard", "keyword-research": "keywords", "lead-finding": "leads", whatsapp: "whatsapp", articles: "article", "images-and-social": "images", "website-audit": "audit" };
@@ -86,15 +84,10 @@ export default async function ServicePage({ params }: Props) {
             <p className="answer">{seo.answer}</p>
           </section>
 
-          {shot ? (
+          {shot && (
             <section className="pad">
               <h2 className="mid center">{s.agent} in the MenCra dashboard</h2>
               <div className="screens single"><Screen id={shot} sizes="(max-width: 900px) 94vw, 900px" /></div>
-            </section>
-          ) : (
-            <section className="pad">
-              <h2 className="mid center">What {s.agent} works on</h2>
-              <AgentPicture slug={s.slug} sizes="560px" className="solo" />
             </section>
           )}
 
@@ -103,7 +96,6 @@ export default async function ServicePage({ params }: Props) {
             <ol className="steps">
               {guide.steps.map(([title, text], i) => <li key={title} className="box"><b>{i + 1}</b><h3>{title}</h3><p>{text}</p></li>)}
             </ol>
-            <img className="band" src={`/art/${ART[s.slug]}.webp`} alt="" loading="lazy" />
           </section>
 
           {seo.sections.map((sec) => (
@@ -123,29 +115,29 @@ export default async function ServicePage({ params }: Props) {
             </div>
           </section>
 
-          <section className="pad narrow">
-            <h2 className="mid">Everything {s.agent} does</h2>
-            <ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul>
-            <h2 className="mid">{s.agent}: limits to know about</h2>
-            <ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul>
+          <section className="pad">
+            <div className="twocol">
+              <div className="panel"><h2>Everything {s.agent} does</h2><ul className="ticks">{s.how.map((h) => <li key={h}>{h}</li>)}</ul></div>
+              <div className="panel"><h2>{s.agent}: limits to know about</h2><ul className="ticks">{guide.limits.map((h) => <li key={h}>{h}</li>)}</ul></div>
+            </div>
           </section>
 
-          <section className="pad narrow" aria-labelledby="faq">
-            <h2 id="faq" className="mid">{seo.faqHeading}</h2>
-            {seo.faq.map((f) => <div key={f.q} style={{ marginTop: 22 }}><h3>{f.q}</h3><p style={{ marginTop: 6 }}>{f.a}</p></div>)}
+          <section className="pad" aria-labelledby="faq">
+            <h2 id="faq" className="mid center">{seo.faqHeading}</h2>
+            <div className="faqgrid">{seo.faq.map((f) => <div key={f.q} className="faqcard"><h3>{f.q}</h3><p>{f.a}</p></div>)}</div>
           </section>
 
           <section className="pad narrow">
             <h2 className="mid">Pricing and daily limits for {seo.phrase}</h2>
-            <p style={{ marginTop: 16 }}>{seo.daily ?? `${s.agent} is included in the free trial, ${PLANS.starter.name} and ${PLANS.growth.name}.`} The free trial lasts {TRIAL_DAYS} days and needs no card. After that {PLANS.starter.name} is ${PLANS.starter.price} a month and {PLANS.growth.name} is ${PLANS.growth.price} a month. <Link href="/pricing" style={{ textDecoration: "underline" }}>Compare the plans</Link>.</p>
+            <p className="pricenote">{seo.daily ?? `${s.agent} is included in the free trial, ${PLANS.starter.name} and ${PLANS.growth.name}.`} The free trial lasts {TRIAL_DAYS} days and needs no card. After that {PLANS.starter.name} is ${PLANS.starter.price} a month and {PLANS.growth.name} is ${PLANS.growth.price} a month. <Link href="/pricing" style={{ textDecoration: "underline" }}>Compare the plans</Link>.</p>
           </section>
 
-          <nav aria-label="Related pages" className="pad narrow">
-            <h2 className="mid">Works with the rest of the MenCra team</h2>
-            <ul className="ticks">{seo.related.map(([label, href]) => <li key={href}><Link href={href} style={{ textDecoration: "underline" }}>{label}</Link></li>)}</ul>
-            <ul className="chips" style={{ marginTop: 20 }}>{SERVICES.filter((o) => o.slug !== s.slug).map((o) => <li key={o.slug}><Link className="chip" href={`/services/${o.slug}`}>{o.agent}: {o.name}</Link></li>)}</ul>
-            <p style={{ marginTop: 20, textDecoration: "underline" }}>{POSTS.map((p) => <Link key={p.slug} href={`/blog/${p.slug}`}>{p.title}</Link>)}</p>
-            <p className="small" style={{ marginTop: 20, opacity: 0.7 }}>Last updated {longDate(updated)}</p>
+          <nav aria-label="Related pages" className="pad">
+            <h2 className="mid center">Works with the rest of the MenCra team</h2>
+            <ul className="chips">{seo.related.map(([label, href]) => <li key={href}><Link className="chip dark" href={href}>{label}</Link></li>)}</ul>
+            <ul className="chips">{SERVICES.filter((o) => o.slug !== s.slug).map((o) => <li key={o.slug}><Link className="chip" href={`/services/${o.slug}`}>{o.agent}: {o.name}</Link></li>)}</ul>
+            <ul className="relposts">{POSTS.map((p) => <li key={p.slug}><Link href={`/blog/${p.slug}`}>{p.title}</Link></li>)}</ul>
+            <p className="small updated">Last updated {longDate(updated)}</p>
           </nav>
         </div>
 

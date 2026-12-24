@@ -730,3 +730,122 @@ html:has(.lightbox[open]){overflow:hidden}
 .v3 .bloghead{text-align:left;font-size:clamp(36px,5vw,60px);line-height:1.04;font-weight:650;letter-spacing:-.04em;max-width:900px}
 .v3 .bloghead+.lead{text-align:left;margin-left:0;font-size:19px;line-height:30px;color:#46443f}
 .v3 .agenthead .tag{box-shadow:none;letter-spacing:.14em}
+@media (max-width:900px){.v3 .agenthead{gap:8px}.v3 .agenthead .portrait img{max-width:200px}}
+/* FAQ accordions inside policy pages: the shared component draws its own "+", so the site-wide one is switched off here */
+.v3.legal summary{padding:16px 22px;font-size:16px;font-weight:600;align-items:center}
+.v3.legal summary::after{content:none}
+.v3.legal details{border-bottom:0}
+.v3.legal .legal-body summary h3,.v3.legal .legal-faq summary h3{margin:0;font-size:16px;line-height:24px;font-weight:600}
+.v3.legal details p{margin:0;padding:0 22px 20px;font-size:15.5px;line-height:25px;animation:none}
+.v3.legal .legal-body section[aria-label]{padding-bottom:12px;margin-bottom:28px;border-bottom:0}
+.v3.legal .legal-body section[aria-label] h2{font-size:24px;margin-bottom:14px}
+.v3.legal .legal-body section[aria-label]>div{border-radius:20px;box-shadow:0 1px 2px rgba(27,26,24,.04)}
+.v3.legal summary{display:flex;justify-content:space-between;gap:16px}.v3.legal summary h3{flex:1;min-width:0}.v3.legal summary>span{flex:none}
+.v3.legal details>summary{width:100%;box-sizing:border-box}
+
+/* ===== Premium pass: whole cards are links, sticky side lists, compact prose pages ===== */
+.v3 .person{position:relative;cursor:pointer}
+.v3 .person:not(.note) .who h4 a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:inherit}
+.v3 .person .seemore{z-index:2}
+.v3 .person:not(.note):hover{transform:translateY(-3px);box-shadow:0 1px 2px rgba(27,26,24,.05),0 26px 50px -24px rgba(27,26,24,.3)}
+.v3 .blogcard{border-radius:24px;border-color:rgba(27,26,24,.09);box-shadow:0 1px 2px rgba(27,26,24,.04),0 12px 30px -20px rgba(27,26,24,.25)}
+.v3 .blogcard .cv{background:linear-gradient(160deg,#ece6ff,#f7f4ff);padding:14px 14px 0;aspect-ratio:16/10}
+.v3 .blogcard .cv img{border-radius:12px 12px 0 0;border:1px solid rgba(27,26,24,.1);border-bottom:0;box-shadow:0 18px 34px -16px rgba(27,26,24,.35);object-position:top}
+.v3 .blogcard .bd{padding:20px 22px 24px;gap:10px}
+.v3 .blogcard .cat{align-self:flex-start;padding:3px 10px;border-radius:99px;background:#e8f5ee}
+.v3 .blogcard h3{font-size:21px;line-height:27px;letter-spacing:-.02em;font-weight:650}
+.v3 .blogcard:hover h3{color:#3859f9}
+
+/* blog index: whole card opens the article */
+.v3 .featured li{position:relative;cursor:pointer}
+.v3 .featured li>div{padding-bottom:6px}
+.v3 .featured li p{margin-bottom:6px}
+.v3 .featured h3 a::after{content:"";position:absolute;inset:0;z-index:1;border-radius:28px}
+.v3 .topics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin-top:28px}
+.v3 .topic{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:22px;padding:22px 24px;box-shadow:0 1px 2px rgba(27,26,24,.04)}
+.v3 .topic h3{font-size:13px;letter-spacing:.08em;text-transform:uppercase;font-weight:700;color:var(--green);margin:0 0 12px}
+.v3 .topic ul{list-style:none;padding:0;margin:0;display:grid;gap:4px}
+.v3 .topic a{display:block;padding:9px 0;font-size:16px;line-height:23px;font-weight:550;color:#1b1a18;text-decoration:none;border-top:1px solid rgba(27,26,24,.07)}
+.v3 .topic li:first-child a{border-top:0}
+.v3 .topic a:hover{color:#3859f9}
+@media (max-width:900px){.v3 .topics{grid-template-columns:1fr}}
+
+/* sticky side lists */
+.v3 .legal-grid>aside{align-self:stretch}
+@media (min-width:1180px){
+  .v3 .post{max-width:1120px;display:grid;grid-template-columns:250px minmax(0,1fr);column-gap:64px;align-items:start}
+  .v3 .post>*{grid-column:2;min-width:0}
+  .v3 .post>.toc{grid-column:1;grid-row:1/span 60;position:sticky;top:96px;align-self:start;margin:0;padding:0 0 0 18px;border:0;border-left:1px solid var(--line);border-radius:0;max-height:calc(100vh - 120px);overflow:auto}
+  .v3 .post>.toc ol{columns:1;list-style:none;padding:0;margin:10px 0 0}
+  .v3 .post>.toc li{font-size:14.5px;line-height:21px;padding:6px 0}
+  .v3 .post>.toc a{color:var(--muted);text-decoration:none}
+  .v3 .post>.toc a:hover{color:#000}
+}
+
+/* prose pages (About, Pricing notes, service details): readable width, calmer headings, tick lists as cards */
+.v3 .narrow{max-width:920px}
+.v3 .narrow h2.mid,.v3.agent .narrow h2.mid{font-size:clamp(26px,3vw,34px);line-height:1.15;font-weight:650;letter-spacing:-.03em;margin:0 0 6px}
+.v3 .narrow .ticks{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:16px 0 48px}
+.v3 .narrow .ticks li{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:16px;padding:16px 18px;font-size:16px;line-height:25px;color:#33312d;box-shadow:0 1px 2px rgba(27,26,24,.03)}
+.v3 .narrow .ticks li:only-child{grid-column:1/-1}
+.v3 .narrow p{font-size:17px;line-height:28px}
+@media (max-width:760px){.v3 .narrow .ticks{grid-template-columns:1fr}}
+
+/* service pages */
+.v3.agent .pad{padding-block:36px}
+.v3.agent .band{display:none}
+.v3.agent .steps{margin-top:24px}
+.v3.agent .bento{margin-top:24px}
+.v3 .twocol{display:grid;grid-template-columns:1fr 1fr;gap:20px}
+.v3 .panel{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:26px;padding:28px 28px 12px;box-shadow:0 1px 2px rgba(27,26,24,.04),0 14px 34px -22px rgba(27,26,24,.22)}
+.v3 .panel h2{font-size:24px;line-height:1.2;font-weight:650;letter-spacing:-.025em;margin:0 0 16px}
+.v3 .panel .ticks{margin:0 0 16px;gap:10px}
+.v3 .panel .ticks li{background:none;border:0;box-shadow:none;padding:0;font-size:16px;line-height:25px;color:#33312d}
+.v3 .faqgrid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:28px}
+.v3 .faqcard{background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:22px;padding:24px 26px;box-shadow:0 1px 2px rgba(27,26,24,.04)}
+.v3 .faqcard h3{font-size:18px;line-height:26px;font-weight:650;letter-spacing:-.01em;margin:0 0 8px}
+.v3 .faqcard p{font-size:16px;line-height:26px;color:var(--muted);margin:0}
+.v3 .pricenote{margin-top:12px;background:#f4f3f0;border-radius:20px;padding:20px 24px}
+.v3 .relposts{list-style:none;padding:0;margin:28px auto 0;max-width:760px;display:grid;gap:0;background:#fff;border:1px solid rgba(27,26,24,.09);border-radius:20px;overflow:hidden}
+.v3 .relposts a{display:block;padding:14px 20px;font-size:16px;font-weight:550;color:#1b1a18;text-decoration:none;border-top:1px solid rgba(27,26,24,.07)}
+.v3 .relposts li:first-child a{border-top:0}
+.v3 .relposts a:hover{background:var(--cream);color:#3859f9}
+.v3 .chip.dark{background:#1b1a18;color:#fff;border-color:#1b1a18}
+.v3 .updated{text-align:center;margin-top:22px;color:var(--muted);opacity:.8}
+@media (max-width:900px){.v3 .twocol,.v3 .faqgrid{grid-template-columns:1fr}.v3 .panel{padding:22px 20px 8px}}
+
+/* ===== Blog index in the AI Fiesta layout: plain header, one lead story, a tight grid, no boxes around text ===== */
+.v3 .blh{padding:8px 0 36px;max-width:760px}
+.v3 .blh h1{font-size:clamp(34px,4.6vw,56px);line-height:1.05;font-weight:600;letter-spacing:-.04em;margin:0 0 14px;text-align:left}
+.v3 .blh p{font-size:19px;line-height:30px;color:#5a5852;margin:0}
+.v3 .leadpost{display:grid;grid-template-columns:1.15fr 1fr;gap:48px;align-items:center;text-decoration:none;color:inherit;padding-bottom:44px;border-bottom:1px solid var(--line)}
+.v3 .pic{display:block;background:linear-gradient(160deg,#dff3ea,#cfe6f5 55%,#e6defb);border-radius:28px;padding:22px 22px 0;overflow:hidden;aspect-ratio:16/10}
+.v3 .pic img{display:block;width:100%;height:100%;object-fit:cover;object-position:top;border-radius:12px 12px 0 0;border:1px solid rgba(27,26,24,.1);border-bottom:0;box-shadow:0 22px 44px -18px rgba(27,26,24,.4);transition:transform .5s var(--glide)}
+.v3 .leadpost:hover .pic img,.v3 .pc:hover .pic img{transform:translateY(-4px)}
+.v3 .meta{display:block;font-size:14px;color:#6b6963}
+.v3 .meta b{color:var(--green);font-weight:650}
+.v3 .leadpost .meta{margin-bottom:12px}
+.v3 .leadpost h2{font-size:clamp(28px,3.2vw,42px);line-height:1.1;font-weight:600;letter-spacing:-.035em;margin:0 0 14px}
+.v3 .leadpost p{font-size:17px;line-height:27px;color:#5a5852;margin:0 0 20px;display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden}
+.v3 .go{font-weight:650;font-size:15px}
+.v3 .go i{display:inline-block;font-style:normal;transition:transform .25s var(--glide)}
+.v3 .leadpost:hover .go i{transform:translateX(4px)}
+.v3 .leadpost:hover h2,.v3 .pc:hover h3{color:#3859f9}
+.v3 .subh{font-size:26px;font-weight:600;letter-spacing:-.03em;margin:36px 0 22px;text-align:left}
+.v3 .pgrid{list-style:none;padding:0;margin:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:36px 28px}
+.v3 .pc{display:block;text-decoration:none;color:inherit}
+.v3 .pc .pic{border-radius:22px;padding:16px 16px 0;margin-bottom:16px}
+.v3 .pc .meta{margin-bottom:8px;font-size:13.5px}
+.v3 .pc h3{font-size:21px;line-height:27px;font-weight:600;letter-spacing:-.02em;margin:0 0 8px}
+.v3 .pc p{font-size:15.5px;line-height:24px;color:#5a5852;margin:0;display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden}
+.v3 main .wrap>.pad{padding-block:32px}
+@media (max-width:900px){.v3 .leadpost{grid-template-columns:1fr;gap:22px}.v3 .pgrid{grid-template-columns:1fr;gap:30px}}
+@media (min-width:901px) and (max-width:1100px){.v3 .pgrid{grid-template-columns:repeat(2,minmax(0,1fr))}}
+/* inner page titles: left aligned and sized for reading, like the reference */
+.v3 h1.big{font-size:clamp(34px,4.6vw,56px);line-height:1.06;font-weight:600;letter-spacing:-.04em;text-align:left;max-width:860px;margin-inline:0}
+.v3 h1.big+.lead,.v3 h1.big+p{text-align:left;margin-left:0;font-size:19px;line-height:30px}
+.v3 main .wrap>.pad>.mid.center{font-size:clamp(26px,3vw,34px);font-weight:650;letter-spacing:-.03em;line-height:1.15}
+.v3 .chiprow{justify-content:flex-start}
+.v3 .narrow h2.mid{margin-top:40px}
+.v3 .narrow>h2.mid:first-child{margin-top:0}
+.v3 .narrow h3{margin-top:18px}

@@ -191,7 +191,6 @@ export default function Landing() {
                     <span className="cat">{p.category}</span>
                     <h3>{p.title}</h3>
                     <p>{p.description}</p>
-                    <span className="rd">Read the article →</span>
                   </span>
                 </Link>
               </li>
