@@ -2696,6 +2696,36 @@ export default function MrLxwaDashboard({
   // dashboard link (the sidebar, the buttons inside pages), so no link needs wiring by hand.
   const [navPending, setNavPending] = useState<string | null>(null);
   useEffect(() => { setNavPending(null); }, [pathname]);
+  // Agents working in the background (leads, audit, Site Brain...) are not steps of the chat order, so the count below used to say 0 / 10 while Mr. Leads ran.
+  // Same feed as the progress card in the corner, polled only while this tab is visible.
+  const [bgBusy, setBgBusy] = useState<string[]>([]);
+  // Bumped while a background agent runs and once more when it stops, so the plan meters (leads found...) follow the work instead of waiting for a page reload.
+  const [usageTick, setUsageTick] = useState(0);
+  const wasBusy = useRef(false);
+  useEffect(() => {
+    let alive = true;
+    let timer: ReturnType<typeof setTimeout>;
+    const poll = async () => {
+      clearTimeout(timer);
+      if (document.hidden) return;
+      let busy = false;
+      try {
+        const d = await fetch("/api/dashboard/activity", { cache: "no-store" }).then((r) => r.json());
+        if (alive && d?.ok) {
+          const ids = Array.from(new Set<string>((d.items as { agent: string; status: string }[]).filter((i) => i.status === "running").map((i) => i.agent)));
+          busy = ids.length > 0;
+          setBgBusy((prev) => (prev.join() === ids.join() ? prev : ids));
+          if (busy || wasBusy.current) setUsageTick((n) => n + 1);
+          wasBusy.current = busy;
+        }
+      } catch { /* keep the last count; the next poll tries again */ }
+      if (alive) timer = setTimeout(poll, busy ? 5000 : 15000);
+    };
+    const wake = () => { void poll(); };
+    void poll();
+    document.addEventListener("visibilitychange", wake);
+    return () => { alive = false; clearTimeout(timer); document.removeEventListener("visibilitychange", wake); };
+  }, []);
   useEffect(() => {
     if (!navPending) return;
     const t = setTimeout(() => setNavPending(null), 10_000); // never stay "loading" for ever (a blocked navigation, a failed request)
@@ -2843,7 +2873,8 @@ export default function MrLxwaDashboard({
   const serviceAgents: Agent[] = AGENT_META_SERVICES.map((m) => ({ ...m, status: m.fixedStatus ?? "Waiting" }));
   const allAgents: Agent[] = [...agentsLeft, ...agentsRight];
   const realAgents = allAgents.filter((a) => a.status !== "Planned");
-  const workingAgentsCount = realAgents.filter((a) => a.status === "Working").length;
+  // Working on the current order, or working in the background right now.
+  const workingAgentsCount = realAgents.filter((a) => a.status === "Working" || bgBusy.includes(a.id)).length;
   const connLabel =
     live.connected === "live" ? "All Systems Operational"
     : live.connected === "polling" ? "Reconnecting…"
@@ -3805,7 +3836,7 @@ export default function MrLxwaDashboard({
               <span className="shrink-0 font-medium tabular-nums">{queuedTasksList.length}</span>
             </div>
           )}
-          <SidebarUsage refreshKey={live.tasks.filter((t) => isTerminalTask(t.status)).length} />
+          <SidebarUsage refreshKey={live.tasks.filter((t) => isTerminalTask(t.status)).length + usageTick} />
         </div>
       </nav>
 
