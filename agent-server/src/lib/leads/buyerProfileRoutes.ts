@@ -17,6 +17,7 @@ import { env } from "../../env.js";
 import { completeJson } from "../llm.js";
 import { loadActiveProfile, saveProfile, buyerProfileReady, type SiteProfile } from "../siteProfile.js";
 import { draftBuyerProfile, sanitizeBuyerProfile, describeBuyerProfile } from "./buyerProfile.js";
+import { ownCustomers } from "./discoverySources.js";
 
 function authed(req: Request, res: Response): boolean {
   if (env.AGENT_SERVER_TOKEN) {
@@ -67,7 +68,8 @@ export function mountBuyerProfile(app: Express): void {
       const row = await loadActiveProfile(tenantId);
       if (!row) return res.status(409).json({ ok: false, error: "Run the website analysis first — there is no Site Brain to work out your ideal customers from yet." });
 
-      const result = await draftBuyerProfile(row.profile, (p) => completeJson(p));
+      const { data: tenant } = await supabase.from("tenants").select("website_url").eq("id", tenantId).maybeSingle();
+      const result = await draftBuyerProfile(row.profile, (p) => completeJson(p), await ownCustomers(tenant?.website_url));
       if (!result.ok) return res.status(422).json({ ok: false, error: result.reason });
 
       const saved = await persist(tenantId, row.profile, result.buyerProfile, "agent:buyer-profile", row.built_from);

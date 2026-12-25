@@ -4,6 +4,7 @@ import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { supabase } from "../supabase.js";
 import { completeJson } from "../lib/llm.js";
 import { draftBuyerProfile } from "../lib/leads/buyerProfile.js";
+import { ownCustomers } from "../lib/leads/discoverySources.js";
 import { detectPricing, rangeIsGrounded } from "../lib/pricing.js";
 import { detectBusinessDetails } from "../lib/businessDetails.js";
 import { embed } from "../lib/embeddings.js";
@@ -746,7 +747,7 @@ export class AnalystAgent extends Agent {
         profile.buyer_profile = previous.profile.buyer_profile;
       } else {
         ctx.onProgress({ phase: "buyers", label: "Working out who buys from you..." });
-        const drafted = await draftBuyerProfile(profile, (p) => completeJson(p));
+        const drafted = await draftBuyerProfile(profile, (p) => completeJson(p), await ownCustomers((tenant as any)?.website_url));
         if (drafted.ok) {
           profile.buyer_profile = drafted.buyerProfile;
           ctx.log(`drafted buyer profile: ${drafted.buyerProfile.buyer_segments.map((x) => x.name).join(", ")}`);

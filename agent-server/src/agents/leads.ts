@@ -13,6 +13,7 @@ import { maxRounds, shouldTopUp, newSeen, markSeen, pickNew, mergeResults, short
 import { expandTerms } from "../lib/leads/queryExpand.js";
 import { directoryConfigured } from "../lib/leads/discoverySources.js";
 import { buildFindLeadsOutput, runPipeline, type LeadRecord, type PipelineDeps } from "../lib/leads/pipeline.js";
+import { ownCustomers } from "../lib/leads/discoverySources.js";
 import { makeScraplingAwareFetcher, scraplingConfigured } from "../lib/leads/scraplingClient.js";
 import { POLICY, RunLedger, SendAttemptError, assertDraftOnly, domainOf, nameKey, phoneKey, stripWww, type SenderIdentity, type SuppressionEntry } from "../lib/leads/compliance.js";
 
@@ -100,7 +101,7 @@ export class LeadsAgent extends Agent {
     let profile: SiteProfile | null = profileRow?.profile ?? null;
     if (!query && !buyerProfileUsable(profile)) {
       ctx.onProgress({ phase: "icp", label: "Working out who buys from you..." });
-      const drafted = await draftBuyerProfile(profile, (p) => completeJson(p));
+      const drafted = await draftBuyerProfile(profile, (p) => completeJson(p), await ownCustomers(tenant?.website_url));
       if (!drafted.ok) {
         return {
           leads: [],

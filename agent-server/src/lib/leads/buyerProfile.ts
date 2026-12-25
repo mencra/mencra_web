@@ -41,7 +41,7 @@ const LEAD_GOALS: LeadGoal[] = ["customer", "sponsor", "partner", "distributor",
 /** Draft a buyer profile from the tenant's Site Brain. Returns a validated, UNCONFIRMED profile
  *  ready for the client to review — or {ok:false} with a reason when the Site Brain is too thin
  *  to draft from (no guessing: a profile with nothing to go on is a question, not an invention). */
-export async function draftBuyerProfile(profile: SiteProfile | null | undefined, llmJson: LlmJson): Promise<DraftResult> {
+export async function draftBuyerProfile(profile: SiteProfile | null | undefined, llmJson: LlmJson, customers: string[] = []): Promise<DraftResult> {
   const brain = profileBlock(profile);
   if (!brain.trim()) {
     return { ok: false, reason: "There is no Site Brain to work from yet — run the website analysis first, then draft your ideal customers." };
@@ -49,12 +49,13 @@ export async function draftBuyerProfile(profile: SiteProfile | null | undefined,
 
   let raw: unknown;
   try {
-    raw = await llmJson(buildDraftPrompt(brain));
+    raw = await llmJson(buildDraftPrompt(brain, customers));
   } catch (e) {
     return { ok: false, reason: `The buyer-profile drafter could not be reached: ${(e as Error).message}` };
   }
 
   const { buyerProfile, warnings } = validateDraft(raw, profile ?? null);
+  await dropNonBuyers(buyerProfile, llmJson, warnings);
   if (!buyerProfile.buyer_segments.length) {
     return { ok: false, reason: "The draft came back with no usable buyer segments — add the client's offering and audience to the Site Brain and try again." };
   }
@@ -76,11 +77,48 @@ export function isVagueSegment(name: string, terms: readonly string[] = []): boo
   return terms.length > 0 && terms.every((t) => generic.test(String(t).toLowerCase().trim()));
 }
 
-export function buildDraftPrompt(brainBlock: string): string {
+/** The second opinion. The drafter's usual mistake is listing a kind of organisation that SELLS the offer, or that
+ *  would never pay for it, so a separate pass asks only that question. It can only remove, never add, never removes
+ *  the last segment, and a failed or unreadable answer leaves the draft as it was. */
+async function dropNonBuyers(bp: BuyerProfile, llmJson: LlmJson, warnings: string[]): Promise<void> {
+  if (bp.buyer_segments.length < 2) return;
+  let raw: unknown;
+  try {
+    raw = await llmJson(
+      [
+        "A business sells the offer below. For each kind of organisation in the list, answer ONE question of fact:",
+        "is SELLING this same offer to others the main trade of that kind of organisation (a competitor of the business)?",
+        `THE OFFER: ${bp.offer ?? "not stated"}`,
+        `PROPOSED BUYERS: ${bp.buyer_segments.map((s) => `"${s.name}" (${s.why_buy})`).join("; ")}`,
+        "An organisation that would BUY or use the offer is not a seller of it: answer false for it. A broad category is fine.",
+        'Return STRICT JSON only: {"segments":[{"name":"exact name from the list","sells_the_offer":true or false}]}',
+      ].join("\n"),
+    );
+  } catch {
+    return;
+  }
+  for (const d of asRecords((raw as Record<string, unknown> | null)?.segments)) {
+    if (d.sells_the_offer !== true) continue; // only a plain yes removes a buyer
+    const i = bp.buyer_segments.findIndex((s) => norm(s.name) === norm(str(d.name)));
+    if (i < 0 || bp.buyer_segments.length < 2) continue;
+    warnings.push(`Dropped buyer segment "${bp.buyer_segments[i].name}" after a second check: it sells the same thing.`);
+    bp.buyer_segments.splice(i, 1);
+  }
+}
+
+export function buildDraftPrompt(brainBlock: string, customers: string[] = []): string {
   return [
     "You map a business to the kinds of organisations that BUY from it, so a sales tool can go",
     "find those buyers. You are given everything known about the business (its SITE BRAIN).",
     brainBlock,
+    ...(customers.length
+      ? [
+          "",
+          `PAST CUSTOMERS named on the business's own website: ${customers.slice(0, 30).join(", ")}.`,
+          "This is the strongest evidence of who buys: make buyer_segments the kinds of organisation these are. Set evidence_from to",
+          '"past customers on the website". Ignore any name here that is really a partner, a supplier, a tool or an award.',
+        ]
+      : []),
     "",
     "Return STRICT JSON, and ONLY the JSON object, in exactly this shape:",
     "{",
@@ -113,6 +151,9 @@ export function buildDraftPrompt(brainBlock: string): string {
     "4. Every buyer_segment, competitor_segment and buying_signal MUST set evidence_from to the",
     "   SITE BRAIN line it is justified by. If you cannot justify an item from the SITE BRAIN, do",
     "   NOT invent it — return a shorter list. Quality over quantity.",
+    "   competitor_segments is NEVER empty: whoever sells the offer is a competitor, and the offer itself is enough evidence. Give each",
+    "   3 to 6 cues that are specific phrases (the service name plus \"consultant\", \"agency\", \"certification body\"), never one",
+    "   general word a buyer's own name could also contain.",
     "5. Give 2 to 6 buyer_segments. Prefer fewer, well-justified ones.",
     "   Every segment must name a CONCRETE kind of organisation a person could type into a map search: \"manufacturing companies\",",
     "   \"dental clinics\", \"logistics firms\". NEVER write a segment like \"organisations of any size or sector\", \"all businesses\" or",

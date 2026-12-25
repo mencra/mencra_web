@@ -578,7 +578,10 @@ export async function serperSearch(icp: Icp, limit: number, fetchImpl: typeof fe
 function serperToCandidate(p: any): Candidate | null {
   const name = String(p?.title ?? "").trim();
   if (!name) return null;
-  const website = firstString(p?.website);
+  // Maps sometimes hands back a Google redirect ("google.com/goto?url=...") in place of the business's site. Saved as is, it reads as the
+  // website "google.com", which makes every later one look like a duplicate of the first.
+  const listed = firstString(p?.website);
+  const website = listed && !/(^|\.)google\.[a-z.]+$/i.test(domainOf(listed) ?? "") ? listed : undefined;
   const phone = firstString(p?.phoneNumber);
   return {
     name,
@@ -980,8 +983,8 @@ export async function jobsSearch(icp: Icp, limit: number, fetchImpl: typeof fetc
             app_key: key,
             what: what,
             ...(icp.geo ? { where: icp.geo } : {}),
+            // No content_type parameter: Adzuna answers HTTP 400 to it. The Accept header below asks for JSON.
             results_per_page: String(Math.min(50, Math.max(10, limit * 2))),
-            content_type: "application/json",
           }).toString();
         const res = await fetchImpl(url, { headers: { "Accept": "application/json" }, signal: AbortSignal.timeout(15_000) });
         if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -1083,6 +1086,12 @@ export function blend<T>(groups: { rows: T[]; weight: number }[]): T[] {
     });
     if (!took) return out;
   }
+}
+
+/** Scraped web pages first, map pins LAST: a map company is only reached once every company found on the web has
+ *  been tried, so a thin search still returns leads. */
+export function scrapedFirst<T>(scraped: T[], maps: T[]): T[] {
+  return [...scraped, ...maps];
 }
 
 /** Ask every source that can answer, in order of what this ICP needs, and report on the ones
@@ -1291,6 +1300,19 @@ export async function discover(icp: Icp, limit: number, deps: DiscoverDeps = {})
   // Web search, Maps and Places take turns (web weighs double; see blend()). Job boards and OpenStreetMap stay at
   // the back as top-ups, exactly where they were, so a weaker source never jumps ahead of a better one.
   // Web search leads, two for every Maps / Places one, each source best-first (website + usable phone first).
+  // With the page reader running, companies found on the open web are all tried first and map pins come last.
+  // Without it nothing can be mined, so the older even blend below stays.
+  if (scraplingConfigured()) {
+    const scraped = blend([
+      { rows: directoryRows, weight: 3 },
+      { rows: clientsRows, weight: 2 },
+      { rows: rankByQuality(webRows), weight: 2 },
+      { rows: newsRows, weight: 1 },
+      { rows: linkedinRows, weight: 1 },
+    ]);
+    const maps = blend([{ rows: rankByQuality(serperRows), weight: 1 }, { rows: rankByQuality(placesRows), weight: 1 }]);
+    return { candidates: [...scrapedFirst(scraped, [...jobsRows, ...maps]), ...osmRows], reports };
+  }
   const candidates = [
     // A competitor's named client is the strongest buyer evidence we have, so it leads (weight 2);
     // directory companies are a broad net like Maps (weight 1).
@@ -1308,14 +1330,27 @@ export async function discover(icp: Icp, limit: number, deps: DiscoverDeps = {})
   return { candidates, reports };
 }
 
-/** A TOP-UP round: the NEXT page of the two sources that can page (Google Maps and web search, both via Serper), nothing else.
- *  The other sources (competitor clients, directories, LinkedIn, news, Places, jobs, OpenStreetMap) return the same rows every
+/** A TOP-UP round: the NEXT page of the sources that can page (Google Maps and web search via Serper, and list pages
+ *  read by the page reader), nothing else. The other sources (competitor clients, directories, LinkedIn, news, Places, jobs, OpenStreetMap) return the same rows every
  *  time or cost a model call, so asking them again would only produce duplicates and spend quota. Never throws. */
 export async function discoverMore(icp: Icp, limit: number, page: number, deps: Pick<DiscoverDeps, "fetchImpl"> = {}): Promise<DiscoverResult> {
   const fetchImpl = deps.fetchImpl ?? fetch;
   const reports: SourceReport[] = [];
   const serperRows: Candidate[] = [];
   const webRows: Candidate[] = [];
+  const directoryRows: Candidate[] = [];
+
+  if (scraplingConfigured()) {
+    let note = "";
+    try {
+      const r = await directorySearch(icp, limit, fetchImpl, { search: makeSerperSearch(fetchImpl), page });
+      directoryRows.push(...r.candidates);
+      note = r.note;
+    } catch (e: any) {
+      note = `directory search failed: ${String(e?.message ?? e).slice(0, 120)}`;
+    }
+    reports.push({ id: "directory", label: "Business directories", configured: directoryConfigured(serperConfigured()), wired: true, envVars: ["SCRAPLING_SERVICE_URL"], used: true, found: directoryRows.length, note });
+  }
 
   let serperNote = "no SERPER_API_KEY";
   if (serperConfigured()) {
@@ -1339,6 +1374,10 @@ export async function discoverMore(icp: Icp, limit: number, page: number, deps: 
   }
   reports.push({ id: "web", label: "Web search", configured: serperConfigured(), wired: true, envVars: ["SERPER_API_KEY"], used: webSearchEnabled(), found: webRows.length, note: webNote });
 
+  if (scraplingConfigured()) {
+    const scraped = blend([{ rows: directoryRows, weight: 3 }, { rows: rankByQuality(webRows), weight: 2 }]);
+    return { candidates: scrapedFirst(scraped, rankByQuality(serperRows)), reports };
+  }
   return { candidates: blend([{ rows: rankByQuality(webRows), weight: 2 }, { rows: rankByQuality(serperRows), weight: 1 }]), reports };
 }
 

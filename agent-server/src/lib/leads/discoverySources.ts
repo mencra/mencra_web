@@ -114,8 +114,11 @@ export function directoryPageFromResult(r: any): string | null {
 export async function findDirectoryPages(icp: Icp, search: WebSearch, maxPages: number, maxQueries: number): Promise<string[]> {
   const out: string[] = [];
   const seen = new Set<string>();
+  const at = icp.geo ? ` ${icp.geo}` : "";
+  const inGeo = icp.geo ? ` in ${icp.geo}` : "";
   for (const q of directoryQueries(icp, maxQueries)) {
-    for (const query of [`${q} companies directory${icp.geo ? ` ${icp.geo}` : ""}`, `list of ${q}${icp.geo ? ` in ${icp.geo}` : ""}`]) {
+    // Different kinds of public list, so the pages read are not ten copies of the same aggregator.
+    for (const query of [`${q} companies directory${at}`, `list of ${q}${inGeo}`, `top ${q}${inGeo}`, `${q} association members${at}`, `${q} exhibitors list${at}`]) {
       let rows: any[] = [];
       try {
         rows = await search(query, icp.geo);
@@ -153,14 +156,22 @@ export function fillTemplate(template: string, q: string, geo: string | null): s
   return template.replace(/\{q\}/g, encodeURIComponent(q)).replace(/\{geo\}/g, encodeURIComponent(geo ?? ""));
 }
 
+/** What a list page links to besides its companies: other directories and marketplaces, and the site's own plumbing. */
+export function isListPageNoise(name: string, domain: string): boolean {
+  return /director(y|ies)|market ?place|yellow ?pages/i.test(`${name} ${domain}`) || /(^|\.)(wordpress\.org|dmca\.com|threads\.(net|com)|gravatar\.com)$/i.test(domain);
+}
+
 function toCandidate(c: FoundCompany, source: "directory" | "clients", why: string, attribution: string): Candidate | null {
   if (!c.website) return null; // see the header: no site, nothing to research or reach
   const domain = c.domain ?? domainOf(c.website);
+  if (source === "directory" && isListPageNoise(c.name, domain ?? "")) return null;
+  // A link whose text is the bare address ("acme.co.uk") names the company by its domain: drop the ending.
+  const name = /^(www\.)?[a-z0-9-]+(\.[a-z]{2,})+$/i.test(c.name) ? c.name.replace(/^www\./i, "").split(".")[0].replace(/-/g, " ").replace(/\b[a-z]/g, (x) => x.toUpperCase()) : c.name;
   return {
     // A competitor naming them as a client is dated by nothing, but it is the owner's best evidence
     // that this company buys what we sell — scored as intent (pipeline.intentPoints).
     ...(source === "clients" ? { intent: { kind: "competitor-client" as const, text: why, url: c.sourceUrl, at: null } } : {}),
-    name: c.name,
+    name,
     website: c.website,
     domain,
     phone: null,
@@ -178,8 +189,9 @@ export async function directorySearch(
   icp: Icp,
   limit: number,
   fetchImpl: typeof fetch = fetch,
-  opts: { search?: WebSearch | null } = {},
+  opts: { search?: WebSearch | null; page?: number } = {},
 ): Promise<ExtraSourceResult> {
+  const page = Math.max(1, opts.page ?? 1);
   if (!scraplingConfigured()) return { candidates: [], note: "no SCRAPLING_SERVICE_URL — directory search is off" };
   const templates = directoryTemplates();
   const search = autoDirectoriesEnabled() ? opts.search ?? null : null;
@@ -193,11 +205,13 @@ export async function directorySearch(
   // Every page to read, with the phrase it stands for: the owner's templates first (they chose
   // them), then the directory pages the search turned up.
   const targets: { url: string; q: string }[] = [];
-  for (const template of templates) for (const q of queries) targets.push({ url: fillTemplate(template, q, icp.geo), q });
+  if (page === 1) for (const template of templates) for (const q of queries) targets.push({ url: fillTemplate(template, q, icp.geo), q });
   let autoFound = 0;
   if (search) {
-    const maxPages = Math.max(1, Math.min(8, Number(process.env.LEADS_DIRECTORY_AUTO_PAGES) || 3));
-    const pages = await findDirectoryPages(icp, search, maxPages, Math.min(2, maxQ)).catch(() => [] as string[]);
+    const maxPages = Math.max(1, Math.min(20, Number(process.env.LEADS_DIRECTORY_AUTO_PAGES) || 10));
+    // A later round reads the NEXT pages the search turns up, never the same ones again.
+    const all = await findDirectoryPages(icp, search, maxPages * page, Math.min(2, maxQ)).catch(() => [] as string[]);
+    const pages = all.slice(maxPages * (page - 1));
     autoFound = pages.length;
     for (const url of pages) targets.push({ url, q: icp.industry });
   }
@@ -205,8 +219,11 @@ export async function directorySearch(
   const out: Candidate[] = [];
   const seen = new Set<string>();
   const problems: string[] = [];
+  // No single list page may fill the whole run: its companies would all be of one kind, from one site.
+  const perPage = Math.max(8, Math.ceil(limit / 4));
   for (const { url, q } of targets) {
     if (out.length >= limit) break;
+    let fromThisPage = 0;
     const rows = await memoised(`dir:${url}`, async () => {
       const r = await listViaScrapling(url, { maxPages: 2, limit: Math.min(60, limit) }, fetchImpl);
       if (!r) return null;
@@ -222,7 +239,7 @@ export async function directorySearch(
       if (!cand || !key || seen.has(key)) continue;
       seen.add(key);
       out.push(cand);
-      if (out.length >= limit) break;
+      if (++fromThisPage >= perPage || out.length >= limit) break;
     }
   }
 
@@ -240,6 +257,19 @@ export function pickCompetitors(sites: string[], perRun: number, now: Date = new
   if (clean.length <= perRun) return clean;
   const start = Math.floor(now.getTime() / 86_400_000) % clean.length;
   return Array.from({ length: perRun }, (_, i) => clean[(start + i) % clean.length]);
+}
+
+/** Who the tenant says they already work for, from their own public clients / case-study pages: the best evidence of
+ *  who buys. Empty when the page reader is off, the site is unknown or names nobody. Never throws. */
+export async function ownCustomers(siteOrDomain: string | null | undefined, fetchImpl: typeof fetch = fetch): Promise<string[]> {
+  const site = String(siteOrDomain ?? "").trim();
+  if (!site || !scraplingConfigured()) return [];
+  try {
+    const r = await clientsViaScrapling(site.includes("://") ? site : `https://${site}`, { limit: 30 }, fetchImpl);
+    return r && r.ok ? r.companies.map((c) => c.name).filter(Boolean) : [];
+  } catch {
+    return [];
+  }
 }
 
 /** Customers named on the competitors' own public client pages. */
