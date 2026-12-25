@@ -162,7 +162,7 @@ export function RejectMenu({ onPick, disabled, variant, large, full }: { onPick:
       {open && (
         <>
           <div className="fixed inset-0 z-[105]" onClick={() => setOpen(false)} />
-          <div className="absolute right-0 z-[106] mt-1 w-48 rounded-xl p-1 shadow-md" style={{ background: C.panel, border: `1px solid ${C.line}` }}>
+          <div className={`absolute right-0 z-[106] w-48 rounded-xl p-1 shadow-md ${full ? "bottom-full mb-1" : "mt-1"}`} style={{ background: C.panel, border: `1px solid ${C.line}` }}>
             <div className="px-3 pb-1 pt-1.5 text-[12px]" style={{ color: C.sub }}>Why reject?</div>
             {REJECT_REASONS.map((r) => (
               <button key={r.key} className="block w-full rounded-lg px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-out hover:bg-[#f3f4f6]" style={{ color: C.ink }} onClick={() => { setOpen(false); onPick(r.key); }}>{r.label}</button>

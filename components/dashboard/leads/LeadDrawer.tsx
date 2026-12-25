@@ -1,10 +1,11 @@
 "use client";
-import { useEffect, useState } from "react";
-import { CalendarClock, Globe, Mail, MessageCircle, Phone, TriangleAlert, X } from "lucide-react";
+import { useState } from "react";
+import { CalendarClock, Globe, Mail, MessageCircle, Phone, TriangleAlert } from "lucide-react";
+import Modal from "./Modal";
 import { useStore } from "@/lib/store";
 import { C, STAGE, SOURCE_LABEL, REJECT_REASONS, ago, RejectMenu, type Lead } from "./shared";
 
-/** The lead detail drawer. One surface; its sections are separated by 1px lines and spacing, not
+/** The lead details dialog. One surface; its sections are separated by 1px lines and spacing, not
  *  boxed into cards. Plain text, one icon set, nothing animates. */
 
 function Section({ title, children }: { title?: string; children: React.ReactNode }) {
@@ -55,12 +56,6 @@ function MeetingBlock({ meeting, onClose }: { meeting: NonNullable<Lead["meeting
 }
 
 export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, loadingDetail, showWa = true }: { lead: Lead; loadingDetail?: boolean; showWa?: boolean; onClose: () => void; setStage: (l: Lead, s: string, reason?: string) => void; busy: string | null; waLink: (l: Lead) => string }) {
-  useEffect(() => {
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [onClose]);
-
   const timeline = [
     lead.created_at && { label: "Lead created", at: lead.created_at },
     lead.approved_at && { label: "Approved", at: lead.approved_at },
@@ -83,17 +78,15 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
     : [];
 
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end" style={{ background: "rgba(17,24,39,.35)" }} onClick={onClose}>
-      <div className="flex h-full w-full flex-col sm:max-w-md" style={{ background: C.panel, borderLeft: `1px solid ${C.line}` }} onClick={(e) => e.stopPropagation()} role="dialog" aria-label="Lead details">
-        <div className="flex items-start justify-between gap-3 border-b px-5 pb-4 pt-5" style={{ borderColor: C.line }}>
-          <div className="min-w-0">
-            <h2 className="truncate text-[16px] font-semibold">{lead.company || lead.name || "Lead"}</h2>
-            {where && <p className="mt-1 text-[13px]" style={{ color: C.sub }}>{where}</p>}
-          </div>
-          <button onClick={onClose} className="grid h-8 w-8 shrink-0 place-items-center rounded-lg transition-colors duration-150 ease-out hover:bg-[#f3f4f6]" style={{ color: C.sub }} aria-label="Close"><X size={18} /></button>
-        </div>
+    <Modal title={lead.company || lead.name || "Lead"} subtitle={where || undefined} onClose={onClose} width={480} z={90}>
+        <div className="lx-lscroll max-h-[58dvh] overflow-y-auto border-t" style={{ borderColor: C.line }}>
+          {lead.stage === "new" && (
+            <Section>
+              <p className="text-[13px]" style={{ color: C.amber }}>Not messaged automatically: nothing proves yet that they would buy from you.</p>
+              <button type="button" disabled={busy === lead.id} onClick={() => setStage(lead, "approved")} className="mt-3 h-9 rounded-lg px-4 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50" style={{ background: C.brand }}>Yes, this is a buyer</button>
+            </Section>
+          )}
 
-        <div className="lx-lscroll min-h-0 flex-1 overflow-y-auto">
           <Section>
             <div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px]">
               <span><span style={{ color: C.sub }}>Score</span> <span className="font-semibold tabular-nums">{lead.icp_score ?? "—"}</span><span style={{ color: C.sub }}> / 100</span></span>
@@ -172,7 +165,7 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
           </Section>
         </div>
 
-        <div className="shrink-0 border-t p-3 pb-[calc(12px+env(safe-area-inset-bottom))]" style={{ borderColor: C.line, background: C.panel }}>
+        <div className="border-t p-3 pb-[calc(12px+env(safe-area-inset-bottom))]" style={{ borderColor: C.line }}>
           <div className={`grid gap-2 ${showWa ? "grid-cols-2" : "grid-cols-1"}`}>
             {lead.stage === "rejected" ? (
               <button className="h-11 rounded-lg border text-[13px] font-medium transition-colors duration-150 ease-out hover:bg-[#f9fafb] disabled:opacity-40 col-span-full" style={{ color: C.ink, background: C.panel, borderColor: C.line }} disabled={busy === lead.id} onClick={() => setStage(lead, "approved")}>Restore this lead</button>
@@ -188,7 +181,6 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
             )}
           </div>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

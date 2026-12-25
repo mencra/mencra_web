@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
+import Modal from "./leads/Modal";
 
 /** The Buyer Profile screen (high-quality-leads plan, Phase 1).
  *
@@ -61,6 +62,8 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
   const [bp, setBp] = useState<BuyerProfile>(emptyProfile());
   const [dirty, setDirty] = useState(false);
   const [warnings, setWarnings] = useState<string[]>([]);
+  const [section, setSection] = useState<"buyers" | "competitors" | "signals">("buyers");
+  const [askRedraft, setAskRedraft] = useState(false);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -77,19 +80,12 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
   }, [toast]);
 
   useEffect(() => { if (open) load(); }, [open, load]);
-  useEffect(() => {
-    if (!open) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    window.addEventListener("keydown", onKey);
-    return () => window.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
-
   if (!open) return null;
 
   const edit = (patch: Partial<BuyerProfile>) => { setBp((p) => ({ ...p, ...patch })); setDirty(true); };
 
   const draft = async () => {
-    if (bp.buyer_segments.length && !confirm("Re-draft from your website? This replaces the current segments with a fresh suggestion you can then edit.")) return;
+    setAskRedraft(false);
     setBusy("draft");
     try {
       const d = await fetch("/api/leads/buyer-profile", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ action: "draft" }) }).then((r) => r.json());
@@ -143,34 +139,51 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
 
   const confirmed = !!state?.buyerProfile?.confirmed && !dirty;
 
+  const status = confirmed ? "Confirmed" : state?.buyerProfile ? "In use, not confirmed yet" : null;
+  const tabs = [["buyers", "Buyers", bp.buyer_segments.length], ["competitors", "Competitors", bp.competitor_segments.length], ["signals", "Signals", bp.buying_signals.length]] as const;
+  const quiet = "h-9 rounded-lg border px-3.5 text-[13px] font-medium hover:bg-[#f9fafb] disabled:opacity-50";
+
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end" style={{ background: "rgba(15,23,42,.35)", colorScheme: "light" }} onClick={onClose}>
+    <Modal title="Ideal customers" subtitle={status ? `Who buys from you · ${status}` : "Who buys from you, so leads are buyers and not competitors."} onClose={onClose} width={520} z={90}
+      footer={!loading && state?.hasSiteBrain && state.buyerProfile ? (
+        <>
+          <button onClick={() => (bp.buyer_segments.length ? setAskRedraft(true) : draft())} disabled={busy !== null} className="mr-auto text-[13px] font-medium hover:underline disabled:opacity-50" style={{ color: C.sub }}>
+            {busy === "draft" ? "Drafting…" : "Redraft from website"}
+          </button>
+          <button onClick={save} disabled={busy !== null || !dirty} className={quiet} style={{ borderColor: C.line, color: C.ink }}>{busy === "save" ? "Saving…" : "Save"}</button>
+          <button onClick={confirmProfile} disabled={busy !== null || !bp.buyer_segments.length} className="h-9 rounded-lg px-4 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-50" style={{ background: C.brand }}>
+            {busy === "confirm" ? "Confirming…" : "Confirm"}
+          </button>
+        </>
+      ) : undefined}>
       <style>{`
         .lx-bp-input{background:#fff !important;color:#0f172a !important;color-scheme:light}
         .lx-bp-input::placeholder{color:#94a3b8}
         .lx-bp-input:-webkit-autofill,.lx-bp-input:-webkit-autofill:hover,.lx-bp-input:-webkit-autofill:focus{
           -webkit-box-shadow:0 0 0 1000px #fff inset !important;-webkit-text-fill-color:#0f172a !important;caret-color:#0f172a;transition:background-color 9999s}
-        .lx-bp-input:focus{outline:none !important;box-shadow:none !important}
+        .lx-bp-input:focus{outline:none !important;box-shadow:0 0 0 2px #c7d2fe !important}
       `}</style>
-      <div className="flex h-full w-full max-w-[560px] flex-col" style={{ background: C.bg, color: C.ink }} onClick={(e) => e.stopPropagation()}>
-        {/* header */}
-        <div className="flex items-center justify-between gap-2 px-4 py-3" style={{ background: C.panel, borderBottom: `1px solid ${C.line}` }}>
-          <div className="min-w-0">
-            <h2 className="truncate text-[15px] font-bold" style={{ color: C.ink }}>Ideal Customers</h2>
-            <p className="truncate text-[12px]" style={{ color: C.sub }}>Who buys from you — so Mr. Lead finds buyers, not competitors.</p>
-          </div>
-          <div className="flex items-center gap-2">
-            {confirmed ? (
-              <span className="rounded-full px-2 py-1 text-[11px] font-semibold" style={{ background: C.greenSoft, color: C.green }}>Confirmed ✓</span>
-            ) : state?.buyerProfile ? (
-              <span className="rounded-full px-2 py-1 text-[11px] font-semibold" style={{ background: C.brandSoft, color: C.brand }}>Draft · in use</span>
-            ) : null}
-            <button onClick={onClose} className="rounded-full p-1.5" style={{ background: C.graySoft, color: C.sub }} aria-label="Close">✕</button>
-          </div>
+      {askRedraft && (
+        <Modal title="Redraft from your website?" onClose={() => setAskRedraft(false)} width={380} z={110}
+          footer={<>
+            <button onClick={() => setAskRedraft(false)} className={quiet} style={{ borderColor: C.line, color: C.ink }}>Cancel</button>
+            <button onClick={draft} className="h-9 rounded-lg px-4 text-[13px] font-medium text-white hover:opacity-90" style={{ background: C.brand }}>Redraft</button>
+          </>}>
+          <p className="px-5 pb-1 text-[13px]" style={{ color: C.sub }}>Your current buyers, competitors and signals are replaced with a new suggestion that you can edit.</p>
+        </Modal>
+      )}
+      {!loading && state?.hasSiteBrain && state.buyerProfile && (
+        <div role="tablist" className="mx-5 flex gap-1 rounded-lg p-1" style={{ background: C.graySoft }}>
+          {tabs.map(([k, label, n]) => (
+            <button key={k} role="tab" aria-selected={section === k} onClick={() => setSection(k)} className="flex-1 rounded-md py-1.5 text-[12.5px] font-medium" style={{ background: section === k ? "#fff" : "transparent", color: section === k ? C.ink : C.sub, boxShadow: section === k ? "0 1px 2px rgba(0,0,0,.08)" : "none" }}>
+              {label} <span style={{ color: C.sub }}>{n}</span>
+            </button>
+          ))}
         </div>
+      )}
 
         {/* body */}
-        <div className="flex-1 overflow-y-auto px-4 py-4">
+        <div className="max-h-[52dvh] min-h-[200px] overflow-y-auto px-5 py-3">
           {loading ? (
             <div className="py-20 text-center text-[13px]" style={{ color: C.sub }}>Loading…</div>
           ) : !state?.hasSiteBrain ? (
@@ -186,13 +199,14 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
               </button>
             </div>
           ) : (
-            <div className="space-y-5">
+            <div className="space-y-3">
               {warnings.length > 0 && (
                 <div className="rounded-xl p-3 text-[12px]" style={{ background: C.amberSoft, color: C.amber }}>
                   {warnings.map((w, i) => <div key={i}>• {w}</div>)}
                 </div>
               )}
 
+              {section === "buyers" && (<>
               {/* offer + goal + geo */}
               <Field label="What you offer">
                 <textarea value={bp.offer ?? ""} onChange={(e) => edit({ offer: e.target.value })} rows={2} autoComplete="off" className="lx-bp-input w-full resize-none rounded-lg px-3 py-2 text-[13px] outline-none" style={{ border: `1px solid ${C.line}` }} placeholder="What this business sells or provides" />
@@ -222,6 +236,9 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
                 </Card>
               ))}
 
+              </>)}
+
+              {section === "competitors" && (<>
               {/* competitor segments */}
               <SectionHeader title="Competitors to screen out" hint="Peers that SELL the same thing. Matched by the cues below and dropped." count={bp.competitor_segments.length}
                 onAdd={() => edit({ competitor_segments: [...bp.competitor_segments, { name: "", cues: [], evidence: { from: "user", quote: null } }] })} />
@@ -234,6 +251,9 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
                 </Card>
               ))}
 
+              </>)}
+
+              {section === "signals" && (<>
               {/* buying signals */}
               <SectionHeader title="Buying signals" hint="Things on a prospect's site that suggest they need you." count={bp.buying_signals.length}
                 onAdd={() => edit({ buying_signals: [...bp.buying_signals, { name: "", look_for: "", weight: 5, evidence: { from: "user", quote: null } }] })} />
@@ -249,27 +269,12 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
                   </div>
                 </Card>
               ))}
+              </>)}
             </div>
           )}
         </div>
 
-        {/* footer actions */}
-        {!loading && state?.hasSiteBrain && state.buyerProfile && (
-          <div className="flex items-center gap-2 px-4 py-3" style={{ background: C.panel, borderTop: `1px solid ${C.line}` }}>
-            <button onClick={draft} disabled={busy !== null} className="rounded-xl px-3 py-2 text-[12.5px] font-semibold disabled:opacity-60" style={{ background: C.graySoft, color: C.sub }}>
-              {busy === "draft" ? "Drafting…" : "Re-draft"}
-            </button>
-            <div className="flex-1" />
-            <button onClick={save} disabled={busy !== null || !dirty} className="rounded-xl px-3.5 py-2 text-[12.5px] font-semibold disabled:opacity-50" style={{ background: C.brandSoft, color: C.brand, border: `1px solid ${C.brand}` }}>
-              {busy === "save" ? "Saving…" : "Save draft"}
-            </button>
-            <button onClick={confirmProfile} disabled={busy !== null || !bp.buyer_segments.length} className="rounded-xl px-4 py-2 text-[12.5px] font-semibold text-white disabled:opacity-50" style={{ background: C.green }}>
-              {busy === "confirm" ? "Confirming…" : confirmed ? "Re-confirm" : "Confirm"}
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
+    </Modal>
   );
 }
 

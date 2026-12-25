@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import Modal from "./Modal";
 import { C, D, STAGE, SOURCE_LABEL, SORT_LABEL, REJECT_REASONS, ago, scoreColor, isToday, fmtDay, siteLabel, initials, cityOf, countryOf, phoneDisplay, StageChip, Tag, WaGlyph, RejectMenu, type Lead, type Gen } from "./shared";
 
 export default function AddLeadModal({ open, onClose, onAdded, toast }: { open: boolean; onClose: () => void; onAdded: () => void; toast: (m: string, t?: "error") => void }) {
@@ -7,10 +8,7 @@ export default function AddLeadModal({ open, onClose, onAdded, toast }: { open: 
   const [busy, setBusy] = useState(false);
   useEffect(() => {
     if (!open) setF({ company: "", name: "", phone: "", email: "", city: "", website: "" });
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    if (open) document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [open, onClose]);
+  }, [open]);
   if (!open) return null;
   const save = async () => {
     if (!f.company.trim()) { toast("Enter a company or contact name.", "error"); return; }
@@ -25,28 +23,25 @@ export default function AddLeadModal({ open, onClose, onAdded, toast }: { open: 
     finally { setBusy(false); }
   };
   const field = (key: keyof typeof f, label: string, ph: string) => (
-    <div className="mb-3">
+    <div>
       <label className="mb-1 block text-[12px] font-medium" style={{ color: C.sub }}>{label}</label>
-      <input className="w-full rounded-xl px-3.5 py-2.5 text-[13px] outline-none" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }} placeholder={ph} value={f[key]} onChange={(e) => setF((s) => ({ ...s, [key]: e.target.value }))} />
+      <input className="w-full rounded-lg px-3 py-2 text-[13px] outline-none focus:ring-2 focus:ring-[#c7d2fe]" style={{ background: C.bg, border: `1px solid ${C.line}`, color: C.ink }} placeholder={ph} value={f[key]} onChange={(e) => setF((s) => ({ ...s, [key]: e.target.value }))} />
     </div>
   );
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "rgba(15,23,42,.45)" }} onClick={onClose}>
-      <div className="w-full max-w-sm rounded-2xl p-6" style={{ background: C.panel }} onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-[16px] font-bold" style={{ color: C.ink }}>Add a lead</h2>
-        <p className="mb-4 mt-1 text-[12.5px]" style={{ color: C.sub }}>It goes straight to Approved, so you can message it right away.</p>
+    <Modal title="Add a lead" subtitle="It goes straight to Approved, so you can message it right away." onClose={onClose}
+      footer={<>
+        <button className="h-9 rounded-lg border px-4 text-[13px] font-medium hover:bg-[#f9fafb]" style={{ borderColor: C.line, color: C.ink }} onClick={onClose}>Cancel</button>
+        <button className="h-9 rounded-lg px-4 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-60" style={{ background: C.brand }} onClick={save} disabled={busy}>{busy ? "Adding…" : "Add lead"}</button>
+      </>}>
+      <div className="grid gap-3 px-5 py-1 sm:grid-cols-2">
         {field("company", "Company", "Gulf Steel LLC")}
         {field("name", "Contact name", "Ahmed Khan")}
         {field("phone", "Phone (with country code)", "+971 50 123 4567")}
         {field("email", "Email", "ahmed@gulfsteel.ae")}
         {field("city", "City", "Dubai")}
         {field("website", "Website", "gulfsteel.ae")}
-        <div className="flex justify-end gap-2">
-          <button className="rounded-xl px-4 py-2 text-[13px] font-semibold" style={{ background: C.graySoft, color: C.sub }} onClick={onClose}>Cancel</button>
-          <button className="rounded-xl px-5 py-2 text-[13px] font-semibold text-white" style={{ background: C.brand }} onClick={save} disabled={busy}>{busy ? "Adding…" : "Add lead"}</button>
-        </div>
       </div>
-    </div>
+    </Modal>
   );
 }
-
