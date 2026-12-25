@@ -635,19 +635,21 @@ async function saveLeads(
     phone: lead.phone,
     source: lead.source,
     icp_score: lead.score,
-    reason: lead.why,
+    reason: lead.review ? `Check before contacting: ${lead.review}.\n${lead.why}` : lead.why,
+    // A lead nobody can prove is a buyer is saved as "new" (the Review tab): the WhatsApp and email senders only take
+    // "approved", so nothing reaches them until a person says they are a buyer.
     // "approved", not "pending_approval" (owner decision 2026-10-01): the gate is inverted —
     // every discovered lead lands ready to message, and the human REJECTS the ones they don't
     // want instead of approving the ones they do. Still compliant: nothing anywhere auto-sends
     // on "approved" — sending remains a human action from the WhatsApp page, and the draft
     // stays a draft (assertDraftOnly above).
-    stage: "approved",
+    stage: lead.review ? "new" : "approved",
   }));
 
   const rich = leads.map((lead, i) => ({
     ...core[i],
     // Only on the rich shape: the column exists from migration 028 onward, same as the rest.
-    approved_at: new Date().toISOString(),
+    approved_at: lead.review ? null : new Date().toISOString(),
     // The city the user asked for in the Generate modal, stamped on every lead from this run so
     // the CRM's City column and city filter have a value even though Serper returns only a full
     // address. Null for runs with no city (Auto mode / chat).

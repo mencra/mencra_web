@@ -67,6 +67,8 @@ const TAB_MATCH: Record<string, (l: Lead) => boolean> = {
   // Needs you: MenCra flagged it for a human, and it isn't already dead.
   needs: (l) => !!l.needs_attention && !OUT.includes(l.stage),
   new: (l) => isToday(l.created_at), // added in the last 24h
+  // Not proven to be buyers: never messaged automatically until a person confirms them.
+  review: (l) => l.stage === "new",
   // Engaged = they answered. Contacted = we wrote, they have not answered yet. No overlap.
   engaged: (l) => REPLIED_STAGES.includes(l.stage) || !!l.last_in_at,
   contacted: (l) => l.messaged && !(REPLIED_STAGES.includes(l.stage) || !!l.last_in_at) && !OUT.includes(l.stage),
@@ -101,7 +103,7 @@ function readWa(): Record<string, "yes" | "no"> {
 }
 function writeWa(m: Record<string, "yes" | "no">) { try { sessionStorage.setItem(WA_KEY, JSON.stringify(m)); } catch {} }
 const PIPE: [string, string][] = [
-  ["needs", "Needs you"], ["all", "All"], ["new", "New"], ["contacted", "Contacted"],
+  ["needs", "Needs you"], ["all", "All"], ["review", "Review"], ["new", "New"], ["contacted", "Contacted"],
   ["engaged", "Engaged"], ["hot", "Hot"], ["won", "Won"], ["rejected", "Rejected"],
 ];
 
@@ -166,6 +168,9 @@ function LeadActions({ l, setStage, busy, waLink, size, showWa }: { l: Lead; set
   const st = { color: C.sub, background: C.panel, borderColor: C.line, textDecoration: "none" } as const;
   return (
     <div className={`flex items-center gap-2 ${lg ? "w-full" : ""}`}>
+      {l.stage === "new" && (
+        <button type="button" disabled={busy === l.id} onClick={(e) => { e.stopPropagation(); setStage(l, "approved"); }} aria-label={`Confirm ${l.company || l.name || "lead"} is a buyer`} title="Yes, a buyer: allow messages" className={live} style={st}><UserRound size={16} />{lg && <span>Buyer</span>}</button>
+      )}
       {showWa && <a href={waLink(l)} aria-label={`Open WhatsApp chat with ${l.company || l.name || "lead"}`} title="WhatsApp chat" className={live} style={st}><WaGlyph size={16} />{lg && <span>WhatsApp</span>}</a>}
       {l.email
         ? <a href={`mailto:${l.email}`} aria-label={`Email ${l.email}`} title={`Email ${l.email}`} onClick={(e) => e.stopPropagation()} className={live} style={st}><Mail size={16} />{lg && <span>Email</span>}</a>
@@ -408,10 +413,11 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
 
   // Every tab count and summary number in ONE pass over the leads (was several passes per render).
   const counts = useMemo(() => {
-    const c = { all: 0, needs: 0, new: 0, contacted: 0, engaged: 0, hot: 0, won: 0, rejected: 0, ai: 0, human: 0 } as Record<string, number>;
+    const c = { all: 0, needs: 0, review: 0, new: 0, contacted: 0, engaged: 0, hot: 0, won: 0, rejected: 0, ai: 0, human: 0 } as Record<string, number>;
     for (const l of leads ?? []) {
       c.all++;
       if (TAB_MATCH.needs(l)) c.needs++;
+      if (TAB_MATCH.review(l)) c.review++;
       if (TAB_MATCH.new(l)) c.new++;
       if (TAB_MATCH.contacted(l)) c.contacted++;
       if (TAB_MATCH.engaged(l)) c.engaged++;
