@@ -104,6 +104,14 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
     finally { setBusy(null); }
   };
 
+  /** The server drops a buyer too general to search for ("all businesses"), or one also listed as a competitor: say so. */
+  const reportDropped = (saved: BuyerProfile) => {
+    const kept = new Set(saved.buyer_segments.map((s) => s.name.toLowerCase()));
+    const dropped = bp.buyer_segments.map((s) => s.name.trim()).filter((n) => n && !kept.has(n.toLowerCase()));
+    if (dropped.length) toast(`Not saved: ${dropped.join(", ")}. Name a specific kind of business (for example "dental clinics") that is not a competitor.`, "error");
+    return dropped.length > 0;
+  };
+
   const save = async () => {
     setBusy("save");
     try {
@@ -113,7 +121,7 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
       setDirty(false);
       setState((s) => (s ? { ...s, buyerProfile: d.buyerProfile, ready: false } : s));
       onConfirmedChange?.(false);
-      toast("Saved — Mr. Lead will use this. (Confirm is optional, just marks it as reviewed.)");
+      if (!reportDropped(d.buyerProfile)) toast("Saved. The next lead search will use these buyers.");
     } catch (e: any) { toast(e?.message ?? "Network error.", "error"); }
     finally { setBusy(null); }
   };
@@ -128,7 +136,7 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
       setDirty(false);
       setState((s) => (s ? { ...s, buyerProfile: d.buyerProfile, ready: !!d.ready } : s));
       onConfirmedChange?.(!!d.ready);
-      toast("Confirmed. Mr. Lead will now look for these buyers.");
+      if (!reportDropped(d.buyerProfile)) toast("Confirmed. Mr. Lead will now look for these buyers.");
     } catch (e: any) { toast(e?.message ?? "Network error.", "error"); }
     finally { setBusy(null); }
   };
@@ -172,6 +180,9 @@ export default function BuyerProfilePanel({ open, onClose, toast, onConfirmedCha
               <EmptyNote title="No ideal customers set yet" body="I'll read your Site Brain and suggest the kinds of organisations that would BUY what you offer, plus the peers to screen out. You can edit everything — no need to confirm." />
               <button onClick={draft} disabled={busy !== null} className="w-full rounded-xl py-2.5 text-[13px] font-semibold text-white disabled:opacity-60" style={{ background: C.brand }}>
                 {busy === "draft" ? "Drafting from your site…" : "Draft from my site"}
+              </button>
+              <button onClick={() => setState((s) => (s ? { ...s, buyerProfile: emptyProfile() } : s))} disabled={busy !== null} className="w-full rounded-xl py-2.5 text-[13px] font-semibold disabled:opacity-60" style={{ background: C.brandSoft, color: C.brand }}>
+                Add buyers myself
               </button>
             </div>
           ) : (

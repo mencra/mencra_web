@@ -14,6 +14,7 @@ const LeadDrawer = dynamic(() => import("./leads/LeadDrawer"), { ssr: false });
 const FilterPanel = dynamic(() => import("./leads/FilterPanel"), { ssr: false });
 const AddLeadModal = dynamic(() => import("./leads/AddLeadModal"), { ssr: false });
 const LeadGenPanel = dynamic(() => import("./leads/LeadGenPanel"), { ssr: false });
+import BuyerStrip from "./leads/BuyerStrip";
 const BuyerProfilePanel = dynamic(() => import("./BuyerProfilePanel"), { ssr: false });
 
 
@@ -591,6 +592,8 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
       </div>
 
       {err && <div role="alert" className="mb-6 rounded-lg px-4 py-3 text-[13px]" style={{ background: C.panel, border: `1px solid ${C.red}`, color: C.red }}>{err}</div>}
+
+      <BuyerStrip refreshKey={buyerOpen} onEdit={() => setBuyerOpen(true)} />
 
       {/* The last finished lead search, always visible (also after you leave the page and come back): when it ran, how many it found of how many were asked for, how long it took. */}
       {!gen?.running && gen?.last_run_at && <LastRunStrip gen={gen} mounted={mounted} />}

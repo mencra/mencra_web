@@ -205,8 +205,9 @@ export function sanitizeBuyerProfile(raw: unknown): BuyerProfile {
   const { buyerProfile } = validateDraft(
     {
       ...o,
-      // validateDraft reads evidence_from; keep any evidence the UI sent, default to "user".
-      buyer_segments: asRecords(o.buyer_segments).map((b) => ({ ...b, evidence_from: evFrom(b) || "user" })),
+      // validateDraft reads evidence_from; keep any evidence the UI sent, default to "user". A buyer a person added by name
+      // only is searched by that name, rather than being dropped for having no search terms.
+      buyer_segments: asRecords(o.buyer_segments).map((b) => ({ ...b, search_terms: cleanTerms(b.search_terms).length ? b.search_terms : [str(b.name)], evidence_from: evFrom(b) || "user" })),
       competitor_segments: asRecords(o.competitor_segments).map((c) => ({ ...c, evidence_from: evFrom(c) || "user" })),
       buying_signals: asRecords(o.buying_signals).map((s) => ({ ...s, evidence_from: evFrom(s) || "user" })),
     },
