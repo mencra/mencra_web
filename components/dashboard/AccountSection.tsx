@@ -1,5 +1,6 @@
 "use client";
 import { useEffect, useState } from "react";
+import { useTheme } from "next-themes";
 import { RefreshCw } from "lucide-react";
 import { PLANS } from "@/lib/store";
 import { entitlement } from "@/lib/plan-limits";
@@ -56,6 +57,7 @@ export default function AccountSection() {
 
   return (
     <div className="space-y-5">
+      <Appearance />
       <div data-tag="Your plan, usage and profile in one place" className="mc-banner mc-peach mc-art-talk flex items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold leading-tight">Account</h1>
@@ -148,5 +150,34 @@ function Meter({ label, used, cap, tint }: { label: string; used: number; cap: n
         </div>
       )}
     </div>
+  );
+}
+
+/** White or Black for the whole dashboard, saved on this device. */
+function Appearance() {
+  const { setTheme } = useTheme();
+  const [mode, setMode] = useState<"white" | "black">("white");
+  useEffect(() => { try { if (localStorage.getItem("mc-mode") === "black") setMode("black"); } catch { /* storage blocked */ } }, []);
+  const pick = (m: "white" | "black") => {
+    setMode(m);
+    try { localStorage.setItem("mc-mode", m); } catch { /* storage blocked */ }
+    window.dispatchEvent(new Event("mc-mode"));
+    setTheme(m === "black" ? "dark" : "light");
+  };
+  return (
+    <section className="acc-card flex flex-wrap items-center justify-between gap-3" aria-label="Appearance">
+      <div>
+        <h2 className="text-[16px] font-bold">Colour</h2>
+        <p className="text-[13px]" style={{ color: MUTED }}>Choose a white or black dashboard. Saved on this device.</p>
+      </div>
+      <div className="flex gap-1 rounded-2xl p-1" style={{ border: "1px solid #e9e7e1" }} role="group" aria-label="Colour">
+        {(["white", "black"] as const).map((m) => (
+          <button key={m} type="button" aria-pressed={mode === m} onClick={() => pick(m)} className="h-10 rounded-xl px-5 text-[13.5px] font-semibold"
+            style={mode === m ? { background: "#1b1a18", color: "#fff" } : { background: "transparent", color: "#57554f" }}>
+            {m === "white" ? "White" : "Black"}
+          </button>
+        ))}
+      </div>
+    </section>
   );
 }
