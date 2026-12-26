@@ -8,13 +8,13 @@ import { MessageCircle, X } from "lucide-react";
 
 export const C = {
   // surfaces and text: neutral
-  bg: "#f4f5f8", panel: "#ffffff", ink: "#111827", sub: "#6b7280", line: "#e5e7eb", graySoft: "#f3f4f6", hover: "#f9fafb",
+  bg: "#ffffff", panel: "#ffffff", ink: "#1b1a18", sub: "#57554f", line: "#e9e7e1", graySoft: "#f4f3f0", hover: "#faf9f7",
   // the one accent (the brand purple, dark). Its "soft" is a neutral grey on purpose: no tinted fills.
-  brand: "#5242d8", brandInk: "#5242d8", brandSoft: "#f3f4f6",
+  brand: "#1b1a18", brandInk: "#5b4be0", brandSoft: "#f4f3f0",
   // meaning only: amber = needs you, red = something negative, green = good news
   green: "#15803d", greenSoft: "#f3f4f6", amber: "#b45309", amberSoft: "#f3f4f6", red: "#b91c1c", redSoft: "#f3f4f6",
   // legacy names still used by a few sub-panels: they resolve to the accent / neutral
-  blue: "#5242d8", blueSoft: "#f3f4f6", violet: "#5242d8", violetSoft: "#f3f4f6",
+  blue: "#5b4be0", blueSoft: "#f3f4f6", violet: "#5b4be0", violetSoft: "#f3f4f6",
 };
 
 export type Lead = {

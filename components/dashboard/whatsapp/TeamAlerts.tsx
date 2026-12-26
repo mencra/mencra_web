@@ -125,7 +125,7 @@ export default function TeamAlerts({
             className="block w-full rounded-lg px-3 py-2 text-[13px] outline-none" style={{ background: P.inputBg, color: P.inputText, border: `1px solid ${err ? P.danger : P.line}`, width: "100%" }} />
         </label>
         {err && <div className="mt-1.5 text-[12px]" role="alert" style={{ color: P.danger }}>{err}</div>}
-        <button onClick={add} disabled={busy || !phone.trim()} className="mt-3 block w-full rounded-lg px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-50" style={{ background: P.accent, width: "100%" }}>{busy ? "Adding…" : "Add number"}</button>
+        <button onClick={add} disabled={busy || !phone.trim()} className="mt-3 block w-full rounded-lg px-3 py-2 text-[13px] font-semibold text-white disabled:opacity-50" style={{ background: "#1b1a18", width: "100%" }}>{busy ? "Adding…" : "Add number"}</button>
       </div>
 
       <ul className="mt-2.5 space-y-1 text-[11.5px] leading-relaxed" style={{ color: P.sub, listStyle: "disc", paddingLeft: 16 }}>

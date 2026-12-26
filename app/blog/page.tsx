@@ -31,6 +31,7 @@ export default function BlogPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
+        <img className="mc-hero-art" src="/art/pit.webp" alt="" />
         <div className="wrap">
           <header className="blh">
             <h1>{BRAND.name} blog: AI marketing for small business</h1>

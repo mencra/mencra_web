@@ -34,6 +34,7 @@ export default function ServicesPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
+        <img className="mc-hero-art" src="/art/pit.webp" alt="" />
         <div className="wrap">
           <h1 className="big">AI marketing services for small business</h1>
           <p className="lead" style={{ maxWidth: 600 }}>Nine AI agents, one dashboard. Each agent does one job of a small business's marketing, and each job has its own page.</p>

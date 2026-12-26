@@ -125,7 +125,7 @@ export default function AuditSection() {
   return (
     <div className="sa">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
-      <div className="sa-head">
+      <div data-tag="Fix what is holding your website back on Google" className="mc-banner mc-mint mc-art-audit sa-head">
         <div>
           <h1>Site audit{domain ? ` · ${domain}` : ""}</h1>
           <div className="sa-mut">{r ? `Checked ${new Date(r.createdAt).toLocaleString()}${r.seconds ? ` · took ${r.seconds < 90 ? `${r.seconds} s` : `${Math.round(r.seconds / 60)} min`}` : ""} · repeats weekly` : "What is broken, hidden from Google or slow on your website."}</div>

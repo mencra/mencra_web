@@ -1,4 +1,5 @@
 "use client";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
@@ -149,6 +150,7 @@ export default function ApprovalsSection({
   const [items, setItems] = useState<ContentItem[]>(initialItems ?? []);
   const [loading, setLoading] = useState(!initialItems);
   const [busy, setBusy] = useState<string | null>(null);
+  const router = useRouter();
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ContentItem | null>(null);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -220,7 +222,7 @@ export default function ApprovalsSection({
     if (autoSelected.current || !items.length) return;
     autoSelected.current = true;
     const first = items.find((i) => i.status === "awaiting_approval") ?? items[0];
-    if (first && typeof window !== "undefined" && window.innerWidth >= 1280) setSelectedId(first.id);
+    if (first && first.type !== "article" && typeof window !== "undefined" && window.innerWidth >= 1280) setSelectedId(first.id);
   }, [items]);
 
   // Body isn't in the list payload (it's the whole article) — fetched per selection.
@@ -398,7 +400,10 @@ export default function ApprovalsSection({
   const clearFilters = () => { setQ(""); setFAgent("all"); setFType("all"); setFStatus("all"); setFDate("all"); };
   const types = Array.from(new Set(items.map((i) => i.type)));
 
-  const openDetail = (c: ContentItem, t: typeof tab = "details") => { setSelectedId(c.id); setTab(t); };
+  const openDetail = (c: ContentItem, t: typeof tab = "details") => {
+    if (c.type === "article" && t !== "history") { router.push(`/dashboard/content/${c.id}`); return; }
+    setSelectedId(c.id); setTab(t);
+  };
 
   /* ---- render ---------------------------------------------------------------------------- */
 
@@ -409,7 +414,7 @@ export default function ApprovalsSection({
       {/* ============ centre column ============ */}
       <section className="ap-panel ap-main flex min-w-0 flex-1 flex-col">
         {/* header */}
-        <header className="ap-hdr">
+        <header data-tag={heading === "Articles" ? "SEO articles written for you, ready to publish" : "Nothing goes live until you say yes"} className="mc-banner mc-lilac mc-art-write ap-hdr">
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h1 className="ap-h1">{heading}</h1>
@@ -662,7 +667,7 @@ function RowAction({ c, busy, onReview, onHistory, onApprove }: { c: ContentItem
   const history = <button className="ap-btn" onClick={onHistory} title="See what happened"><History size={13} /> History</button>;
   // For an article the second button opens the article itself in a new tab (the page with the full text, images and review trail); the quick timeline is still in the View panel's History tab.
   const open = c.type === "article"
-    ? <Link className="ap-btn" href={`/dashboard/content/${c.id}`} target="_blank" rel="noopener" title="Open the article in a new tab"><ExternalLink size={13} /> Open</Link>
+    ? <Link className="ap-btn" href={`/dashboard/content/${c.id}`} title="Open the article"><ExternalLink size={13} /> Open</Link>
     : history;
   switch (c.status) {
     case "awaiting_approval": {

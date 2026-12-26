@@ -8,7 +8,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Kind = "customer" | "assistant" | "person" | "sent" | "skipped" | "flagged" | "meeting" | "system" | "error" | "alert";
 type Item = { id: string; at: string; lead_id: string | null; name: string; kind: Kind; text: string; detail?: Record<string, any> };
 
-const C = { green: "#008069", ink: "#111b21", sub: "#667781", line: "#e9edef", soft: "#f5f6f6", blue: "#2f9bd6", amber: "#d98a0b", amberSoft: "#fff8e1", amberText: "#7a5b00", red: "#b42318", redSoft: "#fdeaea", greenSoft: "#e7f6ec", greenText: "#067647" };
+const C = { green: "#1b1a18", ink: "#111b21", sub: "#667781", line: "#e9edef", soft: "#f5f6f6", blue: "#2f9bd6", amber: "#d98a0b", amberSoft: "#fff8e1", amberText: "#7a5b00", red: "#b42318", redSoft: "#fdeaea", greenSoft: "#e7f6ec", greenText: "#067647" };
 
 const LOOK: Record<Kind, { label: string; dot: string; bg: string; fg: string }> = {
   customer: { label: "Customer", dot: C.blue, bg: "#eaf5fc", fg: "#1c6a99" },

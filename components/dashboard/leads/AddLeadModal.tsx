@@ -34,7 +34,7 @@ export default function AddLeadModal({ open, onClose, onAdded, toast }: { open: 
         <button className="h-9 rounded-lg border px-4 text-[13px] font-medium hover:bg-[#f9fafb]" style={{ borderColor: C.line, color: C.ink }} onClick={onClose}>Cancel</button>
         <button className="h-9 rounded-lg px-4 text-[13px] font-medium text-white hover:opacity-90 disabled:opacity-60" style={{ background: C.brand }} onClick={save} disabled={busy}>{busy ? "Adding…" : "Add lead"}</button>
       </>}>
-      <div className="grid gap-3 px-5 py-1 sm:grid-cols-2">
+      <div className="grid gap-4 px-6 py-5 sm:grid-cols-2">
         {field("company", "Company", "Gulf Steel LLC")}
         {field("name", "Contact name", "Ahmed Khan")}
         {field("phone", "Phone (with country code)", "+971 50 123 4567")}

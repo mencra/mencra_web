@@ -55,6 +55,7 @@ export default function AboutPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
       <main id="main" style={{ paddingTop: 122 }}>
+        <img className="mc-hero-art" src="/art/hero.webp" alt="" />
         <div className="wrap">
           <h1 className="big">About {BRAND.name}: an AI marketing team for small business</h1>
           <p className="lead" style={{ maxWidth: 640 }}>{BRAND.name} is an AI marketing team for a small business. It finds potential customers, messages them on WhatsApp and email, writes articles for your website and checks your website&apos;s health.</p>

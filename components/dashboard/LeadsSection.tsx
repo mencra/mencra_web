@@ -1,4 +1,7 @@
 "use client";
+import Link from "next/link";
+import { CalendarClock } from "lucide-react";
+import { useScheduleCurrent } from "@/lib/schedule-current";
 import { entitlement, LEADS_PER_RUN_DEFAULT } from "@/lib/plan-limits";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { ChevronDown, ChevronLeft, ChevronRight, Download, Ellipsis, Mail, Plus, Search, SlidersHorizontal, Sparkles, PenLine, TriangleAlert, UserRound, Users, X } from "lucide-react";
@@ -107,12 +110,19 @@ const PIPE: [string, string][] = [
   ["engaged", "Engaged"], ["hot", "Hot"], ["won", "Won"], ["rejected", "Rejected"],
 ];
 
+const TINTS = ["#e4dcff", "#c9efd6", "#ffe2cf", "#d6e9ff", "#eef773"];
+const STAGE_TONE: Record<string, [string, string]> = { new: ["#ecebfd", "#3b2cb5"], engaged: ["#e3f6ea", "#17663a"], review: ["#fdf0d0", "#7a4d00"], hot: ["#ffe2cf", "#8a3b00"], won: ["#c9efd6", "#17663a"], rejected: ["#fde8e8", "#a11c1c"] };
+function Stage({ l }: { l: Lead }) {
+  const [bg, fg] = STAGE_TONE[(STAGE[l.stage]?.label ?? l.stage).toLowerCase()] ?? ["#efeef3", "#3d3b45"];
+  return <span className="inline-block whitespace-nowrap rounded-full px-2.5 py-1 text-[12px] font-semibold" style={{ background: bg, color: fg }}>{STAGE[l.stage]?.label ?? l.stage}</span>;
+}
+
 /* ------------------------------------------------------------------ small pieces */
 
 /** One surface, four numbers, 1px dividers: not four cards. */
 function Summary({ items }: { items: { label: string; value?: number; note: string; warn?: boolean }[] }) {
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4" style={{ background: C.line, border: `1px solid ${C.line}` }}>
+    <div className="mc-stats grid grid-cols-2 gap-px overflow-hidden lg:grid-cols-4" style={{ background: C.line, border: `1px solid ${C.line}` }}>
       {items.map((it) => (
         <div key={it.label} className="px-5 py-4" style={{ background: C.panel }}>
           <div className="text-[12px]" style={{ color: C.sub }}>{it.label}</div>
@@ -202,6 +212,9 @@ function SkeletonRows() {
 export default function LeadsSection({ initialBoard }: { initialBoard?: { leads: Lead[]; gen: Gen | null } | null } = {}) {
   const mounted = useMounted();
   const { toast } = useStore();
+  const schedule = useScheduleCurrent();
+  const nextRun = schedule?.schedules.find((x) => x.kind === "leads" && x.enabled && x.nextRunAt);
+  const leadRunning = !!schedule?.runs.some((r) => r.kind === "leads");
   const [leads, setLeads] = useState<Lead[] | null>(initialBoard?.leads ?? null);
   const [tab, setTab] = useState("all");
   const [q, setQ] = useState("");
@@ -541,11 +554,9 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
         .lx-leads select{width:auto;min-width:0;max-width:100%;height:36px;padding:0 10px;background:#fff !important;color:#111827 !important;border:1px solid #e5e7eb;border-radius:8px;color-scheme:light;font-size:13px}
       ` }} />
 
-      {/* What the leads schedule is doing right now (and next). Click a running task to follow it live in the chat. */}
-      <ScheduledRunCard kinds={["leads"]} className="mb-4" light />
 
       {/* header: title + count, one primary action. Sections below are 24px apart. */}
-      <div className="mb-6 flex items-start justify-between gap-3">
+      <div data-tag="New buyers found for you every day" className="mc-banner mc-lime mc-art-leads mb-6 flex items-start justify-between gap-3">
         <div className="min-w-0">
           <h1 className="text-[20px] font-semibold leading-tight">Leads</h1>
           <p className="mt-1 text-[13px]" style={{ color: C.sub }}>
@@ -555,6 +566,11 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
               </>
             )}
           </p>
+          {nextRun?.nextRunAt && (
+            <Link href="/dashboard/schedule" className="mc-chip mt-3">
+              <CalendarClock size={15} />Upcoming search: {new Date(nextRun.nextRunAt).toLocaleString("en-GB", { weekday: "short", day: "numeric", month: "short", hour: "numeric", minute: "2-digit", hour12: true, timeZone: nextRun.timezone || undefined })}{nextRun.count ? ` · ${nextRun.count} leads` : ""}
+            </Link>
+          )}
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <button className={`${btn} hover:bg-[#f9fafb] max-sm:w-9 max-sm:justify-center max-sm:px-0`} style={outline} onClick={() => setAddOpen(true)} aria-label="Add lead">
@@ -599,10 +615,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
 
       {err && <div role="alert" className="mb-6 rounded-lg px-4 py-3 text-[13px]" style={{ background: C.panel, border: `1px solid ${C.red}`, color: C.red }}>{err}</div>}
 
-      <BuyerStrip refreshKey={buyerOpen} onEdit={() => setBuyerOpen(true)} />
 
-      {/* The last finished lead search, always visible (also after you leave the page and come back): when it ran, how many it found of how many were asked for, how long it took. */}
-      {!gen?.running && gen?.last_run_at && <LastRunStrip gen={gen} mounted={mounted} />}
 
       <div className="mb-6">
         <Summary items={[
@@ -612,6 +625,10 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
           { label: "Won", value: leads ? counts.won : undefined, note: "Now clients" },
         ]} />
       </div>
+
+      {/* What the leads schedule is doing right now (and next). Click a running task to follow it live in the chat. */}
+      {leadRunning && <ScheduledRunCard kinds={["leads"]} className="mb-4" light />}
+      <BuyerStrip refreshKey={buyerOpen} onEdit={() => setBuyerOpen(true)} />
 
       {/* live lead-generation panel: the manual form, the real-time progress, or the "done" summary */}
       {genPanel !== "closed" && (
@@ -638,16 +655,23 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
 
       {/* ONE surface: tabs, toolbar, bulk bar, then the leads, separated by 1px lines */}
       <div className="rounded-2xl" style={card}>
-        <div role="tablist" aria-label="Lead pipeline" className="lx-lscroll flex overflow-x-auto px-2 max-sm:[mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)]">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pb-2 pt-4">
+          <h2 className="text-[16px] font-semibold">{tab === "all" ? "All leads" : PIPE.find(([k]) => k === tab)?.[1]}</h2>
+          <div className="flex h-[34px] min-w-0 w-full items-center gap-2 rounded-xl border bg-white px-3 focus-within:border-[#5242d8] sm:w-[260px]" style={{ borderColor: C.line }}>
+            <Search size={16} className="shrink-0" style={{ color: C.sub }} />
+            <input type="search" name="lead-search" aria-label="Search leads" autoComplete="off" spellCheck={false} className="lx-input w-full min-w-0 border-0 text-[13px]" placeholder="Search leads" value={qInput} onChange={(e) => setQInput(e.target.value)} />
+            {qInput && <button aria-label="Clear search" onClick={() => { setQInput(""); setQ(""); }} className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors duration-150 ease-out hover:bg-[#f3f4f6]" style={{ color: C.sub }}><X size={14} /></button>}
+          </div>
+        </div>
+        <div role="tablist" aria-label="Lead pipeline" className="lx-lscroll flex gap-2 overflow-x-auto px-5 pb-3 sm:flex-wrap max-sm:[mask-image:linear-gradient(to_right,transparent,#000_14px,#000_calc(100%-14px),transparent)]">
           {PIPE.map(([k, label]) => {
             const on = tab === k; const n = counts[k] ?? 0;
             return (
-              <button key={k} role="tab" aria-selected={on} onClick={() => setTab(k)} className="relative flex shrink-0 items-center gap-1.5 whitespace-nowrap px-3 py-3 text-[13px] font-medium transition-colors duration-150 ease-out hover:text-[#111827] max-sm:py-3.5"
-                style={{ color: on ? C.ink : C.sub }}>
+              <button key={k} role="tab" aria-selected={on} onClick={() => setTab(k)} className="relative flex h-9 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-xl px-3.5 text-[13px] font-semibold transition-colors duration-150 ease-out hover:text-[#111827] max-sm:py-3.5"
+                style={{ color: C.ink, background: on ? "#eef773" : "#f4f3f0" }}>
                 {k === "needs" && n > 0 && <span className="h-1.5 w-1.5 rounded-full" style={{ background: C.amber }} aria-hidden />}
                 {label}
                 <span className="tabular-nums" style={{ color: C.sub }}>{leads ? n : "–"}</span>
-                {on && <span aria-hidden className="absolute inset-x-3 bottom-0 h-0.5 rounded-full" style={{ background: C.brand }} />}
               </button>
             );
           })}
@@ -655,11 +679,6 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
 
         {/* toolbar: 8px padding, so the 8px controls sit inside the 16px surface with matching corners */}
         <div className="flex min-w-0 flex-wrap items-center gap-2 p-2 sm:flex-nowrap" style={{ borderTop: `1px solid ${C.line}` }}>
-          <div className="flex h-9 min-w-0 basis-full items-center gap-2 rounded-lg border bg-white px-3 focus-within:border-[#5242d8] sm:basis-0 sm:flex-1" style={{ borderColor: C.line }}>
-            <Search size={16} className="shrink-0" style={{ color: C.sub }} />
-            <input type="search" name="lead-search" aria-label="Search leads" autoComplete="off" spellCheck={false} className="lx-input w-full min-w-0 border-0 text-[13px]" placeholder="Search name, email, phone or company" value={qInput} onChange={(e) => setQInput(e.target.value)} />
-            {qInput && <button aria-label="Clear search" onClick={() => { setQInput(""); setQ(""); }} className="grid h-6 w-6 shrink-0 place-items-center rounded-md transition-colors duration-150 ease-out hover:bg-[#f3f4f6]" style={{ color: C.sub }}><X size={14} /></button>}
-          </div>
           <div className="relative shrink-0 max-sm:flex-1">
             <button className="flex h-9 items-center gap-2 rounded-lg px-3 text-[13px] font-medium transition-colors duration-150 ease-out hover:bg-[#f9fafb] max-sm:w-full max-sm:justify-center"
               style={{ background: C.panel, border: `1px solid ${filtersOpen || activeFilterCount ? C.brand : C.line}`, color: C.ink }}
@@ -717,11 +736,11 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
             {/* desktop / tablet: a plain table. Six columns, no stage column, no badges. */}
             <div className="hidden md:block">
               <div className="lx-lscroll overflow-x-auto">
-                <table className="w-full border-collapse" style={{ minWidth: 820 }}>
+                <table className="w-full border-collapse" style={{ minWidth: 560 }}>
                   <thead>
-                    <tr className="text-[12px] font-medium" style={{ color: C.sub, textAlign: "left", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}` }}>
-                      <th className="w-10 py-2.5 pl-4"><input type="checkbox" checked={allOnPage} onChange={toggleAll} aria-label="Select all leads on this page" /></th>
-                      <th className="px-3 py-2.5 font-medium">Lead</th><th className="px-3 py-2.5 font-medium">Score</th><th className="px-3 py-2.5 font-medium">Last activity</th><th className="px-3 py-2.5 font-medium">Source</th><th className="px-3 py-2.5 pr-4 font-medium">Actions</th>
+                    <tr className="text-[12px]" style={{ color: C.sub, textAlign: "left", borderTop: `1px solid ${C.line}`, borderBottom: `1px solid ${C.line}` }}>
+                      <th className="w-10 py-2.5 pl-5"><input type="checkbox" checked={allOnPage} onChange={toggleAll} aria-label="Select all leads on this page" /></th>
+                      <th className="px-3 py-2.5 font-medium" colSpan={5}>Select all on this page</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -729,18 +748,23 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
                       const isSel = sel.has(l.id);
                       return (
                         <tr key={l.id} className="cursor-pointer text-[13px] transition-colors duration-150 ease-out hover:bg-[#f9fafb]" style={{ borderBottom: `1px solid ${C.line}`, background: isSel ? C.graySoft : undefined }} onClick={() => setSelected(l)}>
-                          <td className="py-3 pl-4" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={isSel} onChange={() => toggleOne(l.id)} aria-label={`Select ${l.company || l.name || "lead"}`} /></td>
+                          <td className="py-3 pl-5" onClick={(e) => e.stopPropagation()}><input type="checkbox" checked={isSel} onChange={() => toggleOne(l.id)} aria-label={`Select ${l.company || l.name || "lead"}`} /></td>
                           <td className="px-3 py-3">
+                            <div className="flex items-center gap-3">
+                              <span aria-hidden className="grid h-9 w-9 shrink-0 place-items-center rounded-full text-[12px] font-bold" style={{ background: TINTS[(l.company || l.name || "?").charCodeAt(0) % TINTS.length], color: C.ink }}>{initials(l)}</span>
+                              <div className="min-w-0">
                             <div className="flex items-center gap-2">
-                              <span className="truncate font-medium" style={{ maxWidth: 220 }}>{l.company || l.name || "Untitled"}</span>
+                              <span className="truncate text-[14px] font-semibold" style={{ maxWidth: 220 }}>{l.company || l.name || "Untitled"}</span>
                               {l.needs_attention && <span title={l.needs_attention_reason ?? "MenCra replied but flagged this for you"} className="inline-flex shrink-0 items-center gap-1 text-[12px] font-medium" style={{ color: C.amber }}><TriangleAlert size={12} />Needs you</span>}
                             </div>
                             <div className="mt-0.5 truncate text-[12px]" style={{ color: C.sub, maxWidth: 260 }}>{phoneDisplay(l)}{countryOf(l) ? ` · ${countryOf(l)}` : ""}</div>
+                          </div>
+                            </div>
                           </td>
-                          <td className="px-3 py-3"><Score s={l.icp_score} /></td>
-                          <td className="px-3 py-3"><ActivityCell l={l} /></td>
-                          <td className="whitespace-nowrap px-3 py-3 text-[13px]" style={{ color: C.sub }}>{SOURCE_LABEL[l.source ?? ""] ?? l.source ?? "—"}</td>
-                          <td className="px-3 py-3 pr-4" onClick={(e) => e.stopPropagation()}><LeadActions l={l} setStage={setStage} busy={busy} waLink={waLink} size="sm" showWa={waShow(l)} /></td>
+                          <td className="whitespace-nowrap px-3 py-3" style={{ color: C.sub }}>{l.icp_score == null ? "Not scored" : `Score ${l.icp_score}`}</td>
+                          <td className="px-3 py-3"><Stage l={l} /></td>
+                          <td className="mc-last px-3 py-3"><ActivityCell l={l} /></td>
+                          <td className="px-3 py-3 pr-5" onClick={(e) => e.stopPropagation()}><div className="flex items-center justify-end gap-2"><div className="hidden 2xl:block"><LeadActions l={l} setStage={setStage} busy={busy} waLink={waLink} size="sm" showWa={waShow(l)} /></div><button className="h-8 rounded-xl border px-3 text-[13px] font-semibold" style={{ borderColor: "#d9d6ce", background: C.panel, color: C.ink }} onClick={() => setSelected(l)}>View</button></div></td>
                         </tr>
                       );
                     })}
@@ -760,7 +784,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
                     </span>
                     <span className="mt-0.5 block truncate text-[13px]" style={{ color: C.sub }}>{phoneDisplay(l)}{countryOf(l) ? ` · ${countryOf(l)}` : ""}</span>
                     {l.needs_attention && <span className="mt-2 inline-flex items-center gap-1 text-[12px] font-medium" style={{ color: C.amber }}><TriangleAlert size={12} />Needs you</span>}
-                    <span className="mt-2 block"><ActivityCell l={l} /></span>
+                    <span className="mt-2 flex items-start gap-2"><Stage l={l} /><span className="min-w-0 flex-1"><ActivityCell l={l} /></span></span>
                   </button>
                   <div className="mt-3"><LeadActions l={l} setStage={setStage} busy={busy} waLink={waLink} size="lg" showWa={waShow(l)} /></div>
                 </div>
@@ -773,6 +797,11 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
         </div>
       </div>
 
+      <div className="mt-6">
+      {/* The last finished lead search, always visible (also after you leave the page and come back): when it ran, how many it found of how many were asked for, how long it took. */}
+      {!gen?.running && gen?.last_run_at && <LastRunStrip gen={gen} mounted={mounted} />}
+      </div>
+
       {selected && <LeadDrawer lead={{ ...selected, ...(details[selected.id] ?? {}) }} loadingDetail={!details[selected.id]} onClose={() => setSelected(null)} setStage={setStage} busy={busy} waLink={waLink} showWa={waShow(selected)} />}
       {addOpen && <AddLeadModal open={addOpen} onClose={() => setAddOpen(false)} onAdded={() => { setAddOpen(false); load(); }} toast={toast} />}
       {buyerOpen && <BuyerProfilePanel open={buyerOpen} onClose={() => setBuyerOpen(false)} toast={toast} />}
@@ -782,52 +811,41 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
 
 function PageBtn({ disabled, onClick, dir }: { disabled: boolean; onClick: () => void; dir: "prev" | "next" }) {
   return (
-    <button disabled={disabled} onClick={onClick} aria-label={dir === "prev" ? "Previous page" : "Next page"} className="flex h-8 w-8 items-center justify-center rounded-lg border transition-colors duration-150 ease-out hover:bg-[#f9fafb] disabled:opacity-40 max-sm:h-10 max-sm:w-10"
-      style={{ background: C.panel, color: C.ink, borderColor: C.line }}>{dir === "prev" ? <ChevronLeft size={16} /> : <ChevronRight size={16} />}</button>
+    <button disabled={disabled} onClick={onClick} aria-label={dir === "prev" ? "Previous page" : "Next page"} className="flex h-9 items-center gap-1 rounded-xl border px-3 text-[13px] font-semibold disabled:opacity-40 max-sm:h-10"
+      style={{ background: C.panel, color: C.ink, borderColor: "#d9d6ce" }}>
+      {dir === "prev" && <ChevronLeft size={15} />}<span className="max-sm:hidden">{dir === "prev" ? "Previous" : "Next"}</span>{dir === "next" && <ChevronRight size={15} />}
+    </button>
   );
 }
 
-/** The table's footer: "Showing X–Y of Z", compact page controls and a per-page menu that opens upward. */
+/** The footer of the list: what you are seeing, the page numbers, and how many per page. */
 function Pagination({ page, totalPages, perPage, total, setPage, setPerPage }: {
   page: number; totalPages: number; perPage: number; total: number;
   setPage: (n: number) => void; setPerPage: (n: number) => void;
 }) {
-  const [ppOpen, setPpOpen] = useState(false);
   const from = total === 0 ? 0 : (page - 1) * perPage + 1;
   const to = Math.min(page * perPage, total);
   return (
-    <div className="flex flex-col items-center justify-between gap-3 px-4 py-3 sm:flex-row" style={{ borderTop: `1px solid ${C.line}` }}>
-      <div className="text-[13px]" style={{ color: C.sub }}>
-        {total === 0 ? "No leads" : <>Showing <span style={{ color: C.ink }}>{from}–{to}</span> of <span style={{ color: C.ink }}>{total}</span></>}
-      </div>
-      <div className="flex items-center gap-2">
+    <div className="px-5 py-4" style={{ background: "#faf9fc", borderTop: `1px solid ${C.line}` }}>
+      <div className="flex flex-wrap items-center justify-center gap-2 sm:justify-between">
+        <PageBtn disabled={page <= 1} onClick={() => setPage(page - 1)} dir="prev" />
         <div className="flex items-center gap-1">
-          <PageBtn disabled={page <= 1} onClick={() => setPage(page - 1)} dir="prev" />
           {pageNumbers(page, totalPages).map((p, i) =>
             p === "…"
               ? <span key={`e${i}`} className="px-1 text-[13px]" style={{ color: C.sub }}>…</span>
-              : <button key={p} onClick={() => setPage(p as number)} aria-current={p === page ? "page" : undefined} className="h-8 min-w-8 rounded-lg border px-2 text-[13px] font-medium tabular-nums transition-colors duration-150 ease-out max-sm:h-10 max-sm:min-w-10"
-                  style={p === page ? { background: C.brand, color: "#fff", borderColor: C.brand } : { background: C.panel, color: C.ink, borderColor: C.line }}>{p}</button>
+              : <button key={p} onClick={() => setPage(p as number)} aria-current={p === page ? "page" : undefined} className="h-9 min-w-9 rounded-xl px-2 text-[13px] font-semibold tabular-nums max-sm:h-10"
+                  style={p === page ? { background: "#eef773", color: C.ink } : { background: "transparent", color: C.sub }}>{p}</button>
           )}
-          <PageBtn disabled={page >= totalPages} onClick={() => setPage(page + 1)} dir="next" />
         </div>
-        <div className="relative">
-          <button onClick={() => setPpOpen((o) => !o)} aria-haspopup="menu" aria-expanded={ppOpen} className="flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-[13px] font-medium transition-colors duration-150 ease-out hover:bg-[#f9fafb] max-sm:h-10" style={{ background: C.panel, borderColor: C.line, color: C.ink }}>
-            {perPage} / page <ChevronDown size={14} style={{ color: C.sub }} />
-          </button>
-          {ppOpen && (
-            <>
-              <div className="fixed inset-0 z-[95]" onClick={() => setPpOpen(false)} />
-              <div role="menu" className="absolute bottom-full right-0 z-[96] mb-1.5 w-32 rounded-xl p-1 shadow-md" style={{ background: C.panel, border: `1px solid ${C.line}` }}>
-                {[10, 25, 50, 100].map((n) => (
-                  <button key={n} role="menuitem" onClick={() => { setPerPage(n); setPpOpen(false); }} className="flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] transition-colors duration-150 ease-out hover:bg-[#f3f4f6]"
-                    style={{ color: C.ink, fontWeight: n === perPage ? 600 : 400 }}>
-                    {n} / page
-                  </button>
-                ))}
-              </div>
-            </>
-          )}
+        <PageBtn disabled={page >= totalPages} onClick={() => setPage(page + 1)} dir="next" />
+      </div>
+      <div className="mt-3 flex flex-wrap items-center justify-between gap-2 text-[13px]" style={{ color: C.sub }}>
+        <span>{total === 0 ? "No leads" : <>Showing <b style={{ color: C.ink }}>{from}–{to}</b> of <b style={{ color: C.ink }}>{total}</b></>}</span>
+        <div className="flex items-center gap-1" role="group" aria-label="Leads per page">
+          <span className="mr-1">Per page</span>
+          {[10, 25, 50, 100].map((n) => (
+            <button key={n} onClick={() => setPerPage(n)} aria-pressed={n === perPage} className="h-8 rounded-xl px-2.5 text-[13px] font-semibold tabular-nums" style={n === perPage ? { background: "#1b1a18", color: "#fff" } : { background: "transparent", color: C.sub }}>{n}</button>
+          ))}
         </div>
       </div>
     </div>

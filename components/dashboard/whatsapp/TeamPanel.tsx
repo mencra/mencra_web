@@ -9,7 +9,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 type Admin = { id: string; name: string | null; phone: string; role: string; notify: boolean };
 type Alert = { id: string; at: string; lead_id: string | null; name: string; text: string; detail?: { to?: string | null; name?: string | null; ok?: boolean; text?: string; error?: string } };
 
-const C = { green: "#008069", ink: "#111b21", sub: "#667781", line: "#e9edef", soft: "#f5f6f6", amberSoft: "#fff8e1", amberText: "#7a5b00", red: "#b42318", redSoft: "#fdeaea", greenSoft: "#e7f6ec", greenText: "#067647" };
+const C = { green: "#1b1a18", ink: "#111b21", sub: "#667781", line: "#e9edef", soft: "#f5f6f6", amberSoft: "#fff8e1", amberText: "#7a5b00", red: "#b42318", redSoft: "#fdeaea", greenSoft: "#e7f6ec", greenText: "#067647" };
 const digits = (s: unknown) => String(s ?? "").replace(/[^\d]/g, "");
 const when = (iso: string) => {
   const d = new Date(iso), t = new Date();

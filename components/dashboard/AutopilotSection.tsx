@@ -77,7 +77,7 @@ export default function AutopilotSection() {
 
   return (
     <div className="mx-auto w-full max-w-4xl space-y-5 p-1 pb-10">
-      <div>
+      <div data-tag="One switch: find, message, follow up, book" className="mc-banner mc-mint mc-art-talk">
         <h1 className="text-[22px] font-bold" style={{ color: "var(--lx-text)" }}>Autopilot</h1>
         <p className="lx-12 lx-mut mt-1">Find leads, message them on WhatsApp, follow up, answer replies, book the call and remind — one switch, one picture.</p>
       </div>

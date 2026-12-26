@@ -55,7 +55,7 @@ function dur(s: number | null): string {
   return `${(s / 3600).toFixed(1)} h`;
 }
 
-const C = { green: "#008069", ink: "#111b21", sub: "#667781", line: "#e9edef", soft: "#f5f6f6", blue: "#2f9bd6", slate: "#8696a0", amber: "#d98a0b", amberText: "#7a5b00", amberSoft: "#fff8e1", red: "#b42318", redSoft: "#fdeaea", greenSoft: "#e7f6ec", greenText: "#067647" };
+const C = { green: "#1b1a18", ink: "#111b21", sub: "#667781", line: "#e9edef", soft: "#f5f6f6", blue: "#2f9bd6", slate: "#8696a0", amber: "#d98a0b", amberText: "#7a5b00", amberSoft: "#fff8e1", red: "#b42318", redSoft: "#fdeaea", greenSoft: "#e7f6ec", greenText: "#067647" };
 
 const TONE: Record<string, { dot: string; bg: string; fg: string }> = {
   running: { dot: "#17c964", bg: C.greenSoft, fg: C.greenText },
@@ -134,13 +134,23 @@ class PanelBoundary extends Component<{ children: ReactNode }, { failed: boolean
   }
 }
 
-export default function ActivityPanel(props: { data: Overview | null; loading: boolean; showAll?: boolean; onShowAll?: (v: boolean) => void; onOpenChat: (leadId: string) => void }) {
+export default function ActivityPanel(props: { failed?: boolean; data: Overview | null; loading: boolean; showAll?: boolean; onShowAll?: (v: boolean) => void; onOpenChat: (leadId: string) => void }) {
   const data = useMemo(() => normalizeOverview(props.data), [props.data]);
-  return <PanelBoundary><ActivityBody data={data} loading={props.loading} showAll={!!props.showAll} onShowAll={props.onShowAll} onOpenChat={props.onOpenChat} /></PanelBoundary>;
+  return <PanelBoundary><ActivityBody failed={!!props.failed} data={data} loading={props.loading} showAll={!!props.showAll} onShowAll={props.onShowAll} onOpenChat={props.onOpenChat} /></PanelBoundary>;
 }
 
-function ActivityBody({ data, loading, showAll, onShowAll, onOpenChat }: { data: Overview | null; loading: boolean; showAll: boolean; onShowAll?: (v: boolean) => void; onOpenChat: (leadId: string) => void }) {
+function ActivityBody({ failed, data, loading, showAll, onShowAll, onOpenChat }: { failed: boolean; data: Overview | null; loading: boolean; showAll: boolean; onShowAll?: (v: boolean) => void; onOpenChat: (leadId: string) => void }) {
   const now = data ? Date.parse(data.generated_at) : Date.now();
+  if (!data && failed) {
+    return (
+      <div className="flex-1 overflow-y-auto p-6">
+        <div className="mx-auto max-w-xl rounded-2xl p-5" style={{ background: "#ffe2cf" }} role="alert">
+          <b className="text-[15px]">Activity could not load</b>
+          <p className="mt-1 text-[13.5px]">The WhatsApp server did not answer. Your chats are not affected. This page tries again by itself.</p>
+        </div>
+      </div>
+    );
+  }
   if (!data) {
     return (
       <div className="flex-1 overflow-y-auto p-4 sm:p-6" aria-busy={loading}>

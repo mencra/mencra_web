@@ -58,7 +58,7 @@ export default function ReportDaySection({ day: key, initialItems }: { day: stri
       <style dangerouslySetInnerHTML={{ __html: REPORT_CSS }} />
 
       <section className="rp-panel flex min-w-0 flex-1 flex-col">
-        <header className="rp-head flex flex-wrap items-center gap-3">
+        <header data-tag="Everything done on this day" className="mc-banner mc-sky mc-art-audit rp-head flex flex-wrap items-center gap-3">
           <Link href="/dashboard/reports" className="rp-icobtn" title="Back to all reports"><ArrowLeft size={16} /></Link>
           <div className="min-w-0 flex-1">
             <h1 className="rp-h1">{label}</h1>

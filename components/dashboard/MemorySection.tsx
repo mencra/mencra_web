@@ -114,7 +114,7 @@ export default function MemorySection() {
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
 
       <section className="mm-panel flex min-w-0 flex-1 flex-col">
-        <header className="mm-head">
+        <header data-tag="Tell it once. It never forgets." className="mc-banner mc-lilac mc-art-write mm-head">
           <div className="min-w-0 flex-1">
             <h1 className="mm-h1">AI Memory</h1>
             <p className="mm-sub">The facts your team writes from. Change one and every agent follows it.</p>

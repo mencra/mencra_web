@@ -570,7 +570,7 @@ function Shell({ children, right, banner }: { children: React.ReactNode; right?:
     <div className="sb-wrap">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <section className="sb-panel flex min-w-0 flex-1 flex-col">
-        <header className="sb-head">
+        <header data-tag="The more it knows, the better it writes and sells" className="mc-banner mc-mint mc-art-leads sb-head">
           <div className="min-w-0 flex-1">
             <h1 className="sb-h1">Site Brain</h1>
             <p className="sb-sub">Everything your team knows about your business. It uses this to write like you.</p>

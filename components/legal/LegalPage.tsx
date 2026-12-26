@@ -26,6 +26,7 @@ export function LegalPage({ title, intro, children, faq, updated = true }: { tit
           <nav className="legal-tabs" aria-label="Policies">
             {TABS.map(([label, href, match]) => <Link key={href} href={href} aria-current={title === match ? "page" : undefined}>{label}</Link>)}
           </nav>
+          <img className="mc-hero-art" src="/art/hero.webp" alt="" />
           <header className="legal-head">
             <h1>{title}</h1>
             {updated && <p className="legal-date">Last updated {LEGAL_UPDATED}</p>}

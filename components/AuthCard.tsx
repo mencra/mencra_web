@@ -114,7 +114,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
   const login = mode === "login";
 
   return (
-    <div className="lg-page">
+    <div className="lg-page lg-split">
       <GoogleOneTap />
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300..800&display=swap" />
       <style dangerouslySetInnerHTML={{ __html: AUTH_CSS }} />
@@ -194,6 +194,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
         )}
         <div style={{ marginTop: 40 }}><PageFaq items={PUBLIC_FAQ[mode]} /></div>
       </main>
+      <aside className="lg-art" aria-hidden="true"><div><b>Your AI marketing team, day and night</b><span>It finds leads, messages them, writes articles and audits your site.</span></div></aside>
     </div>
   );
 }

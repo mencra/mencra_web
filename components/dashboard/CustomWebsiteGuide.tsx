@@ -42,8 +42,9 @@ export default function CustomWebsiteGuide() {
     <div className="cw mx-auto w-full max-w-[880px] px-4 py-8 sm:px-8">
       <style dangerouslySetInnerHTML={{ __html: CSS }} />
       <Link href="/dashboard/connect" className="cw-back">← Back to Connect</Link>
-      <h1>Connect your custom website</h1>
-      <p className="cw-lead">Two steps: hand one prompt to whoever looks after your website, then type your address.</p>
+      <div data-tag="Publish articles straight to your own website" className="mc-banner mc-slim mc-lime mc-art-write mb-4">
+        <div className="min-w-0"><h1>Connect your custom website</h1><p>Two steps: hand one prompt to whoever looks after your website, then type your address.</p></div>
+      </div>
       {connected && <p className="cw-ok" role="status">Your website is connected. The steps below are only needed if you want to change it.</p>}
 
       <div className="cw-three">

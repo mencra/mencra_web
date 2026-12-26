@@ -10,7 +10,7 @@ import { C, STAGE, SOURCE_LABEL, REJECT_REASONS, ago, RejectMenu, type Lead } fr
 
 function Section({ title, children }: { title?: string; children: React.ReactNode }) {
   return (
-    <section className="border-b px-5 py-5 last:border-b-0" style={{ borderColor: C.line }}>
+    <section className="break-inside-avoid border-b px-6 py-5" style={{ borderColor: C.line }}>
       {title && <h3 className="mb-3 text-[13px] font-semibold">{title}</h3>}
       {children}
     </section>
@@ -24,7 +24,7 @@ function Facts({ rows }: { rows: [string, React.ReactNode][] }) {
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt style={{ color: C.sub }}>{k}</dt>
-          <dd className="min-w-0 truncate" style={{ color: v ? C.ink : C.sub }}>{v || "—"}</dd>
+          <dd className="min-w-0 break-words" style={{ color: v ? C.ink : C.sub }}>{v || "—"}</dd>
         </div>
       ))}
     </dl>
@@ -78,8 +78,9 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
     : [];
 
   return (
-    <Modal title={lead.company || lead.name || "Lead"} subtitle={where || undefined} onClose={onClose} width={480} z={90}>
-        <div className="lx-lscroll max-h-[58dvh] overflow-y-auto border-t" style={{ borderColor: C.line }}>
+    <Modal title={lead.company || lead.name || "Lead"} subtitle={where || undefined} onClose={onClose} width={900} z={90}>
+        <div className="lx-lscroll max-h-[calc(88dvh-170px)] overflow-y-auto">
+        <div className="md:columns-2 md:gap-0">
           {lead.stage === "new" && (
             <Section>
               <p className="text-[13px]" style={{ color: C.amber }}>Not messaged automatically: nothing proves yet that they would buy from you.</p>
@@ -163,6 +164,7 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
               ))}
             </ol>
           </Section>
+        </div>
         </div>
 
         <div className="border-t p-3 pb-[calc(12px+env(safe-area-inset-bottom))]" style={{ borderColor: C.line }}>

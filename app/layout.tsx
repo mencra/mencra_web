@@ -1,6 +1,7 @@
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
+import "./redesign.css";
 import { StoreProvider } from "@/lib/store";
 import { BRAND, SITE_URL } from "@/lib/brand";
 import { ThemeProvider } from "@/components/theme-provider";

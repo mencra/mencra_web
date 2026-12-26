@@ -339,7 +339,7 @@ export default function ScheduleSection({ initial = null }: { initial?: Schedule
       <div className="wrap">
         <div className="panel">
           {/* header */}
-          <div className="top">
+          <div data-tag="Set it once. It runs every day." className="mc-banner mc-peach mc-art-write top">
             <div className="t">
               <h1>Schedule</h1>
               <p className="sub">Set it once and the team works on its own.</p>

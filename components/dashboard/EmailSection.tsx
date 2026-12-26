@@ -182,6 +182,11 @@ export default function EmailSection() {
   return (
     <div className="gm -m-3 flex h-[calc(100%+1.5rem)] min-h-0 flex-col sm:-m-4 sm:h-[calc(100%+2rem)]">
       <style dangerouslySetInnerHTML={{ __html: MAIL_CSS }} />
+      <div className="shrink-0 p-3 pb-0 sm:p-4 sm:pb-0">
+        <div data-tag="Follow up by email without lifting a finger" className="mc-banner mc-slim mc-sky mc-art-talk">
+          <div className="min-w-0"><h1>Email</h1><p>Write to leads who are not on WhatsApp, and keep every reply here.</p></div>
+        </div>
+      </div>
       <header className="gm-top">
         <div className="gm-brand">
           <button className="gm-tool" onClick={() => setRail(!rail)} aria-label="Show or hide folders" aria-expanded={rail}><MailIcon name="menu" size={20} /></button>

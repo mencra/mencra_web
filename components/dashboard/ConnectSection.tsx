@@ -352,7 +352,7 @@ export default function ConnectSection() {
   return (
     <div className="cn-page">
       <style dangerouslySetInnerHTML={{ __html: CONNECT_CSS }} />
-      <header className="cn-head">
+      <header data-tag="Connect once, then it publishes and replies for you" className="mc-banner mc-lime mc-art-talk cn-head">
         <div className="min-w-0">
           <h1 className="text-lg font-bold">Connect</h1>
           <p className="lx-11 lx-mut mt-1">Link your accounts once. MenCra then publishes, replies and reports for you.</p>

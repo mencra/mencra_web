@@ -53,6 +53,7 @@ export default function PricingPage() {
       <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(data).replace(/</g, "\\u003c") }} />
       <Nav />
       <main id="main" className="wrap pricing" style={{ paddingTop: 122, paddingBottom: 64 }}>
+        <img className="mc-hero-art" src="/art/hero.webp" alt="" />
         <h1 className="big">MenCra pricing: free for {TRIAL_DAYS} days, then ${PLANS.starter.price} or ${PLANS.growth.price} a month</h1>
         <p className="lead" style={{ maxWidth: 620 }}>MenCra is software: an AI marketing team you run from your own dashboard. Pro is for one business getting started and Max is for finding and messaging more customers. Prices are in US dollars; the payment window shows the exact amount in your own currency (rupees, dirhams or dollars) before you pay. Every number below is a maximum for 30 days.</p>
 

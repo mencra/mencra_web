@@ -53,7 +53,7 @@ export default function SendingInfo() {
             <span className="text-[13px] tabular-nums">{p.sentToday} of {p.limit} new people messaged</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: "#e9edef" }}>
-            <div className="h-full rounded-full" style={{ background: "#00a884", width: `${p.limit ? Math.min(100, (p.sentToday / p.limit) * 100) : 0}%` }} />
+            <div className="h-full rounded-full" style={{ background: "#1b1a18", width: `${p.limit ? Math.min(100, (p.sentToday / p.limit) * 100) : 0}%` }} />
           </div>
           <p className="mt-2 text-[12.5px]" style={{ color: "#667781" }}>
             {p.waiting} in line{days ? ` · about ${days} days at this limit` : ""}

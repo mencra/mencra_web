@@ -73,7 +73,7 @@ export default function SiteBrainFieldPage({ field: raw }: { field: string }) {
     <div className="sb-wrap">
       <style dangerouslySetInnerHTML={{ __html: PAGE_CSS }} />
       <section className="sb-panel flex min-w-0 flex-1 flex-col">
-        <header className="sb-head">
+        <header data-tag="The more it knows, the better it writes and sells" className="mc-banner mc-mint mc-art-leads sb-head">
           <Link href="/dashboard/site-brain" className="sb-back" title="Back to Site Brain"><ArrowLeft size={16} /></Link>
           <div className="min-w-0 flex-1">
             <h1 className="sb-h1">{field ? FRIENDLY_LABEL[field] : "Unknown field"}</h1>

@@ -3731,7 +3731,7 @@ export default function MrLxwaDashboard({
       } ${sideOpen ? "translate-x-0" : "-translate-x-full"}`}
     >
       {/* logo */}
-      <div className={`pt-5 pb-3 ${mini ? "px-3" : "px-4"}`}>
+      <div className={`pt-5 pb-3 ${mini ? "px-3" : "flex items-center justify-between gap-2 px-4"}`}>
         <Link href="/" aria-label="MenCra home page" title="Go to the home page" className={`flex items-center gap-2.5 ${mini ? "lg:justify-center" : ""}`}>
           <LogoMark size={30} />
           <div className={`min-w-0 ${mini ? "lg:hidden" : ""}`}>
@@ -3742,7 +3742,7 @@ export default function MrLxwaDashboard({
         {/* the two controls sit on their own row under the brand, so the name never wraps or crowds them.
             Rendered conditionally, not class-toggled: "hidden lg:inline-flex lg:hidden" is two lg display
             utilities fighting, and inline-flex wins in Tailwind's output order. */}
-        <div className={`mt-3 flex items-center gap-1.5 ${mini ? "lg:hidden" : "justify-end"}`}>
+        <div className={`flex shrink-0 items-center gap-1.5 ${mini ? "lg:hidden" : ""}`}>
           <ThemeToggle className="!size-7" />
           {!mini && (
             <button className="lx-icobtn hidden !h-7 !w-7 !min-h-0 !min-w-0 lg:inline-flex" onClick={toggleMini} aria-label="Collapse sidebar" title="Collapse sidebar">

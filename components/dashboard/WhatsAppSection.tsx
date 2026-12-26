@@ -27,15 +27,15 @@ import TeamAlerts from "./whatsapp/TeamAlerts";
  *  Mr. Brain reply once a chat is going); you still press Send. */
 
 const WA = {
-  green: "#008069",
+  green: "#1b1a18",
   panel: "#ffffff",
-  listHover: "#f5f6f6",
-  chatBg: "#efeae2",
-  outBubble: "#d9fdd3",
+  listHover: "#f4f3f0",
+  chatBg: "#faf9f7",
+  outBubble: "#e4dcff",
   inBubble: "#ffffff",
-  text: "#111b21",
-  sub: "#667781",
-  divider: "#e9edef",
+  text: "#1b1a18",
+  sub: "#57554f",
+  divider: "#e9e7e1",
   tickBlue: "#53bdeb",
 };
 
@@ -156,13 +156,15 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
     return () => clearInterval(id);
   }, [poll, reconnecting]);
 
+  const [activityFailed, setActivityFailed] = useState(false);
   const loadActivity = useCallback(async () => {
     if (!pageVisible()) return;
     setActivityLoading(true);
+    let ok = false;
     try {
       const r = await fetch(`/api/whatsapp/activity${activityFull ? "?full=1" : ""}`).then((x) => x.json());
-      if (r.ok && r.overview) setActivity(r.overview as Overview);
-    } catch { /* keep the last overview */ } finally { setActivityLoading(false); }
+      if (r.ok && r.overview) { ok = true; setActivity(r.overview as Overview); }
+    } catch { /* keep the last overview */ } finally { setActivityLoading(false); setActivityFailed(!ok); }
   }, [activityFull]);
   const linkedNow = status.loaded ? status.linked === true || status.status === "connected" : hint;
   useEffect(() => {
@@ -190,7 +192,7 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
   return (
     // Full-bleed like the Leads page: cancel the dashboard's padding so the WhatsApp app runs
     // edge-to-edge (only the sidebar remains), and fill the height.
-    <div className="-m-3 flex h-[calc(100%+1.5rem)] min-h-0 flex-col sm:-m-4 sm:h-[calc(100%+2rem)]" style={{ background: "#fff", color: WA.text, colorScheme: "light" }}>
+    <div className="mc-wa flex h-full min-h-0 flex-col gap-3" style={{ color: WA.text, colorScheme: "light" }}>
       <style>{`
         /* the input carries NO ring of its own — the ONE outline is drawn by its .wa-search wrapper,
            so focusing never shows a second (purple) border inside the green one */
@@ -206,18 +208,18 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
         .wa-scroll::-webkit-scrollbar-thumb{background:#c4ccd1;border-radius:9999px;border:2px solid transparent;background-clip:padding-box}
         .wa-scroll::-webkit-scrollbar-thumb:hover{background:#9aa6ac;background-clip:padding-box}
         .wa-search{border:1.5px solid transparent;transition:border-color .15s ease,box-shadow .15s ease}
-        .wa-search:focus-within{border-color:#00a884 !important;box-shadow:0 0 0 2px rgba(0,168,132,.12)}
+        .wa-search:focus-within{border-color:#1b1a18 !important;box-shadow:0 0 0 2px rgba(0,168,132,.12)}
         .lx-wa-input{border:1.5px solid #e4e7e9 !important}
-        .lx-wa-input:focus{border-color:#00a884 !important;box-shadow:0 0 0 3px rgba(0,168,132,.12) !important;outline:none !important}
+        .lx-wa-input:focus{border-color:#1b1a18 !important;box-shadow:0 0 0 3px rgba(0,168,132,.12) !important;outline:none !important}
       `}</style>
       {/* TOP BAR — Auto replies, alerts, settings, help and the admin, all on the right (matches the
           reference; chat search lives in the list, not here). Only shown once connected. */}
       {connected && (
-        <div className="flex shrink-0 items-center justify-between gap-3 px-4 py-2.5" style={{ borderBottom: `1px solid ${WA.divider}` }}>
-          <div role="tablist" aria-label="WhatsApp view" className="inline-flex rounded-lg p-0.5" style={{ background: WA.listHover }}>
+        <div className="flex shrink-0 flex-wrap items-center justify-between gap-3">
+          <div role="tablist" aria-label="WhatsApp view" className="mc-tabs inline-flex gap-2">
             {([["chats", "Chats"], ["activity", "Activity"], ["team", "Team"]] as const).map(([k, label]) => (
-              <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} className="inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors duration-150 ease-out"
-                style={{ background: view === k ? "#fff" : "transparent", color: view === k ? WA.text : WA.sub, boxShadow: view === k ? "0 1px 2px rgba(0,0,0,.08)" : "none" }}>
+              <button key={k} role="tab" aria-selected={view === k} onClick={() => setView(k)} className="inline-flex h-10 items-center gap-1.5 rounded-xl px-4 text-[13px] font-semibold transition-colors duration-150 ease-out"
+                style={{ background: view === k ? "#eef773" : "#f4f3f0", color: WA.text }}>
                 {label}
                 {k === "activity" && attention > 0 && <span className="rounded-full px-1.5 text-[11px] font-semibold tabular-nums" style={{ background: activity && activity.counts.held > 0 ? "#fff8e1" : "#e7f6ec", color: activity && activity.counts.held > 0 ? "#7a5b00" : "#067647" }}>{attention}</span>}
               </button>
@@ -273,6 +275,7 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
         </div>
       )}
 
+      <div className="mc-wacard flex flex-col overflow-hidden rounded-[20px] border" style={{ borderColor: WA.divider, background: "#fff" }}>
       {checking ? (
         <InboxSkeleton />
       ) : connected ? (
@@ -294,11 +297,12 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
             <Inbox search={search} setSearch={setSearch} online={status.status === "connected" || !status.loaded} focusLead={focusLead} initialChats={initial?.chats ?? null} />
           </div>
           {view === "team" && <TeamPanel onOpenChat={(id) => { setFocusLead(id); setView("chats"); }} onOpenSettings={() => setSettingsOpen(true)} />}
-          {view === "activity" && <ActivityPanel data={activity} loading={activityLoading} showAll={activityFull} onShowAll={setActivityFull} onOpenChat={(id) => { setFocusLead(id); setView("chats"); }} />}
+          {view === "activity" && <ActivityPanel failed={activityFailed} data={activity} loading={activityLoading} showAll={activityFull} onShowAll={setActivityFull} onOpenChat={(id) => { setFocusLead(id); setView("chats"); }} />}
         </>
       ) : (
         <ConnectCta status={status.status} onConnect={() => setModal(true)} />
       )}
+      </div>
 
       <WhatsAppConnectModal open={modal} onClose={() => { setModal(false); poll(); }} onConnected={() => { setHint(true); writeLinked(true); poll(); }} />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} toast={toast} meetSetup={meetSetup} />
@@ -394,13 +398,15 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
     finally { setCalChecking(false); }
   };
 
+  const [failed, setFailed] = useState<string | null>(null);
   const load = useCallback(async () => {
+    setFailed(null);
     const [a, b, c] = await Promise.all([
       fetch("/api/whatsapp/settings").then((r) => r.json()).catch(() => null),
       fetch("/api/whatsapp/outbox").then((r) => r.json()).catch(() => null),
       fetch("/api/whatsapp/admins").then((r) => r.json()).catch(() => null),
     ]);
-    if (a?.ok) setS(a.settings);
+    if (a?.ok) setS(a.settings); else setFailed(a?.error ?? "Check your internet connection and try again.");
     if (b?.ok) setOutbox(b.items ?? []);
     if (c?.ok && Array.isArray(c.admins)) setTeamCount(c.admins.filter((x: any) => x?.active !== false).length);
   }, []);
@@ -479,11 +485,11 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
   const todo = checklist.filter((c) => !c.ok);
 
   return (
-    <div className="fixed inset-0 z-[90] flex justify-end" style={{ background: "rgba(0,0,0,.4)" }} onClick={onClose}>
-      <div className="flex h-full w-full max-w-lg flex-col" style={{ background: "#fff", color: WA.text }} onClick={(e) => e.stopPropagation()}>
-        <div className="flex shrink-0 items-center justify-between px-5 py-4" style={{ borderBottom: `1px solid ${WA.divider}` }}>
+    <div className="fixed inset-0 z-[90] flex items-center justify-center sm:p-4" style={{ background: "rgba(27,26,24,.45)" }} onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="WhatsApp assistant settings" className="flex h-full w-full max-w-[920px] flex-col overflow-hidden sm:h-[min(640px,90dvh)] sm:rounded-[20px]" style={{ background: "#fff", color: WA.text, boxShadow: "0 24px 64px rgba(0,0,0,.22)" }} onClick={(e) => e.stopPropagation()}>
+        <div className="flex shrink-0 items-center justify-between px-6 py-4" style={{ borderBottom: `1px solid ${WA.divider}` }}>
           <div>
-            <b className="text-[15px]">WhatsApp assistant settings</b>
+            <b className="text-[20px]">WhatsApp assistant settings</b>
             <div className="text-[11.5px]" style={{ color: WA.sub }}>{saving ? "Saving…" : "Changes save by themselves"}</div>
           </div>
           <button onClick={onClose} className="rounded-full p-1.5" style={{ color: WA.sub }} aria-label="Close">
@@ -491,8 +497,18 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
           </button>
         </div>
 
+        <div className="flex min-h-0 flex-1 flex-col sm:flex-row">
+        <div className="flex shrink-0 gap-1 overflow-x-auto p-3 sm:w-[190px] sm:flex-col sm:overflow-visible" style={{ borderRight: `1px solid ${WA.divider}`, background: "#faf9fc" }} role="tablist">
+          {TABS.map((t) => (
+            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
+              className="h-10 shrink-0 whitespace-nowrap rounded-xl px-3 text-left text-[14px] font-medium"
+              style={{ color: tab === t.id ? "#1b1a18" : WA.sub, background: tab === t.id ? "#eef773" : "transparent" }}>{t.label}</button>
+          ))}
+        </div>
+
+        <div className="wa-scroll min-h-0 flex-1 overflow-y-auto p-6">
         {s && (
-          <div className="shrink-0 px-5 pt-3">
+          <div className="mb-4">
             <div className="rounded-xl p-3" style={{ background: todo.length ? "#fff8e1" : "#e7f6ec" }}>
               <div className="text-[12.5px] font-semibold" style={{ color: todo.length ? "#7a5b00" : "#067647" }}>
                 {todo.length ? `${todo.length} thing${todo.length === 1 ? "" : "s"} left to finish setup` : "Everything is set up"}
@@ -511,17 +527,14 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
           </div>
         )}
 
-        <div className="flex shrink-0 gap-1 overflow-x-auto px-5 pt-3" style={{ borderBottom: `1px solid ${WA.divider}` }} role="tablist">
-          {TABS.map((t) => (
-            <button key={t.id} role="tab" aria-selected={tab === t.id} onClick={() => setTab(t.id)}
-              className="shrink-0 whitespace-nowrap px-3 pb-2 text-[13px] font-medium"
-              style={{ color: tab === t.id ? WA.green : WA.sub, borderBottom: `2px solid ${tab === t.id ? WA.green : "transparent"}`, marginBottom: -1 }}>{t.label}</button>
-          ))}
-        </div>
-
-        <div className="wa-scroll flex-1 overflow-y-auto p-5">
           {!s ? (
-            <p className="text-[13px]" style={{ color: WA.sub }}>Loading…</p>
+            failed ? (
+              <div className="rounded-2xl p-5" style={{ background: "#ffe2cf" }} role="alert">
+                <b className="text-[15px]">Settings could not load</b>
+                <p className="mt-1 text-[13.5px]">{failed}</p>
+                <button onClick={() => void load()} className="mt-3 h-10 rounded-xl px-4 text-[13.5px] font-semibold text-white" style={{ background: "#1b1a18" }}>Try again</button>
+              </div>
+            ) : <p className="text-[13px]" style={{ color: WA.sub }}>Loading…</p>
           ) : (
             <>
               {tab === "replies" && (
@@ -645,6 +658,7 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
               )}
             </>
           )}
+        </div>
         </div>
       </div>
     </div>
@@ -891,7 +905,7 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
 
   return (
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden" style={{ background: WA.panel }}>
-      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden md:grid-cols-[280px_minmax(0,1fr)] lg:grid-cols-[300px_minmax(0,1fr)] xl:grid-cols-[330px_minmax(0,1fr)]">
+      <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(0,1fr)] overflow-hidden md:grid-cols-[330px_minmax(0,1fr)] lg:grid-cols-[380px_minmax(0,1fr)] xl:grid-cols-[380px_minmax(0,1fr)]">
         {/* conversation list — hidden on mobile once a chat is open */}
         <div className={`${active ? "hidden md:flex" : "flex"} h-full min-h-0 flex-col overflow-hidden`} style={{ borderRight: `1px solid ${WA.divider}` }}>
           <div className="flex items-center justify-between px-4 pt-3.5" style={{ color: WA.text }}>
@@ -907,9 +921,9 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
             </button>
           </div>
           {/* All / Unread tabs */}
-          <div className="wa-scroll flex items-center gap-3 overflow-x-auto px-4 pt-2 text-[13px] font-semibold" style={{ scrollbarWidth: "none" }}>
+          <div className="flex flex-wrap items-center gap-x-1.5 px-2 pt-2 text-[11.5px] font-semibold">
             {tabs.map(([k, label, n]) => (
-              <button key={k} onClick={() => setTab(k)} className="flex shrink-0 items-center gap-1.5 whitespace-nowrap pb-2" style={{ color: tab === k ? WA.green : WA.sub, borderBottom: `2px solid ${tab === k ? WA.green : "transparent"}` }}>
+              <button key={k} onClick={() => setTab(k)} className="flex shrink-0 items-center gap-1 whitespace-nowrap pb-2" style={{ color: tab === k ? WA.green : WA.sub, borderBottom: `2px solid ${tab === k ? WA.green : "transparent"}` }}>
                 {label}
                 <span className="rounded-full px-1.5 text-[11px] font-bold" style={{ background: k === "needs" && n > 0 ? "#f5a623" : tab === k ? WA.green : WA.divider, color: k === "needs" && n > 0 ? "#fff" : tab === k ? "#fff" : WA.sub }}>{n}</span>
               </button>
@@ -953,10 +967,10 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
                   className="flex w-full items-center gap-3 px-3.5 py-3 text-left"
                   style={{ background: on ? WA.listHover : WA.panel, borderBottom: `1px solid ${WA.divider}` }}
                 >
-                  <WaAvatar size={44} />
+                  <WaAvatar size={40} name={l.company || l.name} />
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline justify-between gap-2">
-                      <span className="truncate text-[15px]" style={{ color: WA.text, fontWeight: 500 }}>{l.company || l.name || "Lead"}</span>
+                      <span className="truncate text-[14px]" style={{ color: WA.text, fontWeight: 600 }}>{l.company || l.name || "Lead"}</span>
                       {last?.created_at && <span key={String(mounted)} suppressHydrationWarning className="shrink-0 text-[11.5px] tabular-nums" style={{ color: unread ? WA.green : WA.sub }}>{listTime(last.created_at)}</span>}
                     </span>
                     <span className="mt-0.5 flex items-center justify-between gap-2">
@@ -981,10 +995,19 @@ function Inbox({ search, setSearch, online, focusLead, initialChats = null }: { 
           {active ? (
             <Chat lead={active} online={online} knownWa={onWa[active.id]} onSent={loadList} onBack={() => setActive(null)} onDeleted={() => { setActive(null); loadList(); }} toast={toast} />
           ) : (
-            <div className="wa-scroll h-full overflow-y-auto py-4 text-center" style={{ background: "#f0f2f5" }}>
-              <h2 className="text-[20px] font-light" style={{ color: WA.text }}>Mr. WhatsApp</h2>
-              <p className="mx-auto max-w-xs px-4 text-[13.5px] leading-relaxed" style={{ color: WA.sub }}>Select a chat from the list to read the conversation and reply.</p>
-              <SendingInfo />
+            <div className="wa-scroll flex h-full flex-col overflow-y-auto" style={{ background: "#faf9fc" }}>
+              <div className="m-auto flex w-full max-w-[600px] flex-col items-center px-5 py-6 text-center">
+                <span aria-hidden className="grid h-16 w-16 place-items-center rounded-[20px]" style={{ background: "#eef773" }}>
+                  <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M4 20l1.3-4A8 8 0 1 1 8 18.7L4 20z" stroke="#1b1a18" strokeWidth="1.8" strokeLinejoin="round" /><path d="M9 11h6M9 14h4" stroke="#1b1a18" strokeWidth="1.8" strokeLinecap="round" /></svg>
+                </span>
+                <h2 className="mt-4 text-[22px] font-bold" style={{ color: WA.text }}>Mr. WhatsApp</h2>
+                <p className="mt-1 max-w-sm text-[14px] leading-relaxed" style={{ color: WA.sub }}>Pick a chat on the left to read the conversation and reply, or start a new one.</p>
+                <button onClick={() => setNewChat(true)} className="mt-4 h-10 rounded-xl px-5 text-[13.5px] font-semibold text-white" style={{ background: "#1b1a18" }}>Start a new chat</button>
+                <details className="mt-5 w-full">
+                  <summary className="mx-auto w-fit list-none rounded-full border px-4 py-2 text-[13px] font-semibold" style={{ borderColor: WA.divider, background: "#fff", color: WA.text }}>How sending works</summary>
+                  <SendingInfo />
+                </details>
+              </div>
             </div>
           )}
         </div>
@@ -1178,28 +1201,28 @@ function Chat({ lead, online, knownWa, onSent, onBack, onDeleted, toast }: { lea
   return (
     <>
       {/* header — WhatsApp green, with a back arrow on mobile */}
-      <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: WA.green }}>
+      <div className="flex items-center gap-2.5 px-3 py-2.5" style={{ background: "#fff", borderBottom: `1px solid ${WA.divider}` }}>
         <button className="md:hidden" onClick={onBack} aria-label="Back">
-          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="#fff" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none"><path d="M15 18l-6-6 6-6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" /></svg>
         </button>
         {/* clicking the contact opens the lead's full details, like the Leads page drawer */}
         <button className="flex min-w-0 flex-1 items-center gap-2.5 text-left" onClick={() => setDetails(true)} title="View lead details">
-          <WaAvatar size={40} src={dp} />
+          <WaAvatar size={40} src={dp} name={lead.company || lead.name} />
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <b className="truncate text-[15px] text-white">{lead.company || lead.name || "Lead"}</b>
+              <b className="truncate text-[15px]">{lead.company || lead.name || "Lead"}</b>
               {waEff === false && (
                 <span className="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold" style={{ background: "#fff", color: "#b42318" }}>
                   <span style={{ fontSize: 10 }}>⛔</span> Not on WhatsApp
                 </span>
               )}
               {waEff === true && (
-                <span className="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold" style={{ background: "rgba(255,255,255,.22)", color: "#fff" }}>
+                <span className="flex shrink-0 items-center gap-1 rounded-full px-2 py-0.5 text-[10.5px] font-bold" style={{ background: "#e3f6ea", color: "#17663a" }}>
                   <span className="h-1.5 w-1.5 rounded-full" style={{ background: "#9ef0b0" }} /> On WhatsApp
                 </span>
               )}
             </div>
-            <span className="text-[12px]" style={{ color: "rgba(255,255,255,.8)" }}>
+            <span className="text-[12px]" style={{ color: WA.sub }}>
               {lead.dial ? `+${lead.dial}` : phone ? phone : "no number"}
             </span>
           </div>
@@ -1207,13 +1230,13 @@ function Chat({ lead, online, knownWa, onSent, onBack, onDeleted, toast }: { lea
         <button
           onClick={() => { setSearchOpen((v) => { const n = !v; if (!n) setSearchQ(""); else setTimeout(() => searchRef.current?.focus(), 30); return n; }); }}
           className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full"
-          style={{ background: searchOpen ? "rgba(255,255,255,.3)" : "rgba(255,255,255,.18)", color: "#fff" }}
+          style={{ background: searchOpen ? "#eef773" : "#f4f3f0", color: WA.text }}
           title="Search this chat"
         >
-          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="#fff" strokeWidth="2" /><path d="M21 21l-4-4" stroke="#fff" strokeWidth="2" strokeLinecap="round" /></svg>
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" strokeWidth="2" /><path d="M21 21l-4-4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" /></svg>
         </button>
-        <button onClick={() => setDetails(true)} className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold" style={{ background: "rgba(255,255,255,.18)", color: "#fff" }} title="Lead details">
-          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2" stroke="#fff" strokeWidth="1.8" /><path d="M5 20a7 7 0 0114 0" stroke="#fff" strokeWidth="1.8" strokeLinecap="round" /></svg>
+        <button onClick={() => setDetails(true)} className="flex shrink-0 items-center gap-1.5 rounded-full px-3 py-1.5 text-[12.5px] font-semibold" style={{ background: "#f4f3f0", color: WA.text }} title="Lead details">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none"><circle cx="12" cy="8" r="3.2" stroke="currentColor" strokeWidth="1.8" /><path d="M5 20a7 7 0 0114 0" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" /></svg>
           <span className="hidden sm:inline">Contact info</span>
         </button>
       </div>
@@ -1410,10 +1433,10 @@ function LeadDetailsDrawer({ lead: leadRow, onWa, dp, onClose, onDeleted, toast 
     ) : null;
 
   return (
-    <div className="fixed inset-0 z-[80] flex justify-end" style={{ background: "rgba(15,23,42,.35)", colorScheme: "light" }} onClick={onClose}>
-      <div className="flex h-full w-full max-w-[420px] flex-col overflow-y-auto" style={{ background: "#fff", color: C.ink }} onClick={(e) => e.stopPropagation()}>
+    <div className="fixed inset-0 z-[80] flex items-center justify-center sm:p-4" style={{ background: "rgba(27,26,24,.45)", colorScheme: "light" }} onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label="Lead details" className="flex h-full w-full max-w-[720px] flex-col overflow-y-auto sm:h-auto sm:max-h-[90dvh] sm:rounded-[20px]" style={{ background: "#fff", color: C.ink }} onClick={(e) => e.stopPropagation()}>
         <div className="flex items-center justify-between px-4 py-3" style={{ borderBottom: `1px solid ${C.line}` }}>
-          <span className="text-[14px] font-bold">Lead details</span>
+          <span className="text-[20px] font-bold">Lead details</span>
           <button onClick={onClose} className="rounded-full p-1.5" style={{ background: C.soft, color: C.sub }} aria-label="Close">✕</button>
         </div>
         <div className="p-4">
@@ -1476,7 +1499,7 @@ function LeadDetailsDrawer({ lead: leadRow, onWa, dp, onClose, onDeleted, toast 
 
 /** WhatsApp-style default avatar: a muted circle with a white person silhouette, exactly the
  *  placeholder WhatsApp shows for a contact with no photo. */
-function WaAvatar({ size = 44, src }: { size?: number; src?: string | null }) {
+function WaAvatar({ size = 44, src, name }: { size?: number; src?: string | null; name?: string | null }) {
   const [broken, setBroken] = useState(false);
   if (src && !broken) {
     return (
@@ -1490,6 +1513,10 @@ function WaAvatar({ size = 44, src }: { size?: number; src?: string | null }) {
         style={{ width: size, height: size, background: "#d9e0e3" }}
       />
     );
+  }
+  if (name) {
+    const tints = ["#e4dcff", "#c9efd6", "#ffe2cf", "#d6e9ff", "#eef773"];
+    return <span aria-hidden className="flex shrink-0 items-center justify-center rounded-full font-bold" style={{ width: size, height: size, fontSize: size * 0.3, background: tints[name.charCodeAt(0) % tints.length], color: WA.text }}>{name.slice(0, 2).toUpperCase()}</span>;
   }
   return (
     <span className="flex shrink-0 items-center justify-center rounded-full" style={{ width: size, height: size, background: "#d9e0e3" }}>
@@ -1603,8 +1630,8 @@ function NewChatModal({ open, onClose, onStarted, toast }: { open: boolean; onCl
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.6)", backdropFilter: "blur(4px)" }} onClick={onClose}>
-      <div className="lx-card w-full max-w-sm rounded-3xl p-6" style={{ border: "1px solid var(--lx-border)" }} onClick={(e) => e.stopPropagation()}>
-        <h2 className="text-base font-bold">New chat</h2>
+      <div role="dialog" aria-modal="true" className="lx-card w-full max-w-lg rounded-[20px] p-6" style={{ border: "1px solid var(--lx-border)" }} onClick={(e) => e.stopPropagation()}>
+        <h2 className="text-[20px] font-bold">New chat</h2>
         <p className="lx-11 lx-mut mt-1 mb-4">Message any number directly. It becomes a lead so you can track the conversation.</p>
         <label className="lx-11 lx-mut mb-1 block">Phone number (with country code)</label>
         <input

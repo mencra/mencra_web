@@ -130,7 +130,7 @@ export default function WhatsAppConnectModal({
             </div>
             <h2 className="text-[22px] font-light">Connected{status?.phone ? ` · ${status.phone}` : ""}</h2>
             <p className="text-[13px]" style={{ color: "#667781" }}>Mr. WhatsApp is linked. You can close this.</p>
-            <button className="mt-2 rounded-full px-8 py-2.5 text-[14px] font-semibold text-white" style={{ background: "#008069" }} onClick={onClose}>Done</button>
+            <button className="mt-2 rounded-full px-8 py-2.5 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={onClose}>Done</button>
           </div>
         ) : (
           <>
@@ -162,15 +162,15 @@ export default function WhatsAppConnectModal({
                       <>
                         <span style={{ color: "#b91c1c" }}>{problem}</span>
                         <span>MenCra may be restarting after an update. Wait a minute and try again.</span>
-                        <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#008069" }} onClick={() => { retries.current = 0; void startConnect(); }}>Try again</button>
+                        <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={() => { retries.current = 0; void startConnect(); }}>Try again</button>
                       </>
                     ) : connecting || pairing || !status ? (
                       <>
-                        <span className="h-9 w-9 animate-spin rounded-full" style={{ border: "3px solid #d9dee1", borderTopColor: "#008069" }} />
+                        <span className="h-9 w-9 animate-spin rounded-full" style={{ border: "3px solid #d9dee1", borderTopColor: "#1b1a18" }} />
                         Getting your code…
                       </>
                     ) : (
-                      <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#008069" }} onClick={startConnect}>
+                      <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={startConnect}>
                         {st === "logged_out" ? "Reconnect" : "Show QR code"}
                       </button>
                     )}

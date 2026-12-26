@@ -55,8 +55,8 @@ export default function AccountSection() {
     info?.planUntil ? `${info.renews ? "Renews" : "Active until"} ${dateFmt(info.planUntil)}` : "Active";
 
   return (
-    <div className="space-y-5" style={{ maxWidth: 880 }}>
-      <div className="flex items-end justify-between gap-3">
+    <div className="space-y-5">
+      <div data-tag="Your plan, usage and profile in one place" className="mc-banner mc-peach mc-art-talk flex items-end justify-between gap-3">
         <div>
           <h1 className="text-[22px] font-bold leading-tight">Account</h1>
           <p className="mt-1 text-[13px]" style={{ color: MUTED }}>Your profile, plan and usage</p>
@@ -71,38 +71,32 @@ export default function AccountSection() {
 
       {data && (
         <>
-          <section className="lx-card2 flex flex-wrap items-center gap-4 p-5" aria-label="Profile">
-            <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-full text-[18px] font-bold" style={{ background: "var(--lx-border)" }}>{initial}</span>
+          <section className="acc-card flex flex-wrap items-center gap-4" aria-label="Profile">
+            <span className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full text-[20px] font-bold" style={{ background: "#e4dcff" }}>{initial}</span>
             <div className="min-w-0 flex-1 basis-52">
-              <div className="truncate text-[15px] font-semibold">{data.workspace || data.email}</div>
-              <div className="truncate text-[13px]" style={{ color: MUTED }}>{data.email}</div>
+              <div className="truncate text-[18px] font-semibold">{data.workspace || data.email}</div>
+              <div className="truncate text-[14px]" style={{ color: MUTED }}>{data.email}</div>
             </div>
-            <span className="rounded-md border px-2.5 py-1 text-[12px] font-semibold" style={{ borderColor: "var(--lx-border)" }}>{plan?.name ?? data.plan ?? "Unknown"} plan</span>
+            <div className="flex flex-wrap items-center gap-3">
+              <span className="rounded-full px-3 py-1.5 text-[12px] font-bold" style={{ background: "#eef773" }}>{plan?.name ?? data.plan ?? "Unknown"} plan</span>
+              <a href="#plans" className="rounded-xl px-4 py-2.5 text-[13px] font-semibold" style={{ background: "#1b1a18", color: "#fff" }}>{paid ? "Change plan" : "Choose a plan"}</a>
+            </div>
           </section>
 
-          <section className="lx-card2 p-5" aria-label="Plan and usage">
-            <div className="flex flex-wrap items-start justify-between gap-3">
-              <div>
-                <div className="text-[15px] font-semibold">{plan?.name ?? "Plan"}{paid ? "" : ""}</div>
-                <div className="mt-0.5 text-[13px]" style={{ color: MUTED }}>{status}{plan?.tagline ? ` · ${plan.tagline}` : ""}</div>
-              </div>
-              <a href="#plans" className="lx-ghost text-[12.5px]">{paid ? "Change plan" : "Choose a plan"}</a>
+          <section aria-label="Plan and usage">
+            <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+              <h2 className="text-[18px] font-semibold">{period === "trial" ? "Used in your free trial" : "Used this month"}</h2>
+              <span className="text-[13px]" style={{ color: MUTED }}>{status}{plan?.tagline ? ` · ${plan.tagline}` : ""}</span>
             </div>
-            {data.plan === null && <div className="mt-2 text-[12.5px]" style={{ color: MUTED }}>Not stored yet. An admin needs to run migration 009.</div>}
-
-            {(usage === null || usage.length > 0) && (
-              <div className="mt-5 border-t pt-4" style={{ borderColor: "var(--lx-border)" }}>
-                <div className="mb-3 text-[12px] font-medium uppercase tracking-wide" style={{ color: MUTED }}>{period === "trial" ? "Used in your free trial" : "Used this month"}</div>
-                {usage === null ? <div className="text-[13px]" style={{ color: MUTED }}>Loading…</div> : (
-                  <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2">
-                    {usage.map((u) => <Meter key={u.agent} label={u.label} used={u.used} cap={u.cap} />)}
-                  </div>
-                )}
+            {data.plan === null && <div className="mb-3 text-[13px]" style={{ color: MUTED }}>Not stored yet. An admin needs to run migration 009.</div>}
+            {usage === null ? <div className="acc-card text-[13px]" style={{ color: MUTED }}>Loading…</div> : (
+              <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {usage.map((u, i) => <Meter key={u.agent} label={u.label} used={u.used} cap={u.cap} tint={TINTS[i % TINTS.length]} />)}
               </div>
             )}
           </section>
 
-          <div className="grid grid-cols-1 gap-5 lg:grid-cols-2">
+          <div className="grid grid-cols-1 gap-4 md:grid-cols-2">
             <Card title="Your business">
               <Row label="Website" value={data.website ?? "Not connected"} />
               <Row label="Business type" value={data.businessType ?? "Not identified yet"} />
@@ -122,36 +116,35 @@ export default function AccountSection() {
   );
 }
 
+const TINTS = ["#eef773", "#e4dcff", "#c9efd6", "#ffe2cf", "#d6e9ff"];
+
 function Card({ title, children }: { title: string; children: React.ReactNode }) {
   return (
-    <section className="lx-card2 p-5" aria-label={title}>
-      <div className="mb-1 text-[14px] font-semibold">{title}</div>
-      <div className="divide-y" style={{ borderColor: "var(--lx-border)" }}>{children}</div>
+    <section className="acc-card" aria-label={title}>
+      <h2 className="mb-2 text-[16px] font-semibold">{title}</h2>
+      <div>{children}</div>
     </section>
   );
 }
 
 function Row({ label, value, tone }: { label: string; value: string; tone?: "good" | "warn" }) {
   return (
-    <div className="flex items-center justify-between gap-4 py-2.5" style={{ borderColor: "var(--lx-border)" }}>
-      <span className="text-[13px]" style={{ color: MUTED }}>{label}</span>
-      <span className="min-w-0 truncate text-right text-[13px] font-medium" style={{ color: tone === "good" ? "#4ade80" : tone === "warn" ? "#f59e0b" : undefined }}>{value}</span>
+    <div className="flex items-center justify-between gap-4 py-3" style={{ borderTop: "1px solid #efede8" }}>
+      <span className="shrink-0 text-[13px]" style={{ color: MUTED }}>{label}</span>
+      <span className="min-w-0 truncate text-right text-[13px] font-semibold" title={value} style={{ color: tone === "good" ? "#17663a" : tone === "warn" ? "#b45309" : undefined }}>{value}</span>
     </div>
   );
 }
 
-function Meter({ label, used, cap }: { label: string; used: number; cap: number | null }) {
+function Meter({ label, used, cap, tint }: { label: string; used: number; cap: number | null; tint: string }) {
   const p = cap ? Math.min(1, used / cap) : 0;
-  const color = p >= 1 ? "#f87171" : p >= 0.8 ? "#fbbf24" : "#6366f1";
   return (
-    <div>
-      <div className="flex items-baseline justify-between gap-3 text-[13px]">
-        <span>{label}</span>
-        <span className="tabular-nums" style={{ color: p >= 1 ? "#f87171" : MUTED }}><b style={{ color: "inherit", fontWeight: 600 }}>{num(used)}</b>{cap != null ? ` / ${num(cap)}` : ""}</span>
-      </div>
+    <div className="rounded-[20px] p-5" style={{ background: tint }}>
+      <div className="text-[13px] font-semibold">{label}</div>
+      <div className="mt-1 text-[26px] font-bold leading-tight tabular-nums" style={{ color: p >= 1 ? "#b91c1c" : "#1b1a18" }}>{num(used)}{cap != null && <span className="text-[14px] font-medium" style={{ color: "#57554f" }}> / {num(cap)}</span>}</div>
       {cap != null && (
-        <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: "var(--lx-border)" }} role="progressbar" aria-valuenow={used} aria-valuemax={cap} aria-label={label}>
-          <i className="block h-full rounded-full" style={{ width: `${Math.round(p * 100)}%`, background: color }} />
+        <div className="mt-3 h-2 overflow-hidden rounded-full" style={{ background: "rgba(27,26,24,.12)" }} role="progressbar" aria-valuenow={used} aria-valuemax={cap} aria-label={label}>
+          <i className="block h-full rounded-full" style={{ width: `${used > 0 ? Math.max(2, Math.round(p * 100)) : 0}%`, background: p >= 1 ? "#b91c1c" : "#1b1a18" }} />
         </div>
       )}
     </div>

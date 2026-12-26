@@ -581,6 +581,18 @@ export default function ArticleApprovalSection({
         </div>
       </div>
 
+      <div className="aa-banner-wrap">
+        <div data-tag="Read it, fix it, then approve" className="mc-banner mc-slim mc-lilac mc-art-write">
+          <div className="min-w-0"><h1>Review article</h1><p>Nothing goes live until you say yes.</p></div>
+          {pending_ && (
+            <>
+              <button onClick={reject} disabled={!!busy}>Reject</button>
+              <button onClick={approve} disabled={!!busy || dirty} className="text-white">{busy === "approve" ? "Publishing…" : "Approve and publish"}</button>
+            </>
+          )}
+        </div>
+      </div>
+
       {/* ---------------- body grid ---------------- */}
       <div className="aa-grid">
         {/* ------- main: the article, as a reader would see it ------- */}
