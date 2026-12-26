@@ -723,9 +723,9 @@ function ConnectCta({ status, onConnect }: { status: string; onConnect: () => vo
   const icon = <path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" strokeWidth="1.6" strokeLinejoin="round" />;
   return (
     <div className="wa-scroll min-h-0 flex-1 overflow-y-auto" style={{ background: "#fff", color: "#1b1a18" }}>
-      <div className="mx-auto flex min-h-full w-full max-w-[920px] flex-col justify-center gap-3 p-3 sm:p-4">
-        <div className="grid gap-4 md:grid-cols-[1.35fr_1fr]">
-          <div className="rounded-[20px] p-5" style={{ border: "1px solid #e9e7e1" }}>
+      <div className="flex min-h-full w-full flex-col gap-3 p-3 sm:p-4">
+        <div className="grid flex-1 gap-3 md:grid-cols-[1.35fr_1fr]">
+          <div className="flex flex-col justify-center rounded-[20px] p-6" style={{ border: "1px solid #e9e7e1" }}>
             <h1 className="text-[22px] font-bold leading-tight">Link your WhatsApp to MenCra</h1>
             <p className="mt-1 text-[14px]" style={{ color: "#57554f" }}>Takes about a minute. You need your phone next to you.</p>
             <ol className="mt-3 space-y-2 text-[13.5px]">
@@ -745,7 +745,7 @@ function ConnectCta({ status, onConnect }: { status: string; onConnect: () => vo
             <button className="h-11 rounded-xl px-6 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={onConnect}>{cta}</button>
           </div>
         </div>
-        <div className="grid gap-4 sm:grid-cols-3">
+        <div className="grid gap-3 sm:grid-cols-3">
           {after.map((a, i) => (
             <div key={a.t} className="rounded-2xl p-3.5" style={{ background: ["#e4dcff", "#ffe2cf", "#d6e9ff"][i] }}>
               <div className="text-[14px] font-bold">{a.t}</div>
