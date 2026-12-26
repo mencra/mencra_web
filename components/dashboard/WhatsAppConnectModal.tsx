@@ -112,42 +112,46 @@ export default function WhatsAppConnectModal({
   ];
 
   return (
-    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3" style={{ background: "rgba(11,20,26,.72)" }} onClick={onClose}>
+    <div className="fixed inset-0 z-[100] flex items-center justify-center p-3" style={{ background: "rgba(27,26,24,.55)" }} onClick={onClose}>
       <div
         role="dialog" aria-modal="true" aria-label="Link your WhatsApp"
-        className="relative max-h-full w-full max-w-[860px] overflow-y-auto rounded-3xl bg-white"
+        className="relative max-h-full w-full max-w-[760px] overflow-y-auto rounded-[20px] bg-white"
         style={{ color: "#111b21", colorScheme: "light", boxShadow: "0 24px 64px rgba(0,0,0,.4)" }}
         onClick={(e) => e.stopPropagation()}
       >
-        <button className="absolute right-4 top-4 rounded-full p-2 hover:bg-[#f0f2f5]" style={{ color: "#54656f" }} onClick={onClose} aria-label="Close">
+        <button className="absolute right-4 top-3.5 rounded-xl p-2.5 hover:bg-[#f4f3f0]" style={{ color: "#54656f" }} onClick={onClose} aria-label="Close">
           <svg width="18" height="18" viewBox="0 0 16 16" fill="none"><path d="M4 4l8 8M12 4l-8 8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" /></svg>
         </button>
+
+        <div className="px-6 py-4 pr-16" style={{ borderBottom: "1px solid #e9e7e1" }}>
+          <h2 className="text-[20px] font-bold">Link your WhatsApp</h2>
+        </div>
 
         {connected ? (
           <div className="flex flex-col items-center gap-3 px-6 py-16 text-center">
             <div className="flex h-16 w-16 items-center justify-center rounded-full text-white" style={{ background: "#25d366" }}>
               <svg width="30" height="30" viewBox="0 0 24 24" fill="none"><path d="M5 13l4 4L19 7" stroke="#fff" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round" /></svg>
             </div>
-            <h2 className="text-[22px] font-light">Connected{status?.phone ? ` · ${status.phone}` : ""}</h2>
+            <h2 className="text-[22px] font-bold">Connected{status?.phone ? ` · ${status.phone}` : ""}</h2>
             <p className="text-[13px]" style={{ color: "#667781" }}>Mr. WhatsApp is linked. You can close this.</p>
-            <button className="mt-2 rounded-full px-8 py-2.5 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={onClose}>Done</button>
+            <button className="mt-2 rounded-xl px-8 py-2.5 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={onClose}>Done</button>
           </div>
         ) : (
           <>
-            <div className="flex flex-col-reverse items-center gap-8 px-6 pb-8 pt-14 md:flex-row md:items-start md:justify-between md:px-12">
+            <div className="flex flex-col-reverse items-center gap-7 p-6 sm:flex-row sm:items-center sm:justify-between">
               <div className="min-w-0 flex-1">
-                <h2 className="text-[28px] font-light leading-tight">Steps to log in</h2>
-                <ol className="mt-7 space-y-5 text-[16px]">
+                <h3 className="text-[15px] font-bold">On your phone</h3>
+                <ol className="mt-4 space-y-3.5 text-[14px]">
                   {steps.map((step, i) => (
                     <li key={i} className="flex items-start gap-4">
-                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px]" style={{ border: "1.5px solid #111b21" }}>{i + 1}</span>
+                      <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-bold" style={{ background: "#eef773" }}>{i + 1}</span>
                       <span className="leading-7">{step}</span>
                     </li>
                   ))}
                 </ol>
               </div>
 
-              <div className="relative flex h-[264px] w-[264px] shrink-0 items-center justify-center">
+              <div className="relative flex h-[264px] w-[264px] shrink-0 items-center justify-center overflow-hidden rounded-[20px]" style={{ border: "1px solid #e9e7e1" }}>
                 {pairing && qrDataUrl ? (
                   <>
                     {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -155,14 +159,14 @@ export default function WhatsAppConnectModal({
                     <span className="absolute flex h-14 w-14 items-center justify-center rounded-full bg-white" style={{ color: "#111b21" }}>{logo(38)}</span>
                   </>
                 ) : (
-                  <div className="flex h-full w-full flex-col items-center justify-center gap-4 rounded-2xl px-5 text-center text-[13px]" style={{ background: "#f7f8fa", color: "#667781" }}>
+                  <div className="flex h-full w-full flex-col items-center justify-center gap-4 px-5 text-center text-[13px]" style={{ background: "#faf9fc", color: "#667781" }}>
                     {st === "banned" ? (
                       <span style={{ color: "#b91c1c" }}>WhatsApp has blocked this number. Try a different one.</span>
                     ) : problem ? (
                       <>
                         <span style={{ color: "#b91c1c" }}>{problem}</span>
                         <span>MenCra may be restarting after an update. Wait a minute and try again.</span>
-                        <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={() => { retries.current = 0; void startConnect(); }}>Try again</button>
+                        <button className="rounded-xl px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={() => { retries.current = 0; void startConnect(); }}>Try again</button>
                       </>
                     ) : connecting || pairing || !status ? (
                       <>
@@ -170,7 +174,7 @@ export default function WhatsAppConnectModal({
                         Getting your code…
                       </>
                     ) : (
-                      <button className="rounded-full px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={startConnect}>
+                      <button className="rounded-xl px-6 py-3 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={startConnect}>
                         {st === "logged_out" ? "Reconnect" : "Show QR code"}
                       </button>
                     )}
@@ -178,7 +182,7 @@ export default function WhatsAppConnectModal({
                 )}
               </div>
             </div>
-            <p className="px-6 py-4 text-center text-[12.5px]" style={{ borderTop: "1px solid #e9edef", color: "#667781" }}>
+            <p className="px-6 py-4 text-center text-[12.5px]" style={{ borderTop: "1px solid #e9e7e1", background: "#faf9fc", color: "#57554f" }}>
               Keep this window open while you scan. The code refreshes by itself.
             </p>
           </>

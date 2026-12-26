@@ -7,6 +7,7 @@ import Campaigns from "./email/Campaigns";
 import DomainHealth from "./email/DomainHealth";
 import Inbox, { type Thread } from "./email/Inbox";
 import Compose from "./email/Compose";
+import Modal from "./leads/Modal";
 import { mailCache } from "@/lib/mail-cache";
 import { MailIcon, MAIL_CSS } from "./email/mail-ui";
 
@@ -352,14 +353,12 @@ export default function EmailSection() {
       </section>
 
       {preview && (
-        <section className="lx-card space-y-2 p-4">
-          <div className="flex items-center justify-between gap-2">
-            <div className="lx-12 font-bold">Preview {preview.to ? `— next lead: ${preview.to}` : "— sample lead"}</div>
-            <button className="lx-ghost" onClick={() => setPreview(null)}>Close</button>
+        <Modal title="Email preview" subtitle={preview.to ? `Next lead: ${preview.to}` : "Sample lead"} onClose={() => setPreview(null)}>
+          <div className="space-y-3 px-6 py-5 text-[14px]">
+            <div><span style={{ color: "#57554f" }}>Subject: </span><b>{preview.subject}</b></div>
+            <pre className="whitespace-pre-wrap rounded-2xl p-4 leading-relaxed" style={{ fontFamily: "inherit", overflowWrap: "anywhere", background: "#faf9fc", border: "1px solid #e9e7e1" }}>{preview.text}</pre>
           </div>
-          <div className="lx-12"><span className="lx-mut">Subject: </span>{preview.subject}</div>
-          <pre className="lx-in lx-12 whitespace-pre-wrap rounded-lg p-3" style={{ fontFamily: "inherit", overflowWrap: "anywhere" }}>{preview.text}</pre>
-        </section>
+        </Modal>
       )}
 
       </>

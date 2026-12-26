@@ -722,42 +722,36 @@ function ConnectCta({ status, onConnect }: { status: string; onConnect: () => vo
   ];
   const icon = <path d="M12 21a9 9 0 10-8-4.9L3 21l4.9-1A9 9 0 0012 21z" strokeWidth="1.6" strokeLinejoin="round" />;
   return (
-    <div className="relative min-h-0 flex-1 overflow-y-auto" style={{ background: "#f0f2f5", color: WA.text }}>
-      <div className="absolute inset-x-0 top-0 h-[46%] min-h-52" style={{ background: WA.green }} aria-hidden />
-      <div className="relative mx-auto flex min-h-full w-full max-w-[1100px] flex-col justify-center px-4 py-8 sm:px-8 sm:py-10">
-        <div className="mb-5 flex items-center gap-2.5 text-[13px] font-semibold uppercase tracking-wide text-white">
-          <svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="#fff" aria-hidden>{icon}</svg>
-          WhatsApp Business
+    <div className="wa-scroll min-h-0 flex-1 overflow-y-auto" style={{ background: "#fff", color: "#1b1a18" }}>
+      <div className="mx-auto flex min-h-full w-full max-w-[920px] flex-col justify-center gap-3 p-3 sm:p-4">
+        <div className="grid gap-4 md:grid-cols-[1.35fr_1fr]">
+          <div className="rounded-[20px] p-5" style={{ border: "1px solid #e9e7e1" }}>
+            <h1 className="text-[22px] font-bold leading-tight">Link your WhatsApp to MenCra</h1>
+            <p className="mt-1 text-[14px]" style={{ color: "#57554f" }}>Takes about a minute. You need your phone next to you.</p>
+            <ol className="mt-3 space-y-2 text-[13.5px]">
+              {steps.map((s, i) => (
+                <li key={s} className="flex items-center gap-3">
+                  <span className="grid h-7 w-7 shrink-0 place-items-center rounded-full text-[13px] font-bold" style={{ background: "#eef773" }}>{i + 1}</span>
+                  {s}
+                </li>
+              ))}
+            </ol>
+          </div>
+          <div className="flex flex-col items-center justify-center gap-4 rounded-[20px] p-6 text-center" style={{ background: "#c9efd6" }}>
+            <span aria-hidden className="grid h-20 w-20 place-items-center rounded-[20px] bg-white">
+              <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke="#1b1a18">{icon}</svg>
+            </span>
+            <p className="text-[13.5px]">The QR code opens in a window here.</p>
+            <button className="h-11 rounded-xl px-6 text-[14px] font-semibold text-white" style={{ background: "#1b1a18" }} onClick={onConnect}>{cta}</button>
+          </div>
         </div>
-        <div className="rounded-xl bg-white" style={{ boxShadow: "0 17px 50px rgba(11,20,26,.14)" }}>
-          <div className="grid items-center gap-8 p-6 sm:p-12 md:grid-cols-[1.4fr_1fr]">
-            <div>
-              <h1 className="text-[26px] font-light leading-tight sm:text-[34px]">Link your WhatsApp to MenCra</h1>
-              <ol className="mt-7 space-y-4 text-[15px]">
-                {steps.map((s, i) => (
-                  <li key={s} className="flex items-center gap-3.5">
-                    <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-[13px] font-semibold" style={{ border: `1.5px solid ${WA.green}`, color: WA.green }}>{i + 1}</span>
-                    {s}
-                  </li>
-                ))}
-              </ol>
+        <div className="grid gap-4 sm:grid-cols-3">
+          {after.map((a, i) => (
+            <div key={a.t} className="rounded-2xl p-3.5" style={{ background: ["#e4dcff", "#ffe2cf", "#d6e9ff"][i] }}>
+              <div className="text-[14px] font-bold">{a.t}</div>
+              <div className="mt-1 text-[12.5px] leading-snug">{a.d}</div>
             </div>
-            <div className="flex flex-col items-center gap-4 rounded-xl px-5 py-8 text-center" style={{ background: "#f7f8fa", border: `1px solid ${WA.divider}` }}>
-              <span className="flex h-20 w-20 items-center justify-center rounded-full" style={{ background: "#e7f6ec" }}>
-                <svg width="42" height="42" viewBox="0 0 24 24" fill="none" stroke={WA.green} aria-hidden>{icon}</svg>
-              </span>
-              <p className="text-[13px]" style={{ color: WA.sub }}>The QR code opens in a window here.</p>
-              <button className="rounded-full px-7 py-3 text-[14px] font-semibold text-white" style={{ background: WA.green }} onClick={onConnect}>{cta}</button>
-            </div>
-          </div>
-          <div className="grid gap-px overflow-hidden rounded-b-xl sm:grid-cols-3" style={{ background: WA.divider, borderTop: `1px solid ${WA.divider}` }}>
-            {after.map((a) => (
-              <div key={a.t} className="bg-white px-6 py-6 sm:px-10">
-                <div className="text-[14px] font-semibold">{a.t}</div>
-                <div className="mt-1 text-[12.5px] leading-relaxed" style={{ color: WA.sub }}>{a.d}</div>
-              </div>
-            ))}
-          </div>
+          ))}
         </div>
       </div>
     </div>

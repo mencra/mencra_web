@@ -76,7 +76,6 @@ html.mc-inner .gm{--lx-bg:#fff;--lx-card2:#f9f8f5;--lx-in:#fff;--lx-border:#e9e7
 html.mc-inner .gm :is(.gm-logo){color:#5b4be0}
 html.mc-inner .gm-brand h1{font-size:28px;font-weight:600;color:#1b1a18}
 html.mc-inner .gm-search{background:#f4f3f0;border-radius:12px;height:42px}
-html.mc-inner .gm [class*="compose"]{background:#1b1a18!important;color:#fff!important;border-radius:12px!important;box-shadow:none!important}
 html.mc-inner .gm [class*="nav"] .on,html.mc-inner .gm [class*="-item"].on,html.mc-inner .gm [class*="folder"].on{background:#eef773!important;color:#1b1a18!important;border-radius:12px!important}
 html.mc-inner .gm .gm-compose{background:#1b1a18;color:#fff;border-radius:12px}
 html.mc-inner .gm .gm-folder{border-radius:12px;font-weight:600}
@@ -290,3 +289,19 @@ html.mc-inner .lx-main:has(>.mc-wa){padding:8px}
 
 /* anything you can press shows the hand */
 :where(button:not(:disabled),[role="button"],[role="tab"],[role="switch"],summary,select,label[for],input:is([type="checkbox"],[type="radio"],[type="submit"],[type="button"],[type="file"])){cursor:pointer}
+
+/* Email: new message is the same wide, centred popup as everywhere else */
+html.mc-inner .gm .gm-compose-win{position:fixed;right:auto;bottom:auto;left:50%;top:50%;transform:translate(-50%,-50%);z-index:100;width:min(760px,calc(100% - 24px));height:min(600px,88dvh);border-radius:20px;background:#fff;color:#1b1a18;box-shadow:0 0 0 100vmax rgba(27,26,24,.45)}
+html.mc-inner .gm .gm-compose-win header{padding:16px 24px;background:#fff;color:#1b1a18;border-bottom:1px solid #e9e7e1;font-size:20px;font-weight:700}
+html.mc-inner .gm .gm-compose-win header button{width:32px;height:32px;border-radius:10px;color:#57554f;font-size:22px}
+html.mc-inner .gm .gm-compose-win header button:hover{background:#f4f3f0}
+html.mc-inner .gm .gm-compose-win>input,html.mc-inner .gm .gm-compose-win textarea{margin:0 24px!important;padding:13px 0!important;font-size:14.5px}
+html.mc-inner .gm .gm-compose-win footer{padding:14px 24px;background:#faf9fc;border-top:1px solid #e9e7e1;color:#57554f;flex-wrap:wrap}
+html.mc-inner .gm .gm-send{height:40px;padding:0 24px;border-radius:12px;background:#1b1a18;color:#fff;font-weight:600}
+html.mc-inner .gm .gm-send:disabled{background:#e9e7e1;color:#7a776f}
+html.mc-inner .gm *{scrollbar-width:thin;scrollbar-color:#d9d6ce transparent}
+html.mc-inner .gm .gm-compose-win>input,html.mc-inner .gm .gm-compose-win>input:focus{border-radius:0!important}
+/* Email: the banner scrolls away and the mail below gets the whole screen */
+html.mc-inner .gm{height:auto!important}
+html.mc-inner .gm .gm-body{flex:none;height:calc(100dvh - 90px);min-height:480px}
+html.mc-inner .gm input[type=checkbox]{accent-color:#1b1a18}
