@@ -305,12 +305,3 @@ html.mc-inner .gm .gm-compose-win>input,html.mc-inner .gm .gm-compose-win>input:
 html.mc-inner .gm{height:auto!important}
 html.mc-inner .gm .gm-body{flex:none;height:calc(100dvh - 90px);min-height:480px}
 html.mc-inner .gm input[type=checkbox]{accent-color:#1b1a18}
-
-/* ── Black mode: the same pages with the colours turned over ── */
-html.mc-black{filter:invert(.92) hue-rotate(180deg);background:#fff}
-/* pictures and the coloured banners keep their real colours */
-html.mc-black :is(img,video,iframe,canvas):not(.mc-banner *),html.mc-black .mc-banner{filter:invert(1) hue-rotate(180deg)}
-/* dimmed backgrounds behind popups must stay dim, not turn into a white haze */
-html.mc-black :is(.fixed.inset-0[style*="background"],.sb-modal,.mm-modal,.sched .ov){background:rgba(255,255,255,.55)!important}
-html.mc-black [role="dialog"]{box-shadow:none!important}
-html.mc-black .gm .gm-compose-win{box-shadow:0 0 0 100vmax rgba(255,255,255,.55)!important}
