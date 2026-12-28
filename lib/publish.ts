@@ -4,6 +4,7 @@ import { decrypt } from "@/lib/crypto";
 import { signPayload } from "@/lib/webhook";
 import { addLog, siteReason } from "@/lib/connection-log";
 import { SIGNATURE_HEADER, signature } from "@/lib/publish-signature";
+import { urlFromReply, findInSitemap } from "@/lib/live-url";
 
 /** Build Guide Step 12 — "Approve & publish" actually publishes, for real, to whichever
  *  integration the tenant connected during onboarding (Step 4). WordPress: REST API post
@@ -142,7 +143,8 @@ async function deliverWebhook(
       return { ok: false, error };
     }
     await addLog(supabase, tenantId, { what: action, ok: true, url: creds.url, message: `“${item.title ?? item.id}” delivered.` });
-    return { ok: true };
+    const url = action === "publish" ? (await urlFromReply(res, creds.url)) ?? (await findInSitemap(creds.url, item.title)) : null;
+    return { ok: true, url: url ?? undefined };
   } catch (e: any) {
     await addLog(supabase, tenantId, { what: action, ok: false, url: creds.url, message: `Could not reach your website (${e?.message ?? e}).` });
     return { ok: false, error: `Webhook delivery error: ${e.message}` };

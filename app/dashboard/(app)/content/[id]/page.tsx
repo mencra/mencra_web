@@ -1,4 +1,5 @@
 import Link from "next/link";
+import { findInSitemap } from "@/lib/live-url";
 import type { Metadata } from "next";
 import ArticleApprovalSection from "@/components/dashboard/ArticleApprovalSection";
 import { createClient } from "@/lib/supabase/server";
@@ -87,6 +88,16 @@ export default async function DashboardContentDetailPage({ params }: { params: P
         </div>
       </div>
     );
+  }
+
+  // Published without a known address (a custom website chooses its own path): find it on the site and remember it.
+  const meta = ((item as any).meta ?? {}) as Record<string, unknown>;
+  if (item.status === "published" && !meta.publishedUrl && tenant?.website_url) {
+    const url = await findInSitemap(tenant.website_url, item.title);
+    if (url) {
+      (item as any).meta = { ...meta, publishedUrl: url };
+      await supabase.from("content_items").update({ meta: (item as any).meta }).eq("id", id).eq("tenant_id", tenantId);
+    }
   }
 
   return (

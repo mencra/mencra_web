@@ -490,7 +490,8 @@ export default function ArticleApprovalSection({
   const targetKeywords = [item.primary_keyword, ...((meta.relatedKeywords ?? []).filter((k) => k !== item.primary_keyword))].filter(Boolean) as string[];
   const domain = (siteUrl ?? "").replace(/^https?:\/\//, "").replace(/\/$/, "");
   const slug = slugSaved ?? meta.slug ?? item.slug ?? null;
-  const previewUrl = meta.publishedUrl || (domain && slug ? `${domain}/${slug}` : domain || "no domain connected");
+  // Once published, only a real address is shown: the site chooses the path, so a guess here is often a 404.
+  const previewUrl = meta.publishedUrl || (item.status === "published" ? `${domain || "your website"} · page link not found yet` : domain && slug ? `${domain}/${slug}` : domain || "no domain connected");
   const isLive = !!meta.publishedUrl;
   const pending_ = item.status === "awaiting_approval";
 
