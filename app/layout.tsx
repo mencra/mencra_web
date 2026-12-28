@@ -1,3 +1,4 @@
+import { cspNonce } from "@/lib/nonce";
 import type { Metadata } from "next";
 import localFont from "next/font/local";
 import "./globals.css";
@@ -23,10 +24,11 @@ export const metadata: Metadata = {
 };
 
 export default function RootLayout({ children }: { children: React.ReactNode }) {
+  const nonce = cspNonce();
   return (
     <html lang="en" suppressHydrationWarning>
       <body className={`${manrope.variable} ${jakarta.variable}`}>
-        <ThemeProvider attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
+        <ThemeProvider nonce={nonce} attribute="class" defaultTheme="dark" enableSystem disableTransitionOnChange>
           <StoreProvider>{children}</StoreProvider>
         </ThemeProvider>
         <Analytics />

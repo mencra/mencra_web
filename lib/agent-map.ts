@@ -25,7 +25,7 @@ export const DEPARTMENTS: Department[] = [
     members: [
       { agent: "Mr. Writer", slug: "articles", role: "AI article writer", does: "An AI article writer for your business website: Mr. Writer researches the topic and writes a clear, SEO-friendly article with proper headings. You review the facts and approve it before it is published.", helpers: [["Mr. QA", "checks content quality"], ["Mr. Publish", "handles publishing"]] },
       { agent: "Mr. SEO", slug: "seo-check", role: "On-page SEO checker", does: "On-page SEO makes a page easier for Google to understand. Mr. SEO checks your article's title, description, headings, links and keywords, gives it a score and shows what to improve." },
-      { agent: "Mr. Image", slug: "images-and-social", role: "Article images", does: "Images for your blog articles, made to match each heading. Mr. Image creates a main picture and section pictures, and can prepare a Google Web Story and social media drafts for you to publish.", helpers: [["Mr. Story", "creates Google Web Stories"], ["Miss Social", "prepares social post drafts"]] },
+      { agent: "Mr. Image", slug: "images-and-social", role: "Article images", does: "Images for your blog articles, a main picture and section pictures. Mr. Image creates a main picture and section pictures, and can prepare a Google Web Story and social media drafts for you to publish.", helpers: [["Mr. Story", "creates Google Web Stories"], ["Miss Social", "prepares social post drafts"]] },
     ],
   },
   {

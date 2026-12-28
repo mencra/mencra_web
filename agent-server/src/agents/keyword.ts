@@ -1,3 +1,5 @@
+import { loadTenantProfile } from "../lib/tenantProfile.js";
+import { labelKeywords } from "../lib/keywordLabels.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { dataForSeoConfigured, keywordSuggestions } from "../lib/dataforseo.js";
@@ -298,6 +300,12 @@ export class KeywordAgent extends Agent {
     };
 
     const worthWriting = source === "dataforseo" ? (seedVolume ?? 0) > 0 || related.length > 0 : related.length > 0;
+    // Guide P12: keywords the owner marked as unwanted do not come back.
+    const unwanted = new Set(((await loadTenantProfile(tenantId).catch(() => null))?.content_rules as any)?.unwantedKeywords?.map((k: string) => k.toLowerCase()) ?? []);
+    if (unwanted.size) related = related.filter((r) => !unwanted.has(r.keyword.toLowerCase()));
+    // Guide P12: intent and fit for each keyword.
+    await labelKeywords(related, [profile?.what_they_do, profile?.audience].filter(Boolean).join(". "), (p) => completeJson(p));
+
     const base = {
       topic: t,
       source,

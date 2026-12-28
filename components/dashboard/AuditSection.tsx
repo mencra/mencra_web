@@ -168,7 +168,7 @@ export default function AuditSection() {
           {show("overview") && <Overview r={r} history={data.history} open={open} ignoring={ignoring} openArea={openArea} printing={printing} />}
           {show("issues") && <Issues r={r} open={open} ignoring={ignoring} printing={printing} area={area} setArea={setArea} />}
           {show("pages") && <Pages r={r} open={open} printing={printing} />}
-          {show("speed") && <Speed r={r} open={open} />}
+          {show("speed") && <Speed r={r} open={open} onRetry={starting || running ? undefined : start} />}
           {show("stats") && <Statistics r={r} />}
           {show("ai") && <AiTab r={r} ignored={data.ignored} open={open} printing={printing} />}
           {show("search") && <Search />}

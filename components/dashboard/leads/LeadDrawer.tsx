@@ -1,4 +1,5 @@
 "use client";
+import LeadVote from "./LeadVote";
 import { useState } from "react";
 import { CalendarClock, Globe, Mail, MessageCircle, Phone, TriangleAlert } from "lucide-react";
 import Modal from "./Modal";
@@ -108,6 +109,10 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
               {site ? <a href={site} target="_blank" rel="noreferrer" className="flex items-center gap-3 hover:underline" style={{ color: C.brand }}><Globe size={16} className="shrink-0" style={{ color: C.sub }} /><span className="truncate">{lead.website}</span></a> : null}
               {!(lead.whatsapp || lead.phone || lead.email || site) && <span style={{ color: C.sub }}>No contact details yet.</span>}
             </div>
+          </Section>
+
+          <Section title="Your rating">
+            <LeadVote key={lead.id} leadId={lead.id} />
           </Section>
 
           <Section title="Details">

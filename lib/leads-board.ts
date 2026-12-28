@@ -60,6 +60,8 @@ export async function genState(supabase: any, tenantId: string) {
     // What the run was asked for and how long it took (agent-server writes both into the receipt), so "Last run" can say "4 of 10, took 3 min".
     last_target: typeof d.target === "number" ? d.target : null,
     last_took_ms: typeof d.durationMs === "number" ? d.durationMs : null,
+    // Guide W4: the counts behind "found 1 of 50".
+    last_funnel: d.funnel && typeof d.funnel === "object" ? (d.funnel as Record<string, number | boolean>) : null,
     last_note: typeof d.note === "string" ? d.note : typeof d.reason === "string" ? d.reason : typeof d.message === "string" ? d.message : null,
     // So the Live panel can show WHY a run found nothing — e.g. the buyer profile isn't confirmed.
     last_needs: Array.isArray(d.needs) ? d.needs : [],

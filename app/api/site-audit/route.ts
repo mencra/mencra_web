@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -97,7 +98,7 @@ export async function GET(req: Request) {
   }
   if (error) {
     console.error("[site-audit] read failed:", error.message);
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   }
 
   return NextResponse.json({

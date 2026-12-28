@@ -28,3 +28,6 @@ yarn-error.log*
 *.tsbuildinfo
 next-env.d.ts
 __pycache__/
+
+# Customer developer package: holds account data, never commit
+docs/MenCra-Developer-Package.html

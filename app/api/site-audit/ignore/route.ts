@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -13,6 +14,6 @@ export async function POST(req: Request) {
   const { error } = body.ignored
     ? await supabase.from("site_audit_ignores").upsert({ tenant_id: tenantId, check_id: checkId })
     : await supabase.from("site_audit_ignores").delete().eq("tenant_id", tenantId).eq("check_id", checkId);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

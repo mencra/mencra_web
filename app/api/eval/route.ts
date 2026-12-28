@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -33,7 +34,7 @@ export async function GET(req: NextRequest) {
     q,
     supabase.from("intent_eval").select("status").eq("tenant_id", tenantId).limit(5000),
   ]);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   const all = totals.data ?? [];
   return NextResponse.json({
@@ -80,7 +81,7 @@ export async function PATCH(req: NextRequest) {
     .eq("tenant_id", tenantId)
     .select("id, human_label, status, reviewed_at")
     .maybeSingle();
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   if (!data) return NextResponse.json({ ok: false, error: "Row not found." }, { status: 404 });
   return NextResponse.json({ ok: true, row: data });
 }

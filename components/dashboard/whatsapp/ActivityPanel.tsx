@@ -1,4 +1,5 @@
 "use client";
+import FirstMessagesToday from "./FirstMessagesToday";
 import { Component, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import LiveLog from "./LiveLog";
 
@@ -179,9 +180,11 @@ function ActivityBody({ failed, data, loading, showAll, onShowAll, onOpenChat }:
           <p className="mt-1 text-[13px] leading-relaxed" style={{ color: tone.fg }}>{data.state.detail}</p>
         </section>
 
+        <FirstMessagesToday className="text-[12.5px] font-medium" />
+
         {/* 2 · the numbers */}
         <section className="grid grid-cols-2 gap-px overflow-hidden rounded-xl sm:grid-cols-4" style={{ background: C.line, border: `1px solid ${C.line}` }}>
-          <Stat label="Sent, last 24 h" value={`${data.today.sent}`} sub={`of ${data.today.cap} allowed`}>
+          <Stat label="Sent, last 24 h" value={`${data.today.sent}`} sub={`of ${data.today.cap}: safety limit for this number`}>
             <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: C.line }}><div className="h-full rounded-full" style={{ width: `${used}%`, background: used >= 90 ? "#f5a623" : C.green }} /></div>
           </Stat>
           <Stat label="Replies to answer" value={`${data.counts.replies_waiting}`} sub="the AI is on it" />

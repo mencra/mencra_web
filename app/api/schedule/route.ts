@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -52,7 +53,7 @@ export async function GET() {
   if (error) {
     // Migration 006 not applied yet — say so plainly instead of rendering an empty form
     // that silently drops whatever the customer types into it.
-    return NextResponse.json({ ok: false, error: error.message, needsMigration: /schedules/i.test(error.message) }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message), needsMigration: /schedules/i.test(error.message) }, { status: 500 });
   }
 
   const now = new Date();
@@ -118,7 +119,11 @@ export async function PUT(request: NextRequest) {
     ({ error } = await supabase.from("schedules").upsert(row, { onConflict: "tenant_id,kind" }));
   }
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
+
+  // Guide P15: one time zone per account. The zone just saved applies to the other schedules too.
+  const { error: zoneError } = await supabase.from("schedules").update({ timezone }).eq("tenant_id", tenantId).neq("timezone", timezone);
+  if (zoneError) console.error("[schedule] timezone sync:", zoneError.message);
 
   return NextResponse.json({ ok: true, autoPublishAvailable });
 }

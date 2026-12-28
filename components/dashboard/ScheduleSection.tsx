@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
@@ -166,9 +167,19 @@ export default function ScheduleSection({ initial = null }: { initial?: Schedule
   const [scheds, setScheds] = useState<Record<Kind, Sched>>(() => first?.scheds ?? ({
     article: DEFAULT("article", "UTC"), leads: DEFAULT("leads", "UTC"), audit: DEFAULT("audit", "UTC"),
   }));
+  // One time zone for the account (guide P15): a schedule never set up follows the one already in use.
+  useEffect(() => {
+    setScheds((s) => {
+      const used = Object.values(s).find((x) => x.enabled || x.lastRunAt || x.nextRunAt)?.timezone;
+      if (!used) return s;
+      const next = { ...s };
+      (Object.keys(next) as Kind[]).forEach((k) => { const x = next[k]; if (!x.enabled && !x.lastRunAt && !x.nextRunAt && x.timezone !== used) next[k] = { ...x, timezone: used }; });
+      return next;
+    });
+  }, [scheds.article.nextRunAt, scheds.leads.nextRunAt, scheds.audit.nextRunAt]);
   // A leads schedule that was never set up starts at the plan's number (10 / 30 / 50) instead of a fixed 10.
   useEffect(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+    sharedGet("/api/plan").then((d) => {
       if (!d?.ok) return;
       const n = LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier];
       setScheds((s) => (s.leads.enabled || s.leads.lastRunAt || s.leads.nextRunAt || s.leads.count !== 10 ? s : { ...s, leads: { ...s.leads, count: n } }));
@@ -427,7 +438,7 @@ export default function ScheduleSection({ initial = null }: { initial?: Schedule
                 })}
                 <div className="row dis">
                   <span className="ico"><Ic n="share" /></span>
-                  <span className="info"><div className="name">Social posts</div><div className="desc">Post on your social channels automatically.</div></span>
+                  <span className="info"><div className="name">Social posts</div><div className="desc">Coming soon. Nothing is posted today.</div></span>
                   <span className="badge">Coming soon</span>
                 </div>
               </div>

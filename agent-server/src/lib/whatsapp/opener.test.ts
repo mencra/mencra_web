@@ -87,3 +87,7 @@ test("prepareDraft: brand + shorten in one step", () => {
   assert.ok(out.includes("from wca-global.com.") && !out.includes("heysamiul09"));
   assert.equal(prepareDraft(null, tenant), null);
 });
+
+test("a draft written while the sender's name was missing is never sent", () => {
+  assert.equal(usableDraft(`Hello, my name is from Acme. ${OPT_OUT_PHRASE} and I will not write again.`), null);
+});

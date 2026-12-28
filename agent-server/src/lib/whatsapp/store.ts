@@ -7,6 +7,7 @@
  *  row's `whatsapp`/`phone` may have been stored with +, spaces or brackets. We compare on
  *  digits-only, longest-suffix, so "+971 50 123 4567" and "971501234567" are the same person and
  *  a wrong short match cannot happen. */
+import { isAutoReply } from "./autoDetect.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createNotification } from "./team.js";
 
@@ -45,7 +46,7 @@ export async function linkIncoming(
   supabase: SupabaseClient,
   tenantId: string,
   msg: { phone: string; text: string; waMessageId: string | null }
-): Promise<{ leadId: string } | null> {
+): Promise<{ leadId: string; automatic?: boolean } | null> {
   // De-dupe: the same inbound can arrive as both a real-time "notify" and a reconnect "append",
   // so skip it if we already stored this WhatsApp message id. (Cheap: id is unique per message.)
   if (msg.waMessageId) {
@@ -106,7 +107,17 @@ export async function linkIncoming(
     lead = created as any;
   }
 
-  await supabase.from("outreach_messages").insert({
+  // A machine's auto-reply is kept in the thread but is not a reply: no stage change, no count, no alert, no answer (guide P4).
+  // Only used for the "answered within a minute" signal, so a failed lookup never loses the message.
+  let since: number | null = null;
+  try {
+    const { data: ours } = await supabase.from("outreach_messages").select("created_at").eq("tenant_id", tenantId).eq("lead_id", lead!.id)
+      .eq("direction", "out").order("created_at", { ascending: false }).limit(1).maybeSingle();
+    if ((ours as any)?.created_at) since = (Date.now() - Date.parse((ours as any).created_at)) / 1000;
+  } catch { /* the text alone decides */ }
+  const automatic = isAutoReply(msg.text, since);
+
+  const row = {
     tenant_id: tenantId,
     lead_id: lead!.id,
     direction: "in",
@@ -114,7 +125,12 @@ export async function linkIncoming(
     body: msg.text,
     status: "received",
     wa_message_id: msg.waMessageId,
-  });
+  };
+  const stored = await supabase.from("outreach_messages").insert({ ...row, is_auto: automatic });
+  // Before migration 056 the column does not exist; the message is never lost.
+  if ((stored as any)?.error && /is_auto/.test((stored as any).error.message)) await supabase.from("outreach_messages").insert(row);
+
+  if (automatic) return { leadId: lead!.id, automatic: true };
 
   // Move the lead forward — but never backward. A lead already in_conversation/won/etc stays
   // there; a fresh reply from a contacted/delivered/read lead becomes `replied`.

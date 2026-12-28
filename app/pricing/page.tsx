@@ -14,7 +14,7 @@ import { BRAND, SITE_URL } from "@/lib/brand";
 import { PAGE_UPDATED, longDate } from "@/lib/page-dates";
 import { ORG_ID, breadcrumbs } from "@/lib/structured-data";
 
-export const metadata: Metadata = pageMeta(`MenCra Pricing: AI Marketing Plans from $${PLANS.starter.price}/month`, `Compare MenCra Free trial, Pro ($${PLANS.starter.price}/month) and Max ($${PLANS.growth.price}/month): leads, WhatsApp and email messages, articles and audits per month. ${TRIAL_DAYS} days free, no card.`, "/pricing");
+export const metadata: Metadata = pageMeta(`MenCra Pricing: AI Marketing Plans from $${PLANS.starter.price}/month`, `Compare MenCra Free trial, Pro ($${PLANS.starter.price}/month) and Max ($${PLANS.growth.price}/month): leads, messages, articles and audits. ${TRIAL_DAYS} days free.`, "/pricing");
 
 const ROWS: [string, (l: MonthlyLimits) => number | string][] = [
   ["New leads found", (l) => l.leads.toLocaleString("en-US")],

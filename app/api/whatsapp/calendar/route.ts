@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createClient } from "@/lib/supabase/server";
@@ -70,6 +71,6 @@ export async function POST(req: NextRequest) {
     }
     return NextResponse.json({ ok: false, error: "Unknown action" }, { status: 400 });
   } catch (e: any) {
-    return NextResponse.json({ ok: false, error: e?.message ?? "Calendar request failed", code: "calendar" }, { status: 502 });
+    return NextResponse.json({ ok: false, error: publicError(e?.message) ?? "Calendar request failed", code: "calendar" }, { status: 502 });
   }
 }

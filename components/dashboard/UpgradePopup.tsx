@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
@@ -23,7 +24,7 @@ export default function UpgradePopup() {
     const offer = async () => {
       // The progress card uses the same corner and comes first.
       if (document.querySelector(".adock")) { t = setTimeout(offer, 20_000); return; }
-      const d = await fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+      const d = await sharedGet("/api/plan").catch(() => null);
       if (!alive || !d?.ok || !d.plan) return;
       const got = entitlement(d.plan, d.createdAt);
       if (got.tier === "expired" || (got.tier === "trial" && got.trialDaysLeft < 7)) {

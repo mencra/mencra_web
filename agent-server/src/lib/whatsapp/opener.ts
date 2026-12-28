@@ -7,15 +7,16 @@
  *  working opt-out, no unproven claims) or, when that draft is missing or not WhatsApp-shaped, a short
  *  one written here from the lead and Site Brain, and finished in CODE with the sender line and the
  *  opt-out, so the model can neither forget nor reword them. */
+import { loadPromptProfile } from "../tenantProfile.js";
 import { supabase } from "../../supabase.js";
 import { completeJson } from "../llm.js";
-import { loadActiveProfile } from "../siteProfile.js";
 import { OPT_OUT_PHRASE } from "../leads/compliance.js";
 import { applyBrand, brandName } from "./brand.js";
+import { senderName } from "./sender.js";
 
 export const OPENER_MAX_CHARS = 700;
 
-type LeadForOpener = { company?: string | null; name?: string | null; city?: string | null; reason?: string | null; draft?: string | null; channel?: string | null };
+type LeadForOpener = { company?: string | null; name?: string | null; city?: string | null; reason?: string | null; draft?: string | null; channel?: string | null; source_segment?: string | null };
 
 /** A draft is usable as a WhatsApp opener when it exists, is short enough to read on a phone, is not an
  *  email (no subject / "Dear"), and carries the opt-out. Pure, so it is unit-tested. */
@@ -23,6 +24,8 @@ export function usableDraft(draft: string | null | undefined): string | null {
   const d = String(draft ?? "").trim();
   if (!d || d.length > OPENER_MAX_CHARS) return null;
   if (/^subject\s*:/i.test(d) || /^dear\b/i.test(d)) return null;
+  if (/\bmy name is\s+from\b/i.test(d)) return null; // the name was missing when it was written
+  if (/positions itself|google maps/i.test(d)) return null; // message rules (developer guide 6.2)
   if (!d.toLowerCase().includes(OPT_OUT_PHRASE.toLowerCase())) return null; // never send one without a working opt-out
   return d;
 }
@@ -68,25 +71,31 @@ export function closing(business: string, website: string | null): string {
 }
 
 export async function composeOpener(tenantId: string, lead: LeadForOpener): Promise<string | null> {
+  if (!(await senderName(tenantId))) return null;
   const { data: tenant } = await supabase.from("tenants").select("name, website_url").eq("id", tenantId).maybeSingle();
   const ready = prepareDraft(lead.draft, tenant as any);
   if (ready) return ready;
 
-  const profile = (await loadActiveProfile(tenantId).catch(() => null))?.profile as any;
+  const profile = (await loadPromptProfile(tenantId).catch(() => null))?.profile as any;
   const business = brandName(tenant as any);
   const owner = String(profile?.owner_name ?? "").trim();
   const what = String(profile?.what_they_do ?? "").trim();
   if (!business || !what) return null; // nothing real to say, and we do not invent a business
   const who = lead.company || lead.name || "";
+  // Required variables (guide 6.2): the company and one specific reason. Without them nothing is written.
+  if (!who || !(lead.reason || lead.source_segment)) return null;
   const offerings = Array.isArray(profile?.offerings) ? profile.offerings.slice(0, 4).map((o: any) => o?.name ?? o).filter(Boolean).join(", ") : "";
 
   const prompt = [
     `Write the first WhatsApp message from ${owner ? `${owner} at ${business}` : business} to ${who || "a business that may need us"}${lead.city ? ` in ${lead.city}` : ""}.`,
     `About us: ${what}${offerings ? `. We offer: ${offerings}` : ""}.`,
     lead.reason ? `Why we are writing to them: ${lead.reason}.` : "",
+    lead.source_segment ? `Their industry: ${lead.source_segment}. Name it in the message.` : "",
     "",
     "Rules:",
-    "- 2 or 3 short sentences, plain and polite, like a real person at a professional company. No emojis, no hype, no exclamation marks.",
+    "- Under 45 words in total, plain and polite, like a real person at a professional company. No emojis, no hype, no exclamation marks.",
+    "- Write in the first person (I help...). Never describe the business from outside (never 'positions itself'). Never say how you found them (no Google Maps).",
+    "- Exactly one question.",
     ...(owner ? [`- Introduce yourself as ${owner} from ${business}, in exactly those words.`] : []),
     "- Say who we are in the first sentence, then one concrete reason it may matter to them, then ONE easy question.",
     "- Do not claim any result, number, certificate or client that is not in the text above. Do not mention a price.",

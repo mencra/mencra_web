@@ -24,14 +24,15 @@ const COLOR = { article: "#a78bfa", leads: "#fb923c", audit: "#818cf8" } as cons
 function whenLabel(iso: string, tz: string): string {
   try {
     const at = new Date(iso);
+    const zone = ` (${tz.split("/").pop()?.replace(/_/g, " ")})`; // every time names its zone (guide P15)
     const day = (d: Date) => new Intl.DateTimeFormat("en-CA", { timeZone: tz, year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
     const time = new Intl.DateTimeFormat("en-US", { timeZone: tz, hour: "numeric", minute: "2-digit" }).format(at);
     const today = day(new Date());
     const tomorrow = day(new Date(Date.now() + 86_400_000));
     const d = day(at);
-    if (d === today) return `Today, ${time}`;
-    if (d === tomorrow) return `Tomorrow, ${time}`;
-    return `${new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(at)}, ${time}`;
+    if (d === today) return `Today, ${time}${zone}`;
+    if (d === tomorrow) return `Tomorrow, ${time}${zone}`;
+    return `${new Intl.DateTimeFormat("en-US", { timeZone: tz, weekday: "short", day: "numeric", month: "short" }).format(at)}, ${time}${zone}`;
   } catch {
     return new Date(iso).toLocaleString();
   }

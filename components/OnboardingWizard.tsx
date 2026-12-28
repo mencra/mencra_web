@@ -1,4 +1,5 @@
 "use client";
+import { GoogleAccessNotice } from "@/components/GoogleAccessNotice";
 import { useRouter } from "next/navigation";
 import { useCallback, useEffect, useRef, useState } from "react";
 import QRCode from "qrcode";
@@ -195,6 +196,7 @@ export default function OnboardingWizard() {
           {step === 2 && (
             <>
               {appNote && <p className="ob-error">{appNote}</p>}
+              <GoogleAccessNotice className="mb-3" />
               <div className="ob-apps">
                 {apps.google?.configured !== false && (
                   <AppCard icon={<SiGoogleanalytics size={24} color="#E37400" />} title="Google Search Console & Analytics" text="See which searches bring visitors, so articles target them." on={!!apps.google?.connected} href="/api/integrations/google/start?from=onboarding" />

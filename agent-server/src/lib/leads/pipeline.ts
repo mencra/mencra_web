@@ -35,6 +35,7 @@
  *  the model say something; it cannot make any of those checks pass.
  */
 
+import { scoreFit, type FitResult, type FitRules } from "./fit.js";
 import type { Icp } from "./icp.js";
 import type { Candidate, FetchOutcome, FetchedPage } from "./sources.js";
 import {
@@ -88,6 +89,11 @@ export type DropStage = "suppressed" | "duplicate" | "research" | "qualify" | "p
  *  confirmed buyer profile, so nothing here is industry-specific. Absent ⇒ both gates are skipped
  *  (the explicit-query path, where the user already said exactly who to look for). */
 export type FitGate = {
+  /** Set when the fit model is on (guide 6.1). */
+  rules?: FitRules;
+  industries?: string[];
+  places?: string[];
+  needPhrases?: string[];
   offer: string | null;
   buyerSegments: string[];
   competitorSegments: { name: string; cues: string[] }[];
@@ -146,6 +152,8 @@ export type LeadRecord = {
   /** The fit gate's verdict (Phase 3). "buyer" for everything that survives the gate; undefined on
    *  explicit-query runs where the gate did not run. */
   classification?: FitVerdict;
+  /** Label, score and reasons from the fit model, when it is on. */
+  fit?: FitResult;
   /** Set when nothing proves this is a buyer: why a person has to check. Such a lead is never messaged automatically. */
   review?: string;
   /** Country read off the candidate's address, for the CRM's Country column. */
@@ -169,6 +177,7 @@ export type PipelineDeps = {
  *  the plan's number (§20.3 "3 pages: home, about, contact") and it is also three requests to
  *  a stranger's server, which is about as much as an uninvited guest should ask for. */
 const RESEARCH_PATHS = ["/about", "/contact"];
+const EARLY_STOP_AFTER = 30;
 const MIN_RESEARCH_CHARS = 200;
 const MAX_DRAFT_WORDS = 130;
 
@@ -203,6 +212,11 @@ export async function research(candidate: Candidate, deps: PipelineDeps): Promis
     for (const path of RESEARCH_PATHS) {
       const outcome = await deps.fetchPage(`${origin}${path}`);
       if (outcome.ok) pages.push(outcome.page);
+      // Some sites use /contact-us instead (guide P2).
+      else if (path === "/contact" && /404/.test(outcome.reason)) {
+        const alt = await deps.fetchPage(`${origin}/contact-us`);
+        if (alt.ok) pages.push(alt.page);
+      }
     }
   }
 
@@ -832,7 +846,7 @@ export function competitorCueHit(
   return null;
 }
 
-export type ClassifyResult = { verdict: FitVerdict; quote: string | null; reason: string };
+export type ClassifyResult = { verdict: FitVerdict; quote: string | null; reason: string; facts?: any };
 
 /** GATE B — after research, using the page we actually read. Asks the model the one question that
  *  matters — "would this organisation BUY our offer, or does it SELL the same thing?" — and makes
@@ -871,6 +885,12 @@ export async function classifyFit(researched: Researched, gate: FitGate, deps: P
     "- reason: one short sentence.",
     "",
     'Reply with ONLY JSON: {"verdict":"...","quote":"...","reason":"..."}',
+    ...(gate.rules
+      ? [
+          "",
+          `Also add "facts" to the JSON, from the page only: businessType (one word such as company, clinic, association, government, lender, media, school, agency), industryMatch (true if its industry is one of: ${(gate.industries ?? []).join(", ")}), size (staff number or null), inLocation (true, false or null: is it in ${(gate.places ?? []).join(", ") || "any place"}), needSignal (true if the page shows one of: ${(gate.needPhrases ?? []).join("; ") || "a need our offer fills"}), hasAlternative (true if it already has a solution that replaces our offer).`,
+        ]
+      : []),
   ].join("\n");
 
   let answer: any;
@@ -897,7 +917,7 @@ export async function classifyFit(researched: Researched, gate: FitGate, deps: P
     const needle = norm(quote || "");
     return needle.length >= 12 && norm(researched.text).includes(needle);
   })();
-  return { verdict, quote: verified ? quote : null, reason };
+  return { verdict, quote: verified ? quote : null, reason, facts: answer?.facts };
 }
 
 /** The same question for a business whose website could not be read: only its listing is known. It can rule a seller OUT, but
@@ -954,6 +974,8 @@ export type PipelineResult = {
   dropped: Drop[];
   stats: { considered: number; researched: number; qualified: number; drafted: number };
   region: RegionRule;
+  /** Guide P2: none of the first EARLY_STOP_AFTER new businesses passed, so the search is too broad. */
+  needsBroaderQuery?: boolean;
 };
 
 /** Run all four nodes over the candidates, in order, one lead at a time.
@@ -975,6 +997,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
   const leads: LeadRecord[] = [];
   const dropped: Drop[] = [];
   const stats = { considered: 0, researched: 0, qualified: 0, drafted: 0 };
+  let needsBroaderQuery = false;
   // Three identities, because one search can return the same business as a bare map pin, a
   // website, and a phone line, and two searches days apart rarely spell it the same way.
   const seenThisRun = new Set<string>();
@@ -989,6 +1012,10 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
 
   for (const candidate of candidates) {
     if (leads.length >= icp.count) break;
+    if (input.fitGate?.rules && !leads.length && stats.considered - dropped.filter((d) => d.stage === "duplicate" || d.stage === "suppressed").length >= EARLY_STOP_AFTER) {
+      needsBroaderQuery = true;
+      break;
+    }
     stats.considered += 1;
     input.onProgress?.(stats.considered, candidates.length, `Checking ${candidate.name}`);
 
@@ -1063,10 +1090,8 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
           continue;
         }
         const lead = basicLead(candidate, icp, region, `Found on ${sourceName(candidate.source)} while looking for ${icp.industry}. Their website couldn't be read — reach them on WhatsApp or phone.`);
-        if (input.fitGate) {
-          lead.review = "their website could not be read, so nothing shows they would buy";
-          lead.classification = "unclear";
-        }
+        lead.review = "their website could not be read, so nothing shows they would buy";
+        lead.classification = "unclear";
         assertDraftOnly(lead);
         stats.drafted += 1;
         leads.push(lead);
@@ -1083,6 +1108,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
     // Before qualify/personalise/draft, so a competitor costs one classify call, not four.
     let classification: FitVerdict | undefined;
     let review: string | undefined;
+    let fit: FitResult | undefined;
     if (input.fitGate) {
       const verdict = await classifyFit(researched, input.fitGate, deps);
       classification = verdict.verdict;
@@ -1090,7 +1116,23 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
         drop(candidate.name, domain, "competitor", verdict.reason);
         continue;
       }
-      if (verdict.verdict === "irrelevant" || verdict.verdict === "unclear") {
+      // Fit model (guide 6.1): when on, the label comes from facts and the tenant's own rules.
+      if (input.fitGate.rules) {
+        const x = verdict.facts ?? {};
+        fit = scoreFit({
+          name: candidate.name, domain: domain ?? null, sameOffering: false,
+          businessType: typeof x.businessType === "string" ? x.businessType : null,
+          industryMatch: x.industryMatch === true, size: typeof x.size === "number" ? x.size : null,
+          inLocation: typeof x.inLocation === "boolean" ? x.inLocation : null,
+          needSignal: x.needSignal === true, hasAlternative: x.hasAlternative === true,
+          readable: true, whatsapp: !!candidate.phone, email: !!researched.email,
+        }, input.fitGate.rules);
+        if (fit.label === "competitor" || fit.label === "not_a_fit") {
+          drop(candidate.name, domain, fit.label === "competitor" ? "competitor" : "unfit", fit.reasons.join("; "));
+          continue;
+        }
+        if (fit.label === "maybe") review = `maybe a buyer (${fit.score}/100): ${fit.reasons.join(", ")}`;
+      } else if (verdict.verdict === "irrelevant" || verdict.verdict === "unclear") {
         drop(candidate.name, domain, "unfit", `${verdict.verdict}: ${verdict.reason}`);
         continue;
       }
@@ -1109,7 +1151,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
       drop(candidate.name, domain, "qualify", scored.disqualified.reason);
       continue;
     }
-    if (scored.score < minScore) {
+    if (!fit && scored.score < minScore) {
       drop(candidate.name, domain, "qualify", `scored ${scored.score}/100, below the ${minScore} line. ${scored.why.split("\n")[1] ?? ""}`.trim());
       continue;
     }
@@ -1167,6 +1209,7 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
       legal_basis: region.basis,
       classification,
       review,
+      fit,
       country: candidate.country ?? null,
     };
 
@@ -1181,12 +1224,26 @@ export async function runPipeline(input: PipelineInput): Promise<PipelineResult>
     }
   }
 
-  return { leads, dropped, stats, region };
+  return { leads, dropped, stats, region, ...(needsBroaderQuery ? { needsBroaderQuery } : {}) };
+}
+
+export function funnelOf(result: PipelineResult, checked: number) {
+  const n = (...stages: DropStage[]) => result.dropped.filter((d) => stages.includes(d.stage)).length;
+  return {
+    checked,
+    passed: result.leads.length,
+    sells_same: n("competitor"),
+    not_a_fit: n("unfit", "qualify"),
+    unreadable: n("research") + result.leads.filter((l) => l.classification === "unclear").length,
+    already_listed: n("duplicate", "suppressed"),
+    needs_broader_query: !!result.needsBroaderQuery,
+  };
 }
 
 // ── the manifest's output shape, built in one place ─────────────────────────────────────────
 
 export type FindLeadsOutput = {
+  funnel: ReturnType<typeof funnelOf>;
   /** The manifest's only declared output: `{ leads: "object[]" }` (brain/manifests.ts). */
   leads: LeadRecord[];
   /** Everything else is extra context for the chat card and the jobs_log detail. */
@@ -1229,13 +1286,15 @@ export function buildFindLeadsOutput(args: {
     considered: args.considered ?? result.stats.considered,
     dropped: result.dropped,
     drop_counts,
+    // Guide W4: why a run for 50 gave 1.
+    funnel: funnelOf(result, args.considered ?? result.stats.considered),
     avg_score,
     sources: args.sources,
     icp: args.icpLabel,
     warnings: args.warnings ?? [],
     region_note: result.region.note,
     sent: false,
-    note: "Drafts only — nothing has been sent, and this product has no way to send it.",
+    note: "These new leads are drafts. The search itself sends nothing.",
   };
 }
 

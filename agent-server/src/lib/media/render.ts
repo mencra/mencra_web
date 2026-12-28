@@ -124,6 +124,8 @@ export type Brand = {
   color?: string;
   /** Business name, printed small under the headline. */
   name?: string;
+  /** The owner's uploaded logo, already resized (guide P7). */
+  logo?: Buffer;
 };
 
 /** A readable band of text over a photo: a dark gradient from the bottom so light photos do
@@ -203,7 +205,12 @@ export async function templateCard(headline: string, shape: Shape, brand: Brand 
   }
 </svg>`;
 
-  const webp = await sharp(Buffer.from(svg)).webp({ quality: 88, effort: 4 }).toBuffer();
+  const card = sharp(Buffer.from(svg));
+  if (brand.logo) {
+    const size = await sharp(brand.logo).metadata();
+    card.composite([{ input: brand.logo, top: Math.round(h * 0.06), left: w - (size.width ?? 0) - Math.round(w * 0.05) }]);
+  }
+  const webp = await card.webp({ quality: 88, effort: 4 }).toBuffer();
   return { webp, width: w, height: h };
 }
 

@@ -19,7 +19,7 @@
 /* ── dashboard pages (not the home one) ── */
 
 /* black buttons, as on the home page */
-html.mc-inner :is(.ap-create,.ap-btn-p,.aa-primary,.mm-add,.sb-primary,.sa-btn.pri,.lx-btn),
+html.mc-inner :is(.ap-create,.ap-btn-p,.aa-primary,.mm-add,.sb-primary,.sa-btn.pri,.lx-btn){background:#1b1a18!important;border-color:#1b1a18!important;color:#fff!important;box-shadow:none!important}
 
 /* coloured number cards */
 html.mc-inner .mc-stats{gap:14px!important;background:transparent!important;border:0!important}
@@ -311,3 +311,6 @@ html.mc-inner .aa-bar{position:sticky;top:0;flex-wrap:wrap}
 .aa-topbtn{display:inline-flex;align-items:center;gap:6px;height:34px;flex-shrink:0;padding:0 14px;border-radius:10px;border:1px solid #d9d6ce;background:#fff;color:#1b1a18;font-size:12.5px;font-weight:600}
 .aa-topbtn.dark{background:#1b1a18;border-color:#1b1a18;color:#fff}
 .aa-topbtn:disabled{opacity:.5}
+
+/* Guide P23: icon-only buttons are at least 44px on touch screens. Mouse screens are unchanged. */
+@media (pointer:coarse){html :is(.lx-icobtn,.ap-icobtn,.mm-ico,.sb-x){min-width:44px!important;min-height:44px!important}}

@@ -1,4 +1,5 @@
 "use client";
+import { GoogleAccessNotice } from "@/components/GoogleAccessNotice";
 import { celebrateWebsite } from "@/lib/celebrate";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
@@ -83,7 +84,7 @@ const CARDS: Card[] = [
     icon: FaXTwitter,
     markBg: "#000000",
     category: "social",
-    blurb: "Post updates, engage, and grow your audience on X automatically.",
+    blurb: "Coming soon: posting to X. Nothing is posted today.",
     live: false,
     fields: [{ key: "relayUrl", label: "Zapier / Make / n8n webhook URL", placeholder: "https://hooks.zapier.com/..." }],
   },
@@ -93,7 +94,7 @@ const CARDS: Card[] = [
     icon: FaLinkedinIn,
     markBg: "#0A66C2",
     category: "social",
-    blurb: "Share articles, build your brand, and automate LinkedIn engagement.",
+    blurb: "Coming soon: posting to LinkedIn. Nothing is posted today.",
     live: false,
     fields: [{ key: "relayUrl", label: "Zapier / Make / n8n webhook URL", placeholder: "https://hooks.zapier.com/..." }],
   },
@@ -103,7 +104,7 @@ const CARDS: Card[] = [
     icon: FaFacebookF,
     markBg: "#1877F2",
     category: "social",
-    blurb: "Schedule posts, manage pages, and track performance.",
+    blurb: "Coming soon: posting to your pages. Nothing is posted today.",
     live: false,
     fields: [{ key: "relayUrl", label: "Zapier / Make / n8n webhook URL", placeholder: "https://hooks.zapier.com/..." }],
   },
@@ -113,7 +114,7 @@ const CARDS: Card[] = [
     icon: FaInstagram,
     markBg: "linear-gradient(45deg,#f9ce34,#ee2a7b 50%,#6228d7)",
     category: "social",
-    blurb: "Automate posts, stories, and manage your Instagram presence.",
+    blurb: "Coming soon: posting to Instagram. Nothing is posted today.",
     live: false,
     fields: [{ key: "relayUrl", label: "Zapier / Make / n8n webhook URL", placeholder: "https://hooks.zapier.com/..." }],
   },
@@ -123,7 +124,7 @@ const CARDS: Card[] = [
     icon: FaYoutube,
     markBg: "#FF0000",
     category: "social",
-    blurb: "Manage videos, playlists, and automate channel updates.",
+    blurb: "Coming soon: YouTube. Nothing is uploaded today.",
     live: false,
     fields: [{ key: "relayUrl", label: "Zapier / Make / n8n webhook URL", placeholder: "https://hooks.zapier.com/..." }],
   },
@@ -154,7 +155,7 @@ type GoogleState = {
 
 const RETURN_MESSAGE: Record<string, string> = {
   connected: "",
-  denied: "Google permission was denied.",
+  denied: "Google did not allow the connection. If you saw \"Access blocked\", press Request access on this page.",
   bad_state: "Security check failed — try again (is a cookie being blocked?).",
   no_refresh_token: "Google didn't return a refresh token. Go to myaccount.google.com/permissions, remove this app's access, then reconnect.",
   not_configured: "GOOGLE_CLIENT_ID / GOOGLE_CLIENT_SECRET aren't set.",
@@ -188,7 +189,7 @@ function Icon({ card }: { card: Card }) {
  *  Connected cards are outlined in green and offer "Manage"; the rest offer "Connect". On a phone
  *  the card becomes a compact row so the whole list is scannable without scrolling forever. */
 function ConnTile({ mark, name, state, blurb, detail, onAction, label, pill }: {
-  mark: React.ReactNode; name: string; state: "connected" | "pairing" | "off"; blurb: string; detail?: string | null;
+  mark: React.ReactNode; name: string; state: "connected" | "pairing" | "off" | "checking"; blurb: string; detail?: string | null;
   onAction: () => void; label: string;
   /** Wording for the status pill when "Connected / Not connected" is not the right words (Team alerts: Active / Not set up). */
   pill?: { on: string; off: string };
@@ -201,7 +202,7 @@ function ConnTile({ mark, name, state, blurb, detail, onAction, label, pill }: {
         <div className="cn-top">
           <b className="cn-name">{name}</b>
           <span className={`cn-pill ${state}`}>
-            <i />{state === "connected" ? (pill?.on ?? "Connected") : state === "pairing" ? "Scanning" : (pill?.off ?? "Not connected")}
+            <i />{state === "checking" ? "Checking…" : state === "connected" ? (pill?.on ?? "Connected") : state === "pairing" ? "Scanning" : (pill?.off ?? "Not connected")}
           </span>
         </div>
         <p className="cn-blurb">{blurb}</p>
@@ -352,13 +353,14 @@ export default function ConnectSection() {
   return (
     <div className="cn-page">
       <style dangerouslySetInnerHTML={{ __html: CONNECT_CSS }} />
+      <GoogleAccessNotice className="mb-3" />
       <header data-tag="Connect once, then it publishes and replies for you" className="mc-banner mc-lime mc-art-talk cn-head">
         <div className="min-w-0">
           <h1 className="text-lg font-bold">Connect</h1>
           <p className="lx-11 lx-mut mt-1">Link your accounts once. MenCra then publishes, replies and reports for you.</p>
         </div>
         <div className="cn-total" title="Connected out of all available">
-          <span className="cn-total-n">{connectedCount}<small> / {totalSlots}</small></span>
+          <span className="cn-total-n">{items === null || waStatus === "loading" ? "…" : connectedCount}<small> / {totalSlots}</small></span>
           <span className="cn-total-l">connected</span>
           <span className="cn-bar"><i style={{ width: `${Math.round((connectedCount / Math.max(1, totalSlots)) * 100)}%` }} /></span>
         </div>
@@ -413,7 +415,7 @@ export default function ConnectSection() {
         {showWa && (
           <ConnTile
             name="WhatsApp"
-            state={waState}
+            state={waStatus === "loading" ? "checking" : waState}
             blurb="Link your own number to message and reply to leads, one at a time, by you."
             label={waState === "connected" ? "Manage" : waState === "pairing" ? "Continue" : "Connect"}
             onAction={() => setWaModal(true)}
@@ -443,7 +445,7 @@ export default function ConnectSection() {
             <ConnTile
               key={card.type}
               name={card.name}
-              state={liveItem ? "connected" : "off"}
+              state={items === null ? "checking" : liveItem ? "connected" : "off"}
               blurb={card.blurb}
               detail={liveItem?.label ?? null}
               label={liveItem ? "Manage" : "Connect"}
@@ -546,7 +548,7 @@ type EmailState = { ok: boolean; error?: string; configured?: boolean; connected
 
 const EMAIL_RETURN: Record<string, string> = {
   connected: "",
-  denied: "Google permission was denied.",
+  denied: "Google did not allow the connection. If you saw \"Access blocked\", press Request access on this page.",
   bad_state: "Security check failed — try again (is a cookie being blocked?).",
   no_refresh_token: "Google didn't return a refresh token. Go to myaccount.google.com/permissions, remove this app's access, then reconnect.",
   no_send_permission: "The “Send email” permission was not ticked. Connect again and keep it ticked.",

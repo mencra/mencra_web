@@ -10,7 +10,7 @@ const POINTS: [string, string][] = [
   ["Researches the topic", "Picks topics from your site and search research, and avoids repeating one."],
   ["Writes in your tone", "Links to your own pages."],
   ["Checks the draft", "Quality checks, plus more than 20 SEO checks when you order it in chat."],
-  ["Makes the pictures", "Article images, a Web Story and social post drafts with chat orders."],
+  ["Makes the pictures", "Article images with chat orders. Web Stories and social drafts are coming soon."],
   ["Waits for your approval", "Publishes to WordPress or a webhook when you say so."],
 ];
 

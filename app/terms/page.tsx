@@ -6,7 +6,7 @@ import { PLANS, planLines } from "@/lib/plans";
 import { TRIAL_DAYS, MONTHLY } from "@/lib/plan-limits";
 import { PAYMENT_NOTICE } from "@/lib/legal";
 
-export const metadata: Metadata = pageMeta("Terms & Conditions | MenCra", `The terms for using ${BRAND.name}: your account, acceptable use of WhatsApp and email, plans and prices, payment through Razorpay, cancellation and refunds.`, "/terms");
+export const metadata: Metadata = pageMeta("Terms & Conditions | MenCra", `The terms for using ${BRAND.name}: your account, use of WhatsApp and email, plans, payment through Razorpay, cancellation and refunds.`, "/terms");
 
 export default function TermsPage() {
   return (

@@ -100,7 +100,7 @@ export const LEAD_TOOLS_RAW: ChatTool[] = [
       description:
         "Read the keyword research the team has ALREADY DONE: the topics researched, the keyword it recommended, and the candidate keywords with " +
         "search volume and competition. This only reads saved results; it starts nothing. " +
-        'Call this when they want to SEE or ask about results: "konsa keyword mila", "jo keyword nikala wo chat pe do", "keyword research ka result dikhao", ' +
+        'Call this when they want to SEE or ask about results ("just list them here": answer with a table of keyword, intent and fit): "konsa keyword mila", "jo keyword nikala wo chat pe do", "keyword research ka result dikhao", ' +
         '"show me the keywords you found", "best keyword kya hai", "pehle wale keywords kya the". ' +
         'Do NOT call it when they ask for NEW research ("naya keyword research karo", "find keywords for X") — that is work and the keyword ACTION must run.',
       parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
@@ -171,7 +171,7 @@ export const LEAD_TOOLS_RAW: ChatTool[] = [
 export type LeadRow = {
   id?: string; company?: string | null; name?: string | null; whatsapp?: string | null; phone?: string | null;
   stage?: string | null; wa_status?: string | null; needs_attention?: boolean | null; opt_out?: boolean | null;
-  icp_score?: number | null; replied_at?: string | null; contacted_at?: string | null;
+  icp_score?: number | null; replied_at?: string | null; contacted_at?: string | null; fit_label?: string | null;
 };
 
 export function shapeLeadStats(leads: LeadRow[]) {
@@ -186,6 +186,8 @@ export function shapeLeadStats(leads: LeadRow[]) {
   const replied = leads.filter((l) => REPLIED_STAGES.includes(String(l.stage)) || !!l.replied_at).length;
   return {
     total_leads: leads.length,
+    // Lead quality (guide P8). Absent until leads carry a fit label.
+    ...(leads.some((l) => l.fit_label) ? { quality: Object.fromEntries((["buyer", "maybe", "competitor", "not_a_fit"] as const).map((k) => [k, leads.filter((l) => l.fit_label === k).length])) } : {}),
     with_a_phone_or_whatsapp_number: withNumber,
     without_any_number: leads.length - withNumber,
     confirmed_on_whatsapp: confirmedYes,
@@ -322,6 +324,8 @@ const kwList = (list: any, n: number) =>
     monthly_searches: c?.searchVolume ?? null,
     competition: c?.competitionLevel ?? c?.competition ?? null,
     source: c?.source ?? null,
+    ...(c?.intent ? { searcher_wants: c.intent } : {}),
+    ...(c?.fit ? { fit: c.fit } : {}),
     recommended: !!c?.recommended,
   }));
 
@@ -507,15 +511,19 @@ const LEAD_COLS = "id, company, name, whatsapp, phone, stage, wa_status, needs_a
 const LEAD_COLS_OLD = "id, company, name, whatsapp, phone, stage, needs_attention, opt_out, icp_score, replied_at, contacted_at, city, country";
 
 /** Select with the newest columns, and again without the ones an older database may lack (wa_status, last_intent…) so a missing column is not an outage. */
-export async function selectLeads(supabase: SupabaseClient, tenantId: string, cols: [string, string], limit = 2000) {
-  let r: any = await supabase.from("leads").select(cols[0]).eq("tenant_id", tenantId).limit(limit);
-  if (r.error && /column .* does not exist/i.test(r.error.message)) r = await supabase.from("leads").select(cols[1]).eq("tenant_id", tenantId).limit(limit);
+export async function selectLeads(supabase: SupabaseClient, tenantId: string, cols: string[], limit = 2000) {
+  // Newest column set first; an older database falls back to the next.
+  let r: any;
+  for (const set of cols) {
+    r = await supabase.from("leads").select(set).eq("tenant_id", tenantId).limit(limit);
+    if (!(r.error && /column .* does not exist/i.test(r.error.message))) break;
+  }
   if (r.error) throw new Error(r.error.message);
   return (r.data ?? []) as any[];
 }
 
 export async function lookupLeadStats(supabase: SupabaseClient, tenantId: string): Promise<ReadResult> {
-  const leads = await selectLeads(supabase, tenantId, [LEAD_COLS, LEAD_COLS_OLD]);
+  const leads = await selectLeads(supabase, tenantId, [`${LEAD_COLS}, fit_label`, LEAD_COLS, LEAD_COLS_OLD]);
   return { ok: true, tool: LOOKUP_LEAD_STATS, data: shapeLeadStats(leads) };
 }
 

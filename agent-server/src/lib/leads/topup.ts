@@ -72,6 +72,7 @@ export function mergeResults(a: PipelineResult, b: PipelineResult): PipelineResu
   return {
     leads: [...a.leads, ...b.leads],
     dropped: [...a.dropped, ...b.dropped],
+    needsBroaderQuery: a.needsBroaderQuery && !b.leads.length,
     stats: {
       considered: a.stats.considered + b.stats.considered,
       researched: a.stats.researched + b.stats.researched,

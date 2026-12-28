@@ -33,6 +33,9 @@ const GoogleG = () => (
   </svg>
 );
 
+// Developer guide P26: set NEXT_PUBLIC_GOOGLE_SIGNIN=0 if a new Google account cannot sign up.
+const GOOGLE_SIGNIN = process.env.NEXT_PUBLIC_GOOGLE_SIGNIN !== "0";
+
 export function AuthCard({ mode }: { mode: "login" | "signup" }) {
   const [name, setName] = useState("");
   const [email, setEmail] = useState("");
@@ -115,7 +118,7 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
 
   return (
     <div className="lg-page lg-split">
-      <GoogleOneTap />
+      {GOOGLE_SIGNIN && <GoogleOneTap />}
       <AsyncFont href="https://fonts.googleapis.com/css2?family=Google+Sans+Flex:wght@300..800&display=swap" />
       <style dangerouslySetInnerHTML={{ __html: AUTH_CSS }} />
 
@@ -131,11 +134,11 @@ export function AuthCard({ mode }: { mode: "login" | "signup" }) {
         ) : (
           <>
             <h1 className="lg-h1">{login ? `Log in to ${BRAND.name}` : `Start your ${TRIAL_DAYS}-day free trial`}</h1>
-            <p className="lg-sub">{login ? "Choose how you would like to sign in" : `Create your account. No card needed. You get lead finding, WhatsApp and email messaging, articles and website audits for ${TRIAL_DAYS} days.`}</p>
+            <p className="lg-sub">{login ? "Choose how you would like to sign in" : `Create your account. No card needed. You get lead finding, WhatsApp messaging, articles and website audits for ${TRIAL_DAYS} days.`}</p>
 
-            <button type="button" className="lg-google" onClick={withGoogle}><GoogleG />Continue with Google</button>
+            {GOOGLE_SIGNIN && <button type="button" className="lg-google" onClick={withGoogle}><GoogleG />Continue with Google</button>}
 
-            <div className="lg-or"><span />OR CONTINUE WITH YOUR EMAIL<span /></div>
+            {GOOGLE_SIGNIN && <div className="lg-or"><span />OR CONTINUE WITH YOUR EMAIL<span /></div>}
 
             {!login && (
               <div className="lg-field">

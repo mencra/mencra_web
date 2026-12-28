@@ -401,7 +401,8 @@ export function normalizeProfile(raw: unknown): SiteProfile {
   return {
     ...base,
     ...p,
-    offerings: asArray(p.offerings),
+    // A button or slogan read off the site is not something the business sells (guide P11).
+    offerings: asArray<Offering>(p.offerings).filter((o) => !/^(chat with|get started|learn more|read more|sign ?up|log ?in|contact us|click here|book now|simple and)\b/i.test(String(o?.name ?? ""))),
     buyer_intent: asArray(p.buyer_intent),
     proof: asArray(p.proof),
     topic_clusters: asArray(p.topic_clusters),

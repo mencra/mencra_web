@@ -145,6 +145,20 @@ export function parseSitemap(xml: string): string[] {
 /** Which pages to audit, in priority order: the sitemap if there is one (it is the site's own
  *  statement of what matters), otherwise whatever the database already crawled, otherwise the
  *  home page alone. Deduplicated, capped, same-origin only. */
+/** Links printed on the blog index (developer guide P19): a new post is often there before the sitemap has it. */
+export async function blogLinks(origin: string, fetchImpl: Fetcher = safeFetch): Promise<string[]> {
+  const page = await fetchAuditPage(`${origin}/blog`, fetchImpl).catch(() => null);
+  if (!page?.html || page.status !== 200) return [];
+  const out: string[] = [];
+  for (const m of Array.from(page.html.matchAll(/<a\b[^>]*?\shref=["']([^"'#?]+)["']/gi))) {
+    try {
+      const url = new URL(m[1], page.finalUrl ?? page.url);
+      if (url.origin.toLowerCase() === origin.toLowerCase() && /^\/blog\/.+/.test(url.pathname)) out.push(url.toString());
+    } catch { /* not an address */ }
+  }
+  return Array.from(new Set(out));
+}
+
 export function chooseUrls(origin: string, sitemapUrls: string[] | null, crawled: string[], limit: number): string[] {
   const seen = new Set<string>();
   const out: string[] = [];

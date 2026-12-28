@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -29,7 +30,7 @@ export async function GET() {
   if (error) {
     // Migration 010 not applied — say so rather than returning an empty list that looks
     // exactly like "your memory was wiped", which is the bug this replaces.
-    return NextResponse.json({ ok: false, error: error.message, needsMigration: /memory_facts|column/i.test(error.message) }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message), needsMigration: /memory_facts|column/i.test(error.message) }, { status: 500 });
   }
 
   const stored = Array.isArray(tenant?.memory_facts) ? (tenant!.memory_facts as Fact[]) : [];
@@ -55,7 +56,7 @@ export async function PUT(request: NextRequest) {
 
   const facts = clean(body.facts);
   const { error } = await supabase.from("tenants").update({ memory_facts: facts }).eq("id", tenantId);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   return NextResponse.json({ ok: true, facts });
 }

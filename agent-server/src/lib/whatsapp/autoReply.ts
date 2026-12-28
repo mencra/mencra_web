@@ -18,6 +18,7 @@
  *  no database and no clock. Reactive replies deliberately IGNORE quiet hours — answering someone
  *  who just messaged you is natural at any hour; quiet hours constrain the PROACTIVE lanes
  *  (outbound timeline, follow-ups), not this one. */
+import { isAutoReply } from "./autoDetect.js";
 import { supabase } from "../../supabase.js";
 import { enqueueWhatsappAutoReply } from "../../queues.js";
 import { decideReply, detectOptOut, stopVerdict, isNearDuplicate, loadRecentThread } from "./decide.js";
@@ -346,6 +347,10 @@ async function handleAutoReplyLocked(job: AutoReplyJob): Promise<void> {
     // PENDING MEETING OFFER (§29.6 P7): if we already offered slots and they just replied, treat the
     // reply as a slot pick / postpone BEFORE the general decision engine — booking the Meet, or
     // re-offering. If it handled the message, we're done.
+    if (last.direction === "in" && isAutoReply(last.body)) {
+      void logEvent(tenantId, leadId, "skipped", "An automatic reply from their side (not a person): not answered.", { said: String(last.body).slice(0, 240) });
+      return;
+    }
     if (last.direction === "in" && (await handleMeetingReply(tenantId, leadId, phone, last.body))) return;
 
     // "typing…" from the first second. The customer used to see nothing until the model had finished and THEN a typing
@@ -407,7 +412,8 @@ async function handleAutoReplyLocked(job: AutoReplyJob): Promise<void> {
     // it points to, so a person can use it. (Answering a template is a bot talking to a bot; it can loop, and it makes the lead look engaged when nobody read our message.)
     if (decision.automated) {
       const where = decision.redirect ? ` They ask you to use: ${decision.redirect}.` : "";
-      await flagForHuman(tenantId, leadId, "Automatic reply from their side", `That reply was written by a machine, not a person, so nothing was sent back.${where}`);
+      // Only worth a person's time when it gives another way to reach them.
+      if (where) await flagForHuman(tenantId, leadId, "Automatic reply from their side", `That reply was written by a machine, not a person, so nothing was sent back.${where}`);
       void logEvent(tenantId, leadId, "skipped", `An automatic reply from their side (not a person): not answered, no call offered.${where}`, { said: String(last.body).slice(0, 240), redirect: decision.redirect ?? null });
       return;
     }

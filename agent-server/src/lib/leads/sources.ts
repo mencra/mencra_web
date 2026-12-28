@@ -334,6 +334,11 @@ export async function fetchPageForResearch(url: string, fetchImpl: typeof fetch 
 
       const html = await res.text();
       const $ = cheerio.load(html);
+      // An address is often only in a mailto link or in the page's structured data (guide P2).
+      const hidden = [
+        ...$('a[href^="mailto:"]').map((_, a) => String($(a).attr("href")).slice(7).split("?")[0]).get(),
+        ...($('script[type="application/ld+json"]').text().match(/[\w.+-]+@[\w-]+\.[\w.-]+/g) ?? []),
+      ];
       $("script, style, noscript, svg, iframe").remove();
       const title = $("title").first().text().trim() || $("h1").first().text().trim() || parsed.host;
       // Kept generous (12k) because the personalisation node needs the ACTUAL words on the page
@@ -345,8 +350,10 @@ export async function fetchPageForResearch(url: string, fetchImpl: typeof fetch 
       // prospect, so a glued word is a lie in an email. Put a space after every block element
       // before flattening.
       $("body").find("p, div, br, li, tr, td, section, article, header, footer, nav, h1, h2, h3, h4, h5, h6").after(" ");
-      const text = $("body").text().replace(/\s+/g, " ").trim().slice(0, 12_000);
+      let text = $("body").text().replace(/\s+/g, " ").trim().slice(0, 12_000);
       if (!text) return { ok: false as const, reason: "their page has no readable text (probably a JavaScript app)" };
+      const extra = Array.from(new Set(hidden)).filter((e) => !text.includes(e)).slice(0, 5);
+      if (extra.length) text += ` ${extra.join(" ")}`;
       return { ok: true as const, page: { url: parsed.toString(), title, text } };
     } catch (e: any) {
       return { ok: false as const, reason: `could not reach their site (${String(e?.message ?? e).slice(0, 80)})` };

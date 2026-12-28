@@ -1,4 +1,6 @@
 "use client";
+import FirstMessagesToday from "@/components/dashboard/whatsapp/FirstMessagesToday";
+import { sharedGet } from "@/lib/shared-get";
 import { useEffect, useState } from "react";
 import { RefreshCw, ShieldCheck, XCircle, Check, CalendarClock } from "lucide-react";
 import { BRAND } from "@/lib/brand";
@@ -34,7 +36,7 @@ export default function BillingSection() {
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+    sharedGet("/api/plan").then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
   }, []);
 
   const now = account ? entitlement(account.plan, account.createdAt) : null;
@@ -52,7 +54,7 @@ export default function BillingSection() {
     setPaying(id);
     track("upgrade_clicked", { plan: id === "growth" ? "max" : "pro" });
     try {
-      const refresh = () => fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+      const refresh = () => sharedGet("/api/plan").then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
       // First choice: a monthly plan that renews by itself. If Razorpay cannot set that up for this account or currency, pay for one month.
       const sub = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: id }) }).then((r) => r.json()).catch(() => null);
       if (sub?.ok) {
@@ -86,7 +88,7 @@ export default function BillingSection() {
             track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
             toast(`Thank you. Your ${PLANS[id].name} plan is on.`);
             patch({ plan: id });
-            fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+            sharedGet("/api/plan").then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
           } else toast(v?.error || "We could not confirm the payment yet. If money was taken, your plan switches on within a few minutes.", "error");
         },
         modal: { ondismiss: () => track("checkout_abandoned", { plan: id === "growth" ? "max" : "pro", mode: "one_month" }) },
@@ -126,6 +128,7 @@ export default function BillingSection() {
             <div className="text-[12px] font-semibold uppercase tracking-wide lx-mut">Your plan now</div>
             <div className="mt-0.5 text-[22px] font-extrabold leading-tight">{now ? (now.tier === "expired" ? "No active plan" : PLANS[now.tier === "trial" ? "free" : now.tier].name) : "Loading…"}</div>
             <p className="mt-1 text-[13.5px]" style={{ color: "var(--lx-text)" }}>{status}</p>
+            <FirstMessagesToday className="mt-1 text-[13px] lx-mut" />
           </div>
           {paid && account?.planUntil && (
             <div className="flex items-center gap-2 rounded-lg px-3 py-2 text-[12.5px]" style={{ background: "rgba(124,58,237,.12)" }}>

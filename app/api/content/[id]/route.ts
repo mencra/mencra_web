@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -24,7 +25,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   if (!data) return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
 
   return NextResponse.json({ ok: true, item: data, editable: EDITABLE.includes(data.status) });
@@ -100,7 +101,7 @@ export async function PATCH(request: NextRequest, { params }: { params: { id: st
         { status: 409 },
       );
     }
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   }
   return NextResponse.json({ ok: true, meta, slug: nextSlug ?? undefined });
 }

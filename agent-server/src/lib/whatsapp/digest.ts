@@ -15,6 +15,7 @@
  *
  *  Rendering and "is it due?" are pure and unit-tested; gathering reads the database; `tickDailyDigests` is the
  *  sweep scheduler.ts calls. */
+import { isAutoReply } from "./autoDetect.js";
 import { supabase } from "../../supabase.js";
 import { env } from "../../env.js";
 import { getWhatsappSettings, patchWhatsappSettings, type WhatsappSettings } from "../outreach/settings.js";
@@ -142,7 +143,10 @@ const WORKER_NAME: Record<string, string> = {
 export function problemLine(agent: string, message: unknown): string {
   const m = String(message ?? "").replace(/\s+/g, " ").trim();
   const name = WORKER_NAME[agent] ?? "A job";
-  return m ? `${name}: ${short(m, 80)}` : `${name} did not finish`;
+  // Guide P27: the owner never reads internal error text.
+  if (/no (article|draft|page|content)\b.*(found|to)|nothing to (check|do)/i.test(m)) return `${name} had nothing to work on today`;
+  const internal = /[{}<>_]|\b(id|uuid|null|undefined|column|relation|constraint|syntax|stack|ECONN\w*|ETIMEDOUT|fetch failed|TypeError|Error:)\b|\bHTTP \d|\b[45]\d\d\b/i;
+  return m && !internal.test(m) ? `${name}: ${short(m, 80)}` : `${name} did not finish`;
 }
 
 /** Leads found, articles written, and what failed — the three things an owner asks about besides WhatsApp. Each query is tolerant. */
@@ -187,8 +191,9 @@ export async function gatherDigest(tenantId: string, nowMs: number, tz: number):
 
   // Messages: two days back, so a message's first-reply-or-live classification has its history.
   try {
-    const { data } = await supabase.from("outreach_messages").select("lead_id, direction, answered_by, created_at").eq("tenant_id", tenantId).gte("created_at", iso(nowMs - 2 * DAY)).order("created_at", { ascending: false }).limit(3000);
-    const rows = (data ?? []) as MsgRow[];
+    const { data } = await supabase.from("outreach_messages").select("lead_id, direction, answered_by, created_at, body").eq("tenant_id", tenantId).gte("created_at", iso(nowMs - 2 * DAY)).order("created_at", { ascending: false }).limit(3000);
+    // Guide P4: a machine's greeting is not a customer and not a reply.
+    const rows = ((data ?? []) as (MsgRow & { body?: string })[]).filter((r) => !(r.direction === "in" && isAutoReply(r.body ?? ""))) as MsgRow[];
     const today = rows.filter((r) => Date.parse(r.created_at) >= dayStart);
     d.received = today.filter((r) => r.direction === "in").length;
     d.customers = new Set(today.filter((r) => r.direction === "in" && r.lead_id).map((r) => r.lead_id)).size;

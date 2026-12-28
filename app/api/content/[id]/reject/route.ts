@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -16,7 +17,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     .eq("tenant_id", tenantId)
     .eq("status", "awaiting_approval"); // don't silently "reject" something already published/failed
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   // Rejecting an article rejects the pictures and story that were made for it.
   const kids = await settleChildren(supabase, tenantId, id, "rejected");
   return NextResponse.json({ ok: true, children: kids });

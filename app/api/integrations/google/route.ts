@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -51,8 +52,8 @@ export async function GET() {
 
   // Independent lists, so one product being unavailable must not blank out the others.
   const [sites, properties, locations, lastSync] = await Promise.all([
-    has(SCOPE_GSC) ? listSearchConsoleSites(token).catch((e) => ({ error: e.message })) : Promise.resolve([]),
-    has(SCOPE_GA4) ? listGa4Properties(token).catch((e) => ({ error: e.message })) : Promise.resolve([]),
+    has(SCOPE_GSC) ? listSearchConsoleSites(token).catch((e) => ({ error: publicError(e.message) })) : Promise.resolve([]),
+    has(SCOPE_GA4) ? listGa4Properties(token).catch((e) => ({ error: publicError(e.message) })) : Promise.resolve([]),
     has(SCOPE_GBP)
       ? listGbpLocations(token).catch((e) => ({
           error: isPermissionError(e.message)
@@ -94,7 +95,7 @@ export async function PATCH(request: NextRequest) {
   };
 
   const { error } = await saveGoogle(supabase, tenantId, next);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true, selection: { gscSiteUrl: next.gscSiteUrl, ga4PropertyId: next.ga4PropertyId, gbpLocationName: next.gbpLocationName } });
 }
 

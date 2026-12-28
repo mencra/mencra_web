@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import { useEffect, useState } from "react";
 import { RefreshCw } from "lucide-react";
 import { PLANS } from "@/lib/store";
@@ -35,10 +36,10 @@ export default function AccountSection() {
     fetch("/api/account", { cache: "no-store" }).then((r) => r.json())
       .then((d) => { if (d?.ok) { setData(d); setError(null); } else setError(d?.error ?? "Could not load your account."); })
       .catch((e) => setError(e?.message ?? "Could not load your account."));
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json())
+    sharedGet("/api/plan")
       .then((d) => d?.ok && setInfo({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews })).catch(() => {});
     setUsage(null);
-    fetch("/api/account/usage", { cache: "no-store" }).then((r) => r.json())
+    sharedGet("/api/account/usage")
       .then((d) => { setUsage(d?.ok ? d.usage : []); setPeriod(d?.period === "trial" ? "trial" : "month"); })
       .catch(() => setUsage([]))
       .finally(() => setSpin(false));

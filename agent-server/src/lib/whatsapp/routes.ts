@@ -14,10 +14,13 @@ import { linkedState, connect, disconnect, sendText, sessionStatus, getContactIn
 import { loadOverview } from "./activity.js";
 import { listLog } from "./events.js";
 import { calendarFreeBusy, explainCalendarCode } from "./calendar.js";
+import { missingSetup } from "./sender.js";
 import { getWhatsappAutoReply, setWhatsappAutoReply, getWhatsappSettings, patchWhatsappSettings } from "../outreach/settings.js";
 import { listAdmins, upsertAdmin, deleteAdmin, listNotifications, markNotificationsRead, notifyAdmins } from "./team.js";
 import { recordOutgoing } from "./store.js";
 import { suggestReply } from "./suggest.js";
+import { composeOpener } from "./opener.js";
+import { leadDialDigits } from "./phone.js";
 import { emitWhatsapp } from "../../socket.js";
 
 function authed(req: Request, res: Response): boolean {
@@ -113,6 +116,8 @@ export function mountWhatsapp(app: Express): void {
   app.post("/whatsapp/:tenantId/auto-reply", async (req, res) => {
     if (!authed(req, res)) return;
     try {
+      const missing = req.body?.on === true ? await missingSetup(req.params.tenantId) : null;
+      if (missing) return res.status(409).json({ ok: false, error: missing });
       await setWhatsappAutoReply(req.params.tenantId, req.body?.on === true);
       res.json({ ok: true, autoReply: req.body?.on === true });
     } catch (e: any) {
@@ -135,6 +140,9 @@ export function mountWhatsapp(app: Express): void {
   app.post("/whatsapp/:tenantId/settings", async (req, res) => {
     if (!authed(req, res)) return;
     try {
+      const turningOn = req.body?.auto_reply === true || req.body?.outbound_enabled === true;
+      const missing = turningOn ? await missingSetup(req.params.tenantId) : null;
+      if (missing) return res.status(409).json({ ok: false, error: missing });
       const settings = await patchWhatsappSettings(req.params.tenantId, req.body ?? {});
       res.json({ ok: true, settings });
     } catch (e: any) {
@@ -318,6 +326,32 @@ export function mountWhatsapp(app: Express): void {
   /** Draft a reply for a conversation — Mr. Brain reads the thread and suggests the next
    *  message. Returns TEXT; it does not send. The UI drops it into the compose box. A read, so
    *  the same token gate is enough; there is nothing irreversible here. */
+  /** The exact first message the next approved lead would get (developer guide P3). Sends nothing. */
+  app.post("/whatsapp/:tenantId/preview", async (req, res) => {
+    if (!authed(req, res)) return;
+    const { tenantId } = req.params;
+    const skip = Math.min(200, Math.max(0, Number(req.body?.skip) || 0));
+    try {
+      const missing = await missingSetup(tenantId);
+      if (missing) return res.json({ ok: true, lead: null, text: null, reason: missing });
+      const { data } = await supabase.from("leads").select("*").eq("tenant_id", tenantId).eq("stage", "approved")
+        .is("contacted_at", null).order("approved_at", { ascending: true }).range(skip, skip);
+      const lead = data?.[0] as any;
+      if (!lead || lead.opt_out) return res.json({ ok: true, lead: null, text: null });
+      const dial = leadDialDigits(lead);
+      const text = dial.ok ? await composeOpener(tenantId, lead) : null;
+      res.json({
+        ok: true,
+        lead: { id: lead.id, company: lead.company || lead.name || "This lead", phone: dial.ok ? dial.digits : "", seller: !!lead.is_competitor },
+        text,
+        reason: text ? undefined : dial.ok ? "No message could be written for this lead." : dial.reason,
+      });
+    } catch (e: any) {
+      console.error("[preview]", e?.message);
+      res.status(500).json({ ok: false, error: "Could not build the preview." });
+    }
+  });
+
   app.post("/whatsapp/:tenantId/suggest", async (req, res) => {
     if (!authed(req, res)) return;
     const { tenantId } = req.params;

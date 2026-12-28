@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -29,7 +30,7 @@ export async function POST(request: NextRequest) {
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   if (!choice) return NextResponse.json({ ok: false, error: "That choice no longer exists." }, { status: 404 });
 
   if (choice.status === "used") {

@@ -467,7 +467,7 @@ export async function connect(
       // a random human delay and a per-lead singletonKey, so a burst collapses into one answer and
       // the timing is human, not machine-instant — the property that keeps a linked number safe.
       // The worker (autoReply.ts) re-reads the thread, runs the safety gate, types, then sends.
-      if (linked && autoReply) {
+      if (linked && autoReply && !linked.automatic) {
         void scheduleAutoReply({ tenantId, leadId: linked.leadId, phone });
       }
     }

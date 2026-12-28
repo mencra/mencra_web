@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -19,7 +20,7 @@ export async function GET() {
     .eq("tenant_id", tenantId);
 
   if (error) {
-    return NextResponse.json({ ok: true, connected: false, needsMigration: /site_insights/i.test(error.message), error: error.message });
+    return NextResponse.json({ ok: true, connected: false, needsMigration: /site_insights/i.test(error.message), error: publicError(error.message) });
   }
   if (!data?.length) return NextResponse.json({ ok: true, connected: false });
 

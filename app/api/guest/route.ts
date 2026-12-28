@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextResponse } from "next/server";
 import { randomUUID, randomBytes } from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -21,6 +22,6 @@ export async function POST(req: Request) {
   const email = `guest-${randomUUID()}@guest.mencra.com`;
   const password = randomBytes(24).toString("base64url");
   const { error } = await createAdminClient().auth.admin.createUser({ email, password, email_confirm: true, user_metadata: { guest: true } });
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true, email, password });
 }

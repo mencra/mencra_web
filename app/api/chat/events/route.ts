@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -111,6 +112,6 @@ export async function POST(request: NextRequest) {
     // Migration 013 not applied, or a write failed. The line still shows in this session —
     // losing the transcript is bad, losing the notification is worse.
     console.error("[chat/events] could not store:", e?.message);
-    return NextResponse.json({ ok: false, error: e?.message ?? "Could not store the event." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(e?.message) ?? "Could not store the event." }, { status: 500 });
   }
 }

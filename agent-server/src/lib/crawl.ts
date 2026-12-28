@@ -202,16 +202,25 @@ export async function discover(siteUrl: string, limit: number): Promise<Discover
 
   // 2 ─ the link graph, walked to CRAWL_DEPTH. Runs even when the sitemap worked: a sitemap
   //     that is stale or partial is the normal case, not the exception.
+  // A page the sitemap already listed is still WALKED (guide P19): a new blog post is often linked
+  // from /blog before the sitemap knows it. Blog indexes go first.
+  const queued = new Set<string>([origin]);
   let frontier = [origin];
+  for (const path of ["/blog", "/news"]) {
+    const url = canonicalUrl(`${origin}${path}`, origin);
+    if (url && found.has(url)) { queued.add(url); frontier.push(url); }
+  }
   for (let depth = 1; depth <= CRAWL_DEPTH && found.size < limit; depth++) {
     const next: string[] = [];
     for (const page of frontier) {
       if (found.size >= limit) break;
       for (const href of await linksOn(page)) {
-        const before = found.size;
         add(href, depth);
         const url = canonicalUrl(href, origin);
-        if (url && found.size > before) next.push(url);
+        if (url && !queued.has(url)) {
+          queued.add(url);
+          next.push(url);
+        }
       }
     }
     frontier = next.slice(0, 60); // a fan-out ceiling, so one link-heavy page cannot own the crawl

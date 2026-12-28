@@ -12,8 +12,8 @@
  *  row is a draft nobody asked for, regenerated and stale by the time it is looked at, and it
  *  spends a model call per incoming message whether or not the human ever wants one. On demand
  *  spends exactly when it is useful. */
+import { loadPromptProfile } from "../tenantProfile.js";
 import { completeJson } from "../llm.js";
-import { loadActiveProfile } from "../siteProfile.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { loadRecentThread } from "./decide.js";
 
@@ -30,7 +30,7 @@ export async function suggestReply(
     supabase.from("leads").select("company, name, reason, city").eq("id", leadId).eq("tenant_id", tenantId).maybeSingle(),
     // The NEWEST 30, oldest-first — the old query took the oldest 30 and went blind past that.
     loadRecentThread(supabase, tenantId, leadId, 30),
-    loadActiveProfile(tenantId),
+    loadPromptProfile(tenantId),
   ]);
 
   if (thread.length === 0) {

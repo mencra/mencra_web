@@ -26,11 +26,11 @@ export const AGENTS = [
 export const ROADMAP = [
   { id: "image",     name: "Mr. Image",      role: "Image Generation" },
   { id: "seo",       name: "Mr. SEO",        role: "SEO & Site Care" },
-  { id: "social",    name: "Miss Social",    role: "Social Media" },
+  { id: "social",    name: "Miss Social",    role: "Coming soon" },
   { id: "reply",     name: "Mr. Reply",      role: "Comment Replies" },
   { id: "email",     name: "Mr. Email",      role: "Email Outreach" },
   { id: "analytics", name: "Miss Analytics", role: "Analytics" },
-  { id: "story",     name: "Mr. Story",      role: "Web Stories" },
+  { id: "story",     name: "Mr. Story",      role: "Coming soon" },
   { id: "backup",    name: "Mr. Backup",     role: "Backups" },
 ];
 

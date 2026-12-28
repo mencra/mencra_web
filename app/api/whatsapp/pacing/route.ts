@@ -30,7 +30,8 @@ export async function GET() {
   ]);
   if (tenant.error || sent.error) return NextResponse.json({ ok: false, error: "Could not read today's sending." }, { status: 500 });
 
-  const limit = entitlement((tenant.data as any)?.plan, (tenant.data as any)?.created_at, now).limits.whatsappNew;
+  const ent = entitlement((tenant.data as any)?.plan, (tenant.data as any)?.created_at, now);
+  const limit = ent.limits.whatsappNew;
   const sentToday = sent.count ?? 0;
   const hour = new Date(now + offset).getUTCHours();
   const { send_start: from, send_end: to } = s;
@@ -48,7 +49,7 @@ export async function GET() {
     : null;
 
   return NextResponse.json(
-    { ok: true, limit, sentToday, waiting: waiting.count ?? 0, nextAt: (next.data as any)?.[0]?.scheduled_at ?? null, hold, from, to, gapMin: s.gap_min_min, gapMax: s.gap_max_min },
+    { ok: true, limit, monthly: ent.monthly.whatsappNew, sentToday, waiting: waiting.count ?? 0, nextAt: (next.data as any)?.[0]?.scheduled_at ?? null, hold, from, to, gapMin: s.gap_min_min, gapMax: s.gap_max_min },
     { headers: { "Cache-Control": "private, no-store" } },
   );
 }

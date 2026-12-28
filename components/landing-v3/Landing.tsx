@@ -36,8 +36,8 @@ const AUTOMATED: { icon: LucideIcon; name: string; text: string; hue: string }[]
     { icon: TextSearch, name: "Finds keywords", text: "The searches your customers type, that fit your business.", hue: "#3859f9" },
     { icon: ScanSearch, name: "Checks your website", text: "Audits up to 200 pages and shows what to fix.", hue: "#00718c" },
     { icon: BrainCircuit, name: "Learns your business", text: "Reads your site so every message sounds like you.", hue: "#6d28d9" },
-    { icon: Share2, name: "Social drafts", text: "Posts for Facebook, Instagram, LinkedIn and X to review.", hue: "#be185d" },
-    { icon: BookOpen, name: "Web Stories", text: "Turns an article into a Google Web Story.", hue: "#0f766e" },
+    { icon: Share2, name: "Social drafts (coming soon)", text: "Posts for Facebook, Instagram, LinkedIn and X to review.", hue: "#be185d" },
+    { icon: BookOpen, name: "Web Stories (coming soon)", text: "Turns an article into a Google Web Story.", hue: "#0f766e" },
   ],
 ];
 
@@ -49,7 +49,7 @@ const FEATURES: { id: string; slug: string; agent: string; tag: string; title: [
   { id: "email", slug: "email", agent: "Mr. Email", tag: "Email", title: ["No WhatsApp?", "It emails them"], text: "Mr. Email writes to them from your own Gmail. You can also send one group email to many people.", points: ["Follow-ups and one inbox for replies", "Every email has an unsubscribe link", "A new address starts with a few emails a day"], scene: "talk", colors: ["#fff3ed", "#381005", "#b33d0a"] },
   { id: "content", slug: "articles", agent: "Mr. Writer", tag: "Articles", title: ["Articles on", "your schedule"], text: "Mr. Writer researches the topic, writes the article in your tone and checks its quality. Nothing is published until you approve it, unless you turn on auto-publish.", points: ["Links to your own pages", "Publishes to WordPress or a webhook", "“Write 2 articles every day at 9” is enough"], scene: "write", colors: ["#fbffe0", "#102b03", "#6f7500"] },
   { id: "seo", slug: "seo-check", agent: "Mr. SEO", tag: "SEO check", title: ["Checked before", "you see it"], text: "When you order an article in the chat or ask for a check, Mr. SEO runs more than 20 on-page checks and gives a score.", points: ["Title, description, headings and links", "Keyword use", "A weak draft can be sent back to be rewritten"], scene: "audit", colors: ["#eafaff", "#00232e", "#00718c"] },
-  { id: "stories", slug: "images-and-social", agent: "Mr. Image", tag: "Images & stories", title: ["Pictures and a", "Web Story too"], text: "Order an article in the chat and Mr. Image makes its pictures. It can become a Web Story for you to review, with social drafts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", colors: ["#fff0f9", "#46022f", "#c9089c"] },
+  { id: "stories", slug: "images-and-social", agent: "Mr. Image", tag: "Images & stories", title: ["Pictures for", "every article"], text: "Order an article in the chat and Mr. Image makes its pictures. It can become a Web Story for you to review, with social drafts that you publish.", points: ["Pictures matched to your headings", "Google Web Story from the article", "Drafts for Facebook, Instagram, LinkedIn and X"], scene: "story", colors: ["#fff0f9", "#46022f", "#c9089c"] },
 ];
 
 /** The three articles shown on the home page: the product, the first thing customers ask for, and the safest way to use WhatsApp. */
@@ -133,7 +133,7 @@ export default function Landing() {
                   <a href="#pricing" className="btn white">See plans</a>
                 </div>
               </div>
-              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt="" width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} sizes="(max-width: 900px) 90vw, 500px" className="shot" /></div>
+              <div className="picture framed"><img src={`/art/${f.scene}.webp`} alt={`Illustration of ${f.agent} at work`} width={860} height={1120} loading="lazy" /><AgentPicture slug={f.slug} sizes="(max-width: 900px) 90vw, 500px" className="shot" /></div>
             </section>
           ))}
           </div>
@@ -148,7 +148,7 @@ export default function Landing() {
                 <AuthLink guestHref="/signup" guestLabel="Audit my website" authedLabel="Go to dashboard" className="btn sm"><i>→</i></AuthLink>
               </div>
             </div>
-            <div className="picture framed"><img src="/art/audit.webp" alt="" width={1720} height={840} loading="lazy" /><Screen id="audit" sizes="(max-width: 900px) 90vw, 560px" className="shot" /></div>
+            <div className="picture framed"><img src="/art/audit.webp" alt="Illustration of the website audit" width={1720} height={840} loading="lazy" /><Screen id="audit" sizes="(max-width: 900px) 90vw, 560px" className="shot" /></div>
           </div>
         </section>
 
@@ -186,7 +186,7 @@ export default function Landing() {
             {HOME_POSTS.map((p) => (
               <li key={p.slug}>
                 <Link href={`/blog/${p.slug}`} className="blogcard">
-                  <span className="cv"><img {...shotProps(p.cover)} sizes="(max-width: 900px) 90vw, 380px" alt="" loading="lazy" /></span>
+                  <span className="cv"><img {...shotProps(p.cover)} sizes="(max-width: 900px) 90vw, 380px" alt={`Cover of a MenCra guide`} loading="lazy" /></span>
                   <span className="bd">
                     <span className="cat">{p.category}</span>
                     <h3>{p.title}</h3>

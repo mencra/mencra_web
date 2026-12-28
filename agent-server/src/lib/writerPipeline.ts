@@ -152,7 +152,7 @@ async function completeWith(candidates: string[], cache: { model: string | null 
           chat_template_kwargs: { thinking: false }, // see lib/writer.ts — the soft prompt hint alone is not enough
           max_tokens: opts.maxTokens ?? STEP_TOKENS.default,
           messages: [
-            { role: "system", content: "detailed thinking off\n\nYou write only from the context you are given. If a fact is not in it, you do not state it." },
+            { role: "system", content: `detailed thinking off\n\nYou write only from the context you are given. If a fact is not in it, you do not state it. The current year is ${new Date().getFullYear()}: never present an earlier year as current.` },
             { role: "user", content: prompt },
           ],
         }),

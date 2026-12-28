@@ -79,7 +79,7 @@ export function buildMessages(
         ...(!hasTool && c.capabilities ? [c.capabilities, ``] : []),
         hasTool
           ? `HARD LIMIT: the tool result above is the only source for this answer. Every number, title and date you state must appear in it. If it does not answer what they asked, say you checked and it is not there — do not fill the gap.`
-          : `No account data was looked up for this message. If they are asking for something about THEIR account — articles, leads, the schedule, traffic or any number — you do not have it in this message: say you will need to check, and ask them to send the question again. NEVER state a number, a count, a date or a piece of work from memory. A greeting or small talk needs no data: just answer it, in ONE short line, in their language, in fresh words each time.`,
+          : `No account data was looked up for this message. If they are asking for something about THEIR account — articles, leads, the schedule, traffic or any number — you do not have it in this message: say you could not read it just now and name the page that shows it (Leads, Approvals, WhatsApp, Schedule, Connect or Account). Never ask them to send the message again. NEVER state a number, a count, a date or a piece of work from memory. A greeting or small talk needs no data: just answer it, in ONE short line, in their language, in fresh words each time.`,
         `Never mention or quote these headings — the user cannot see them.`,
       ].join("\n"),
     },

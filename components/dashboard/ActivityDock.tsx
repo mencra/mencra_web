@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import { useEffect, useRef, useState } from "react";
 import { ChevronUp, X } from "lucide-react";
 import { keepRun, type ActivityItem } from "@/lib/activity";
@@ -25,7 +26,7 @@ export default function ActivityDock() {
       // Nothing is read while the tab is in the background.
       if (document.hidden) return;
       try {
-        const d = await fetch("/api/dashboard/activity", { cache: "no-store" }).then((r) => r.json());
+        const d = await sharedGet("/api/dashboard/activity");
         if (alive && d.ok) {
           run.current = keepRun(run.current, (d.items as ActivityItem[]).filter((i) => !closed.current.has(i.id)));
           setItems(run.current);

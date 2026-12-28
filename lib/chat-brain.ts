@@ -507,7 +507,7 @@ async function placeOrder(
       // in `awaiting_confirm` forever and the user would believe it was booked. Take it back.
       await deps.cancelTask(created.task_id, input.tenantId);
       return nothingStarted(
-        `This can't be undone, so I had to ask first, but I couldn't save your answer, ` +
+        `I ask before starting any work, but I couldn't save your answer, ` +
           `so I started nothing. Please send it again.`,
         { kind: "failed", title: "Nothing was started", detail: saved.error }
       );

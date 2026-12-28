@@ -429,11 +429,17 @@ export async function runBrowserAudit(
   let stop: string | null = null;
   try {
     for (const [i, url] of urls.entries()) {
-      const mem = containerMemoryMb();
+      // Memory often comes back a few seconds after the page before (developer guide P10): wait for it, per page.
+      let mem = containerMemoryMb();
+      for (let wait = 0; wait < 6 && !stop && mem && mem.limit - mem.used < MEMORY_HEADROOM_MB; wait++) {
+        await new Promise((r) => setTimeout(r, 5000));
+        mem = containerMemoryMb();
+      }
+      let low: string | null = null;
       if (!stop && Date.now() - started > RUN_BUDGET_MS) stop = `Not measured — the ${RUN_BUDGET_MS / 60_000}-minute browser budget was used up by the pages before it`;
-      if (!stop && mem && mem.limit - mem.used < MEMORY_HEADROOM_MB) stop = `Not measured — only ${Math.round(mem.limit - mem.used)} MB of server memory was free and the browser needs about ${MEMORY_HEADROOM_MB} MB`;
-      if (stop) {
-        pages.push(emptyPage(url, stop));
+      if (!stop && mem && mem.limit - mem.used < MEMORY_HEADROOM_MB) low = `Not measured — only ${Math.round(mem.limit - mem.used)} MB of server memory was free and the browser needs about ${MEMORY_HEADROOM_MB} MB`;
+      if (stop ?? low) {
+        pages.push(emptyPage(url, (stop ?? low)!));
       } else {
         const workDir = await mkdtemp(path.join(os.tmpdir(), "audit-"));
         try {

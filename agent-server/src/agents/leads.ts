@@ -1,4 +1,6 @@
+import { buyerQueries } from "../lib/leads/fit.js";
 import { senderIdentity } from "../lib/leads/identity.js";
+import { loadTenantProfile, fitRules } from "../lib/tenantProfile.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { supabase } from "../supabase.js";
@@ -145,7 +147,11 @@ export class LeadsAgent extends Agent {
       const seg = segs[idx];
       sourceSegment = seg?.name ?? null;
       await patchLeadSettings(tenantId, { segment_cursor: settings.segment_cursor + 1 });
-      icpResult = buildIcpFromBuyerSegment({ segment: seg, geoScope: bp.geo_scope, profile, count, geoOverride: city });
+      // Guide P2: with the fit model on, search the owner's own industries and cities, one per run.
+      const ideal = process.env.LEAD_FIT_MODEL === "1" ? (await loadTenantProfile(tenantId)).ideal_customer : null;
+      const industry = ideal?.industries.length ? ideal.industries[settings.segment_cursor % ideal.industries.length] : null;
+      const place = ideal?.places.length ? ideal.places[settings.segment_cursor % ideal.places.length] : undefined;
+      icpResult = buildIcpFromBuyerSegment({ segment: industry ? { ...seg, name: buyerQueries([industry], ideal!.businessTypes, [])[0] } : seg, geoScope: bp.geo_scope, profile, count, geoOverride: city ?? place });
       ctx.log(`buyer segment ${idx + 1}/${segs.length}: ${sourceSegment}`);
     }
     if (!icpResult.ok) {
@@ -176,12 +182,21 @@ export class LeadsAgent extends Agent {
       }
     }
 
+    // Guide P2: search for the buyer types the owner listed, not only the segment name.
+    if (process.env.LEAD_FIT_MODEL === "1" && !query) {
+      const ideal = (await loadTenantProfile(tenantId)).ideal_customer;
+      const terms = buyerQueries(ideal.industries, ideal.businessTypes, [], 12);
+      if (terms.length) icp.expandedTerms = Array.from(new Set([...(icp.expandedTerms ?? []), ...terms]));
+    }
+
     // The buyer-vs-competitor gate (Phase 3) runs whenever the tenant has a USABLE buyer profile
     // (drafted or confirmed — no confirm needed), so a peer is screened out on Auto and on explicit
     // queries alike. With no buyer profile at all the gate stays off and discovery is unchanged.
     const fitGate = buyerProfileUsable(profile)
       ? {
           offer: profile!.buyer_profile!.offer,
+          // Fit model (guide P2) behind a flag until it is calibrated on real leads.
+          ...(process.env.LEAD_FIT_MODEL === "1" ? await fitGateExtras(tenantId, profile!.buyer_profile!.buyer_segments.map((s) => s.name)) : {}),
           buyerSegments: profile!.buyer_profile!.buyer_segments.map((s) => s.name),
           competitorSegments: profile!.buyer_profile!.competitor_segments.map((s) => ({ name: s.name, cues: s.cues })),
           negativeDomains: settings.negative_domains,
@@ -362,7 +377,7 @@ export class LeadsAgent extends Agent {
     let lastNew: number | null = fresh.length;
     let result = await runRound(fresh, icp.count);
 
-    while (shouldTopUp({ found: result.leads.length, target: icp.count, round: roundNo, rounds, elapsedMs: Date.now() - startedAt, lastRoundNew: lastNew })) {
+    while (!result.needsBroaderQuery && shouldTopUp({ found: result.leads.length, target: icp.count, round: roundNo, rounds, elapsedMs: Date.now() - startedAt, lastRoundNew: lastNew })) {
       roundNo += 1;
       ctx.onProgress({ phase: "discover", label: `${result.leads.length} of ${icp.count} so far — looking for more (round ${roundNo} of ${rounds})...`, done: result.leads.length, total: icp.count, found: result.leads.length });
       let more: Awaited<ReturnType<typeof discoverMore>>;
@@ -455,7 +470,7 @@ export class LeadsAgent extends Agent {
       warnings: [
         ...warnings,
         ...(stoppedEarly ? [`The search stopped early (${stoppedEarly.slice(0, 120)}), so you have ${result.leads.length} of the ${icp.count} asked for. Everything it found is saved.`] : []),
-        ...(shortfall && !stoppedEarly ? [shortfall] : []),
+        ...(result.needsBroaderQuery ? ["None of the first 30 businesses matched, so the search stopped. It needs a broader query: try a wider area or add buyer types."] : shortfall && !stoppedEarly ? [shortfall] : []),
         ...(saved.warning ? [saved.warning] : []),
       ],
       considered: candidates.length + extraCandidates,
@@ -647,6 +662,10 @@ async function saveLeads(
     stage: lead.review ? "new" : "approved",
   }));
 
+  // Fit columns come from migration 054; without them the lead is saved as before.
+  const hasFitColumns = !(await supabase.from("leads").select("fit_label").limit(1)).error;
+  // Only routes that really have a value (guide P2).
+  const routes = (l: LeadRecord) => Object.fromEntries(Object.entries({ phone: l.phone, email: l.email, website: l.website }).filter(([, v]) => !!v));
   const rich = leads.map((lead, i) => ({
     ...core[i],
     // Only on the rich shape: the column exists from migration 028 onward, same as the rest.
@@ -667,6 +686,8 @@ async function saveLeads(
     source_segment: meta.source_segment ?? null,
     source_query: meta.source_query ?? null,
     classification: lead.classification ?? null,
+    ...(hasFitColumns ? { contact_routes: routes(lead) } : {}),
+    ...(hasFitColumns && lead.fit ? { fit_label: lead.fit.label, fit_score: lead.fit.score, fit_reasons: lead.fit.reasons } : {}),
     score_breakdown: { score: lead.score, band: lead.band, components: lead.reasons },
     evidence: {
       quote: lead.observation_quote,
@@ -703,3 +724,13 @@ async function saveLeads(
 
 /** Re-exported for the tests, which check the domain helper is the one compliance uses. */
 export { domainOf };
+
+async function fitGateExtras(tenantId: string, segments: string[]) {
+  const p = await loadTenantProfile(tenantId);
+  return {
+    rules: fitRules(p),
+    industries: p.ideal_customer.industries.length ? p.ideal_customer.industries : segments,
+    places: p.ideal_customer.places,
+    needPhrases: p.ideal_customer.buyerIntent,
+  };
+}

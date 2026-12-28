@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import "@/lib/dns-fix";
 import { createClient } from "@/lib/supabase/server";
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest, { params }: { params: { id: str
     .eq("tenant_id", tenantId)
     .maybeSingle();
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   if (!item) return NextResponse.json({ ok: false, error: "Not found." }, { status: 404 });
 
   const current = draft ?? item.body ?? "";

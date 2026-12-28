@@ -1,3 +1,4 @@
+import { brandFor } from "../lib/media/brandFor.js";
 import { randomUUID } from "node:crypto";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
@@ -92,7 +93,7 @@ export class ImageAgent extends Agent {
 
     const profileRow = await loadActiveProfile(tenantId).catch(() => null);
     const profile = (profileRow?.profile as any) ?? null;
-    const brand = { color: (profile?.voice as any)?.brand_color || undefined, name: (profile?.what_they_do ?? "").split(/[.,]/)[0]?.trim() || undefined };
+    const brand = await brandFor(tenantId, { color: (profile?.voice as any)?.brand_color || undefined, name: (profile?.what_they_do ?? "").split(/[.,]/)[0]?.trim() || undefined });
 
     ctx.progress(0.12, "Deciding what each picture should show…");
     ctx.onProgress({ phase: "planning", label: "Deciding what each picture should show…", at: new Date().toISOString() });
@@ -189,9 +190,13 @@ export class ImageAgent extends Agent {
    *  stock → a branded card), so this never comes back empty-handed, and it is filed the same
    *  way an article's images are — a card in Approvals — so there is one place to look. */
   private async oneOffImage(tenantId: string, subject: string, d: Record<string, any>, ctx: AgentContext) {
+    // A logo is the business's own file: a generated one is a fake (guide P7).
+    if (/\b(logo|logotype|wordmark|brand ?mark|emblem)\b|लोगो|شعار/i.test(subject)) {
+      return { made: false, question: "I can't make your official logo. Please upload the real file in Site Brain, under 'Your logo'. I can make a normal picture for your article instead.", images: [] };
+    }
     const profileRow = await loadActiveProfile(tenantId).catch(() => null);
     const profile = (profileRow?.profile as any) ?? null;
-    const brand = { color: (profile?.voice as any)?.brand_color || undefined, name: (profile?.what_they_do ?? "").split(/[.,]/)[0]?.trim() || undefined };
+    const brand = await brandFor(tenantId, { color: (profile?.voice as any)?.brand_color || undefined, name: (profile?.what_they_do ?? "").split(/[.,]/)[0]?.trim() || undefined });
     const style: "photo" | "illustration" = d.style === "illustration" ? "illustration" : "photo";
     const shape: Shape = (["thumb", "og", "hero", "inline", "story"] as const).includes(d.shape) ? (d.shape as Shape) : "hero";
 
@@ -342,7 +347,7 @@ export class ImageAgent extends Agent {
   async renderBriefs(tenantId: string, d: Record<string, any>, ctx: AgentContext) {
     const profileRow = await loadActiveProfile(tenantId).catch(() => null);
     const profile = (profileRow?.profile as any) ?? null;
-    const brand = { color: (profile?.voice as any)?.brand_color || undefined, name: (profile?.what_they_do ?? "").split(/[.,]/)[0]?.trim() || undefined };
+    const brand = await brandFor(tenantId, { color: (profile?.voice as any)?.brand_color || undefined, name: (profile?.what_they_do ?? "").split(/[.,]/)[0]?.trim() || undefined });
     const articleId = d.articleId ? String(d.articleId) : null;
     const out: ImageResultRow[] = [];
 

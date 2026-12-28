@@ -1,5 +1,6 @@
 "use client";
 
+import { sharedGet } from "@/lib/shared-get";
 import { useEffect } from "react";
 import { usePathname } from "next/navigation";
 import { attachClient, track } from "@/lib/analytics/track";
@@ -64,7 +65,7 @@ export default function PostHogProvider() {
           if (!user) return;
           const s = user.user_metadata?.signup || {};
           posthog.identify(user.id, { country: s.country, business_type: s.businessType, goal: s.goal, source: s.source });
-          const r = await fetch("/api/plan", { cache: "no-store" }).then((x) => x.json()).catch(() => null);
+          const r = await sharedGet("/api/plan", 15000).catch(() => null);
           if (r?.ok && r.plan) posthog.setPersonProperties({ plan: PLAN_NAME[r.plan] ?? r.plan, is_paying: r.plan === "starter" || r.plan === "growth" });
         };
         const { data } = await sb.auth.getSession();

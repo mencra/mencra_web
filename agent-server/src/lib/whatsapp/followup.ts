@@ -15,9 +15,9 @@
  *
  *  Follow-ups are PROACTIVE, so — unlike a reactive reply — they respect quiet hours and the shared
  *  daily cap, count toward it, and never touch an opted-out or human-handled lead. */
+import { loadPromptProfile } from "../tenantProfile.js";
 import { supabase } from "../../supabase.js";
 import { completeJson } from "../llm.js";
-import { loadActiveProfile } from "../siteProfile.js";
 import { getWhatsappSettings } from "../outreach/settings.js";
 import { warmupCap, dailyAutoSendCount } from "./autoReply.js";
 import { isQuietHours } from "./outbound.js";
@@ -57,7 +57,7 @@ async function draftFollowup(tenantId: string, leadId: string, which: 1 | 2 | 3)
     supabase.from("leads").select("company, name, reason, city").eq("id", leadId).eq("tenant_id", tenantId).maybeSingle(),
     // The NEWEST 30 messages — not the oldest 30.
     loadRecentThread(supabase, tenantId, leadId, 30),
-    loadActiveProfile(tenantId),
+    loadPromptProfile(tenantId),
     supabase.from("tenants").select("name, website_url").eq("id", tenantId).maybeSingle(),
   ]);
   const business = buildBusinessBrief(profile?.profile, (tenant as any) ?? null);

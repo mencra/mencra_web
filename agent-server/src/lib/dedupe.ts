@@ -1,3 +1,4 @@
+import { similarTopic } from "./similarTopic.js";
 import { supabase } from "../supabase.js";
 
 /** The duplicate locks (rebuild plan §25.5). Today there is nothing here at all: ask twice
@@ -70,7 +71,8 @@ export function slugify(title: string | null | undefined): string {
   if (!raw.trim()) return "";
 
   const out: string[] = [];
-  for (const ch of raw.normalize("NFKD")) {
+  // ™ ® © would otherwise fold into letters ("TM") in the address.
+  for (const ch of raw.replace(/[\u2122\u00ae\u00a9\u2120]/g, "").normalize("NFKD")) {
     const code = ch.codePointAt(0) ?? 0;
     if (JOINING_MARKS.has(code)) continue;
     if (code >= COMBINING_FIRST && code <= COMBINING_LAST) continue;
@@ -318,6 +320,14 @@ export async function checkDuplicate(
     if (existing) {
       return { status: "exists", where: existing.where, url: existing.url, item_id: existing.item_id, title: existing.title, slug };
     }
+  }
+
+  // Guide P14: the same subject in other words (or another year) is a duplicate too.
+  if (forTopic) {
+    const { data } = await supabase.from("content_items").select("id, title, primary_keyword, status").eq("tenant_id", tenantId).eq("type", "article").limit(500)
+      .then((r) => r, () => ({ data: null }));
+    const twin = (data ?? []).find((x: any) => !["rejected", "failed"].includes(x.status) && (similarTopic(forTopic, String(x.title ?? "")) || similarTopic(forTopic, String(x.primary_keyword ?? ""))));
+    if (twin) return { status: "exists", where: "content_items", url: null, item_id: String((twin as any).id), title: (twin as any).title ?? null, slug };
   }
 
   return { status: "free" };

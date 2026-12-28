@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -45,7 +46,7 @@ export async function POST(request: NextRequest) {
   }
 
   const { error } = await supabase.from("tenants").update({ plan }).eq("id", tenantId);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   return NextResponse.json({ ok: true, plan });
 }

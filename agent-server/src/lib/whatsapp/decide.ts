@@ -12,8 +12,8 @@
  *  STILL replies (no human-handoff hold) — but we mark needs_human so the human sees it. Opt-out is
  *  NOT trusted to the model: a deterministic keyword check (detectOptOut) owns that, because "stop"
  *  must always stop. */
+import { loadPromptProfile } from "../tenantProfile.js";
 import { completeJson } from "../llm.js";
-import { loadActiveProfile } from "../siteProfile.js";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { brandName } from "./brand.js";
 import {
@@ -295,7 +295,7 @@ export const REPLY_SYSTEM = [
   '- "action": "ignore" (a bare acknowledgement that needs no reply: "ok", "thanks", "hmm", "👍"), "wait" (the message looks half-typed; they are still writing) or "reply" (answer now).',
   '- "reply": if action is "reply", the ACTUAL next WhatsApp message from US. Else "".',
   '- "handoff": true ONLY if a real person must take over (they want something you cannot give from the facts — a quote, a document, a decision, a complaint). Else false.',
-  '- "reason": a 3-8 word note on why (for the human), e.g. "asked about ISO 9001 price". ALWAYS in plain English, even when the customer writes Hinglish, Hindi, Urdu or Arabic: the team is told in English.',
+  '- "reason": a 3-8 word note on why (for the human), e.g. "asked about the price". ALWAYS in plain English, even when the customer writes Hinglish, Hindi, Urdu or Arabic: the team is told in English.',
   "",
   "HOW TO WRITE THE REPLY — like a real person texting on WhatsApp, not a company brochure:",
   "- 1 or 2 SHORT sentences, about 25 words in all, never more than 40. One idea per message. If there is more to say, say the ONE most useful thing and ask a question; the rest can come in the next message.",
@@ -420,7 +420,7 @@ export async function decideReply(
   const [{ data: lead }, thread, profile, { data: tenant }, knowledge] = await Promise.all([
     supabase.from("leads").select("company, name, reason, city").eq("id", leadId).eq("tenant_id", tenantId).maybeSingle(),
     threadP,
-    loadActiveProfile(tenantId),
+    loadPromptProfile(tenantId),
     supabase.from("tenants").select("name, website_url").eq("id", tenantId).maybeSingle(),
     threadP.then((t) => retrieveKnowledge(supabase, tenantId, queryFor(t))),
   ]);

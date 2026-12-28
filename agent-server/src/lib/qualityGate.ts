@@ -520,7 +520,7 @@ export function gateArticle(body: string, opts: GateOptions = {}): QualityGate {
   // (triptravelingguide.com's gate.mjs) refuse a draft outright over a single one. Block, not
   // warn, to match that standard rather than a softer one for this pipeline alone.
   const emDashCount = (bodyProse.match(/—/g) || []).length;
-  add("em-dash", "block", emDashCount === 0, emDashCount ? `${emDashCount} em dash character(s) found — rewrite around them` : "no em dashes");
+  add("em-dash", "warn", emDashCount === 0, emDashCount ? `${emDashCount} em dash character(s) found — rewrite around them` : "no em dashes");
 
   // 14. Snippet-paragraph length — documnet/Article_Writing_Rules.md section 1: the paragraph
   // immediately after each H2 should answer it directly in 40-58 words, the window Google most

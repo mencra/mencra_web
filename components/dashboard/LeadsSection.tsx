@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { CalendarClock } from "lucide-react";
 import { useScheduleCurrent } from "@/lib/schedule-current";
@@ -44,6 +45,13 @@ function LastRunStrip({ gen, mounted }: { gen: Gen; mounted: boolean }) {
         {mounted && when ? `${isToday(gen.last_run_at) ? "today" : fmtDay(gen.last_run_at)} at ${clock} (${ago(gen.last_run_at)})` : ""}
         {gen.last_took_ms != null ? ` · took ${took(gen.last_took_ms)}` : ""}
       </span>
+      {!full && (gen as any).last_funnel && (
+        <div className="min-w-0 basis-full text-[12.5px]" style={{ color: C.sub }}>
+          {([["checked", "Checked"], ["sells_same", "Sell the same service"], ["not_a_fit", "Not a fit"], ["unreadable", "Website unreadable"], ["already_listed", "Already in your list"], ["passed", "Passed"]] as const)
+            .filter(([k]) => Number((gen as any).last_funnel[k]) > 0)
+            .map(([k, label]) => <span key={k} className="mr-3 inline-block">{label} <b>{Number((gen as any).last_funnel[k])}</b></span>)}
+        </div>
+      )}
       {gen.last_note && (failed || !full) && <span className="min-w-0 basis-full text-[12.5px]" style={{ color: C.sub }}>{gen.last_note}</span>}
     </div>
   );
@@ -107,7 +115,7 @@ function readWa(): Record<string, "yes" | "no"> {
 function writeWa(m: Record<string, "yes" | "no">) { try { sessionStorage.setItem(WA_KEY, JSON.stringify(m)); } catch {} }
 const PIPE: [string, string][] = [
   ["needs", "Needs you"], ["all", "All"], ["review", "Review"], ["new", "New"], ["contacted", "Contacted"],
-  ["engaged", "Engaged"], ["hot", "Hot"], ["won", "Won"], ["rejected", "Rejected"],
+  ["engaged", "Human replies"], ["hot", "Hot"], ["won", "Won"], ["rejected", "Rejected"],
 ];
 
 const TINTS = ["#e4dcff", "#c9efd6", "#ffe2cf", "#d6e9ff", "#eef773"];
@@ -174,7 +182,6 @@ function LeadActions({ l, setStage, busy, waLink, size, showWa }: { l: Lead; set
   if (l.stage === "opted_out") return <span className="text-[12px]" style={{ color: C.sub }}>Opted out</span>;
   const base = `inline-flex items-center justify-center gap-2 rounded-lg border text-[13px] font-medium transition-colors duration-150 ease-out ${lg ? "h-11 flex-1" : "h-8 w-8"}`;
   const live = `${base} hover:bg-[#f9fafb] hover:text-[#111827]`;
-  const dead = `${base} cursor-not-allowed opacity-40`;
   const st = { color: C.sub, background: C.panel, borderColor: C.line, textDecoration: "none" } as const;
   return (
     <div className={`flex items-center gap-2 ${lg ? "w-full" : ""}`}>
@@ -184,7 +191,7 @@ function LeadActions({ l, setStage, busy, waLink, size, showWa }: { l: Lead; set
       {showWa && <a href={waLink(l)} aria-label={`Open WhatsApp chat with ${l.company || l.name || "lead"}`} title="WhatsApp chat" className={live} style={st}><WaGlyph size={16} />{lg && <span>WhatsApp</span>}</a>}
       {l.email
         ? <a href={`mailto:${l.email}`} aria-label={`Email ${l.email}`} title={`Email ${l.email}`} onClick={(e) => e.stopPropagation()} className={live} style={st}><Mail size={16} />{lg && <span>Email</span>}</a>
-        : <span aria-label="No email" title="No email" className={dead} style={st}><Mail size={16} />{lg && <span>Email</span>}</span>}
+        : null /* guide P2: a contact chip only when the value exists */}
       <RejectMenu variant="icon" large={lg} disabled={busy === l.id} onPick={(reason) => setStage(l, "rejected", reason)} />
     </div>
   );
@@ -217,6 +224,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
   const leadRunning = !!schedule?.runs.some((r) => r.kind === "leads");
   const [leads, setLeads] = useState<Lead[] | null>(initialBoard?.leads ?? null);
   const [tab, setTab] = useState("all");
+  const [fit, setFit] = useState(""); // developer guide W3: Real buyers / Maybe / Competitors / Not a fit
   const [q, setQ] = useState("");
   const [qInput, setQInput] = useState("");
   const [busy, setBusy] = useState<string | null>(null);
@@ -331,7 +339,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
   // What "Auto" asks for: the plan's own number (10 on the trial, 30 on Pro, 50 on Max).
   const [autoCount, setAutoCount] = useState(10);
   useEffect(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => { if (d?.ok) setAutoCount(LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier]); }).catch(() => {});
+    sharedGet("/api/plan").then((d) => { if (d?.ok) setAutoCount(LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier]); }).catch(() => {});
   }, []);
 
   const findLeads = async (query: string, count: number, city: string) => {
@@ -395,6 +403,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
     };
     const rows = leads.filter((l) => {
       if (!match(l)) return false;
+      if (fit && (l as any).fit_label !== fit) return false;
       if (flt.status.length && !flt.status.includes(l.stage)) return false;
       if (flt.source.length && !flt.source.includes(l.source ?? "")) return false;
       if (flt.city.length && !flt.city.includes(countryOf(l))) return false; // `city` key holds Country values (filter relabelled)
@@ -422,7 +431,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
       name: (a, b) => String(a.company || a.name || "").localeCompare(String(b.company || b.name || "")),
     };
     return [...rows].sort(cmp[sort] ?? cmp.newest);
-  }, [leads, tab, q, flt, dateRange, sort]);
+  }, [leads, tab, fit, q, flt, dateRange, sort]);
 
   // Every tab count and summary number in ONE pass over the leads (was several passes per render).
   const counts = useMemo(() => {
@@ -562,6 +571,8 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
           <p className="mt-1 text-[13px]" style={{ color: C.sub }}>
             {leads === null ? "Loading your leads…" : (
               <>{counts.all} lead{counts.all === 1 ? "" : "s"}
+                {/* guide P3: say what was really sent */}
+                {(leads ?? []).some((l) => l.contacted_at) && <> · {(leads ?? []).filter((l) => l.contacted_at).length} messaged, {(leads ?? []).filter((l) => l.replied_at).length} human replies</>}
                 {counts.needs > 0 && <> · <button onClick={() => setTab("needs")} className="font-medium hover:underline" style={{ color: C.amber }}>{counts.needs} need{counts.needs === 1 ? "s" : ""} you</button></>}
               </>
             )}
@@ -621,7 +632,7 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
         <Summary items={[
           { label: "Total leads", value: leads ? counts.all : undefined, note: leads ? `${counts.new} added today` : "" },
           { label: "Needs you", value: leads ? counts.needs : undefined, note: "Waiting on you", warn: true },
-          { label: "Engaged", value: leads ? counts.engaged : undefined, note: "They replied" },
+          { label: "Human replies", value: leads ? counts.engaged : undefined, note: "They replied" },
           { label: "Won", value: leads ? counts.won : undefined, note: "Now clients" },
         ]} />
       </div>
@@ -733,6 +744,16 @@ export default function LeadsSection({ initialBoard }: { initialBoard?: { leads:
           </div>
         ) : (
           <>
+            {/* Shown only once leads carry a fit label (migration 054). */}
+            {(leads ?? []).some((l) => (l as any).fit_label) && (
+              <div className="flex flex-wrap gap-2 px-3 pb-3" role="group" aria-label="Filter by fit">
+                {([["", "All"], ["buyer", "Real buyers"], ["maybe", "Maybe"], ["competitor", "Competitors"], ["not_a_fit", "Not a fit"]] as const).map(([k, label]) => (
+                  <button key={k} type="button" aria-pressed={fit === k} onClick={() => setFit(k)} className="rounded-full border px-3 py-1.5 text-[12.5px] font-semibold" style={fit === k ? { background: "#1b1a18", color: "#fff", borderColor: "#1b1a18" } : { borderColor: "#e4e2de" }}>
+                    {label} {(leads ?? []).filter((l) => !k || (l as any).fit_label === k).length}
+                  </button>
+                ))}
+              </div>
+            )}
             {/* desktop / tablet: a plain table. Six columns, no stage column, no badges. */}
             <div className="hidden md:block">
               <div className="lx-lscroll overflow-x-auto">

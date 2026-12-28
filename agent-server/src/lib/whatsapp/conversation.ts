@@ -89,7 +89,7 @@ export function detectLanguage(thread: Msg[]): Lang {
 
 export const LANG_INSTRUCTION: Record<Lang, string> = {
   en: "Reply in the SAME language the customer's last message is written in. English if they wrote English — but if they wrote another language (Spanish, French, Arabic, Bengali, Tamil, anything), answer in THAT language, in simple natural words. Never switch the customer to English.",
-  hinglish: "The customer types HINGLISH, so your reply MUST be Hinglish too — Hindi written in ROMAN letters mixed with common English words, exactly as they type. Not plain English, not Devanagari, not formal Hindi. Example of the register: \"Samajh gaya — ISO 9001 mein usually 3-4 mahine lagte hain. Aapki company mein kitne log hain?\"",
+  hinglish: "The customer types HINGLISH, so your reply MUST be Hinglish too — Hindi written in ROMAN letters mixed with common English words, exactly as they type. Not plain English, not Devanagari, not formal Hindi. Example of the register: \"Samajh gaya — is kaam mein usually 3-4 hafte lagte hain. Aapki company mein kitne log hain?\"",
   hi: "Write in Hindi, in Devanagari script, simple everyday words.",
   ur: "Write in the same language and script the customer used (Urdu, Arabic, Persian — Roman Urdu if they type in Roman letters). Keep it simple and respectful.",
 };

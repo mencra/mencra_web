@@ -24,6 +24,8 @@ type Candidate = {
   impressions?: number;
   position?: number;
   recommended?: boolean;
+  intent?: string;
+  fit?: string;
   why?: string | null;
 };
 
@@ -54,11 +56,29 @@ export default function KeywordChoice() {
     setErr("");
   }, [choice?.id]); // eslint-disable-line
 
+  // Guide P12: keywords the owner marked as unwanted (a hook, so it stays above the early return).
+  const [unwanted, setUnwanted] = useState<string[]>([]);
   if (!choice) return null;
 
   const msLeft = Math.max(0, new Date(choice.expires_at).getTime() - now);
   const secs = Math.ceil(msLeft / 1000);
-  const candidates: Candidate[] = Array.isArray(choice.candidates) ? choice.candidates : [];
+  const markUnwanted = async (keyword: string) => {
+    setUnwanted((u) => [...u, keyword]);
+    const d = await fetch("/api/profile").then((r) => r.json()).catch(() => null);
+    if (!d?.ok) return; // hidden for now; remembered once the profile table exists
+    const rules = d.profile?.content_rules ?? {};
+    const list = Array.from(new Set([...(rules.unwantedKeywords ?? []), keyword])).slice(-200);
+    await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ content_rules: { ...rules, unwantedKeywords: list } }) }).catch(() => {});
+  };
+  const candidates: Candidate[] = (Array.isArray(choice.candidates) ? choice.candidates : []).filter((c: Candidate) => !unwanted.includes(c.keyword));
+  // A column with nothing measured in it is not shown (developer guide P12).
+  const has = {
+    volume: candidates.some((c) => c.searchVolume != null),
+    competition: candidates.some((c) => !!c.competitionLevel),
+    site: candidates.some((c) => c.impressions != null),
+    intent: candidates.some((c) => !!c.intent),
+    fit: candidates.some((c) => !!c.fit),
+  };
   const active = picked ?? choice.recommended;
 
   const pick = async (keyword: string) => {
@@ -101,9 +121,11 @@ export default function KeywordChoice() {
           <thead>
             <tr>
               <th>Keyword</th>
-              <th>Avg. searches/mo</th>
-              <th>Competition</th>
-              <th>On your site</th>
+              {has.intent && <th>Searcher wants</th>}
+              {has.fit && <th>Fit</th>}
+              {has.volume && <th>Avg. searches/mo</th>}
+              {has.competition && <th>Competition</th>}
+              {has.site && <th>On your site</th>}
             </tr>
           </thead>
           <tbody>
@@ -123,17 +145,20 @@ export default function KeywordChoice() {
               >
                 <td>
                   <span className="kc-kw brk">{c.keyword}</span>
+                  <button type="button" aria-label={`Do not suggest ${c.keyword} again`} title="Do not suggest this again" className="ml-2 rounded px-1.5 opacity-60 hover:opacity-100" onClick={(e) => { e.stopPropagation(); void markUnwanted(c.keyword); }} onKeyDown={(e) => e.stopPropagation()}>✕</button>
                   {c.recommended && <span className="kc-badge" title={c.why ?? undefined}>Recommended</span>}
                   {active === c.keyword && <span className="kc-tick">✓</span>}
                 </td>
                 {/* A dash is the honest answer for a source that doesn't measure this. */}
-                <td>{c.searchVolume != null ? c.searchVolume.toLocaleString() : "—"}</td>
-                <td>{c.competitionLevel ? c.competitionLevel.toLowerCase() : "—"}</td>
-                <td>
+                {has.intent && <td>{c.intent ?? ""}</td>}
+                {has.fit && <td>{c.fit ?? ""}</td>}
+                {has.volume && <td>{c.searchVolume != null ? c.searchVolume.toLocaleString() : "—"}</td>}
+                {has.competition && <td>{c.competitionLevel ? c.competitionLevel.toLowerCase() : "—"}</td>}
+                {has.site && <td>
                   {c.impressions != null
                     ? `${c.impressions} impr.${c.position != null ? ` · pos ${c.position.toFixed(1)}` : ""}`
                     : "—"}
-                </td>
+                </td>}
               </tr>
             ))}
           </tbody>

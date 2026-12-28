@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 
@@ -19,7 +20,7 @@ export default function SetupNotice() {
     let alive = true;
     let timer: ReturnType<typeof setTimeout>;
     const tick = async () => {
-      const d = await fetch("/api/setup", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+      const d = await sharedGet("/api/setup", 2000).catch(() => null);
       if (!alive) return;
       if (d?.ok) {
         setS(d);

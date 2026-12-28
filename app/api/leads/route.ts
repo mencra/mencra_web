@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -24,7 +25,7 @@ export async function GET(req: NextRequest) {
   if (stage !== "all") query = query.eq("stage", stage);
 
   const { data, error } = await query;
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true, items: data });
 }
 
@@ -65,7 +66,7 @@ export async function POST(req: NextRequest) {
     const hint = /column .* does not exist|leads_stage_check/i.test(error.message)
       ? " (has supabase/migrations/028_outreach_crm.sql been applied?)"
       : "";
-    return NextResponse.json({ ok: false, error: error.message + hint }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message) + hint }, { status: 500 });
   }
   return NextResponse.json({ ok: true, id: data?.id });
 }

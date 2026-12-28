@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -66,7 +67,7 @@ export async function GET() {
   const error = activeError ?? historyError;
   if (error && (error as any).code !== MISSING_TABLE) {
     console.error("[site-brain] read failed:", error.message);
-    return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   }
 
   const schemaReady = !(error as any)?.code || (error as any).code !== MISSING_TABLE;
@@ -232,7 +233,7 @@ export async function PATCH(req: NextRequest) {
     return NextResponse.json({ ok: true, version: saved.version, fields: changed, profile: saved.profile, builtAt: saved.created_at });
   } catch (e: any) {
     console.error("[site-brain] save failed:", e?.message);
-    return NextResponse.json({ ok: false, error: e?.message ?? "Could not save your change." }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(e?.message) ?? "Could not save your change." }, { status: 500 });
   }
 }
 

@@ -48,6 +48,10 @@ jobs:
         working-directory: packages/agent-contract
         run: npm test
 
+      # ── No customer-specific words in logic (developer guide P29) ─────────────────────
+      - name: No business words in logic files
+        run: node scripts/check-business-words.mjs
+
       # ── agent-server ───────────────────────────────────────────────────────────────────
       - name: Install (agent-server)
         working-directory: agent-server

@@ -1,4 +1,7 @@
 "use client";
+import { SetupPopup } from "@/components/dashboard/whatsapp/SetupPopup";
+import { GoogleAccessNotice } from "@/components/GoogleAccessNotice";
+import { FirstMessagePreview } from "@/components/dashboard/whatsapp/FirstMessagePreview";
 import { useMeetingSetup, MeetingSetupBanner, googleOk, type MeetingSetup } from "./whatsapp/MeetingSetup";
 import SendingInfo from "./whatsapp/SendingInfo";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -85,7 +88,7 @@ function dayLabel(iso: string): string {
   if (diff === 1) return "Yesterday";
   return d.toLocaleDateString([], { day: "numeric", month: "long", year: "numeric" });
 }
-type Msg = { id: string; direction: "in" | "out"; status: string; body: string; answered_by?: string | null; created_at: string };
+type Msg = { id: string; direction: "in" | "out"; status: string; body: string; answered_by?: string | null; created_at: string; is_auto?: boolean };
 
 /** The last message and unread count of each chat, keyed by lead: one mapping for the first state and for every refresh. */
 type InboxMap = Record<string, { body: string; direction: string; created_at: string; status?: string; unanswered?: number; replied?: boolean }>;
@@ -108,7 +111,7 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
   const [hint, setHint] = useState(false); // this browser has seen a linked WhatsApp
   useEffect(() => { setHint(readLinked()); }, []);
   const [modal, setModal] = useState(false);
-  const [autoReply, setAutoReply] = useState(false);
+  const [autoReply, setAutoReply] = useState<boolean | null>(null); // null until the server answers: never a wrong OFF first
   const [togglingAuto, setTogglingAuto] = useState(false);
   const [search, setSearch] = useState("");
   const [adminOpen, setAdminOpen] = useState(false);
@@ -136,13 +139,14 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
     }
   }, []);
 
+  const [setupOpen, setSetupOpen] = useState(false); // guide W2
   const toggleAuto = async () => {
     const next = !autoReply;
     setAutoReply(next); // optimistic
     setTogglingAuto(true);
     try {
       const r = await fetch("/api/whatsapp/auto-reply", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ on: next }) }).then((x) => x.json());
-      if (!r.ok) { setAutoReply(!next); toast(r.error ?? "Could not update auto-reply.", "error"); }
+      if (!r.ok) { setAutoReply(!next); if (String(r.error).startsWith("Before sending")) setSetupOpen(true); else toast(r.error ?? "Could not update auto-reply.", "error"); }
       else toast(next ? "Auto-reply ON — MenCra will answer incoming messages." : "Auto-reply OFF.");
     } catch (e: any) { setAutoReply(!next); toast(e?.message ?? "Network error.", "error"); }
     finally { setTogglingAuto(false); }
@@ -231,7 +235,7 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
               style={{ background: autoReply ? "#e7f6ec" : WA.listHover, border: `1px solid ${autoReply ? "#9ae6b4" : WA.divider}`, color: autoReply ? "#067647" : WA.sub }}
               title="When on, MenCra drafts and sends a reply to each incoming message by itself">
               <span className="h-2 w-2 rounded-full" style={{ background: autoReply ? "#17c964" : "#98a2b3" }} />
-              Auto replies <b>{autoReply ? "ON" : "OFF"}</b>
+              Auto replies <b>{autoReply === null ? "…" : autoReply ? "ON" : "OFF"}</b>
             </button>
             {/* alerts / settings / help */}
             <NotificationsBell />
@@ -306,6 +310,7 @@ export default function WhatsAppSection({ initial = null }: { initial?: WhatsApp
 
       <WhatsAppConnectModal open={modal} onClose={() => { setModal(false); poll(); }} onConnected={() => { setHint(true); writeLinked(true); poll(); }} />
       <SettingsPanel open={settingsOpen} onClose={() => setSettingsOpen(false)} toast={toast} meetSetup={meetSetup} />
+      {setupOpen && <SetupPopup onClose={() => setSetupOpen(false)} onDone={() => { setSetupOpen(false); void toggleAuto(); }} />}
     </div>
   );
 }
@@ -386,6 +391,8 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
   const [outbox, setOutbox] = useState<OutboxItem[] | null>(null);
   const [saving, setSaving] = useState(false);
   const [tab, setTab] = useState<"replies" | "meetings" | "team" | "sending" | "queue">("replies");
+  const [previewing, setPreviewing] = useState(false);
+  const [needsSetup, setNeedsSetup] = useState(false);
   const [teamCount, setTeamCount] = useState<number | null>(null);
   const [calCheck, setCalCheck] = useState<{ working: boolean; message: string } | null>(null);
   const [calChecking, setCalChecking] = useState(false);
@@ -437,7 +444,7 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
     setSaving(true);
     try {
       const r = await fetch("/api/whatsapp/settings", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(patch) }).then((x) => x.json());
-      if (!r.ok) { toast(r.error ?? "Could not save settings.", "error"); void load(); }
+      if (!r.ok) { if (String(r.error).startsWith("Before sending")) setNeedsSetup(true); else toast(r.error ?? "Could not save settings.", "error"); void load(); }
       else if (r.settings) setS(r.settings);
     } catch (e: any) { toast(e?.message ?? "Network error.", "error"); }
     finally { setSaving(false); }
@@ -558,6 +565,7 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
                         ? "When a customer wants a call, the assistant offers free times from your calendar, creates the Google Meet link, adds the call to your calendar and sends the details to the customer and your team."
                         : "Connect it once and the assistant offers free times, creates the Google Meet link, puts the call in your calendar and sends the details to the customer and to you."}
                     </div>
+                    {!googleOk(meetSetup) && <GoogleAccessNotice className="mt-2" />}
                     {!googleOk(meetSetup) && meetSetup?.google !== "not_configured" && (
                       <a href="/api/integrations/google/start" className="mt-2 inline-flex h-8 items-center rounded-lg px-3.5 text-[12.5px] font-semibold text-white" style={{ background: WA.green }}>{meetSetup?.google === "needs_reconnect" ? "Reconnect Google" : "Connect Google"}</a>
                     )}
@@ -604,7 +612,9 @@ function SettingsPanel({ open, onClose, toast, meetSetup }: { open: boolean; onC
 
               {tab === "sending" && (
                 <>
-                  <Toggle label="First messages to new leads" sub="Send the first message to new approved leads, one at a time, on a random schedule. Pauses while a conversation is active." on={s.outbound_enabled} onChange={(v) => save({ outbound_enabled: v })} disabled={saving || !s.auto_reply} />
+                  {needsSetup && <SetupPopup onClose={() => setNeedsSetup(false)} onDone={() => { setNeedsSetup(false); setPreviewing(true); }} />}
+                  {previewing && <FirstMessagePreview toast={toast} onClose={() => setPreviewing(false)} onTurnOn={() => { setPreviewing(false); void save({ outbound_enabled: true }); }} />}
+                  <Toggle label="First messages to new leads" sub="Send the first message to new approved leads, one at a time, on a random schedule. Pauses while a conversation is active." on={s.outbound_enabled} onChange={(v) => (v ? setPreviewing(true) : save({ outbound_enabled: false }))} disabled={saving || !s.auto_reply} />
                   <div className="mt-2 rounded-xl p-3" style={{ background: WA.listHover }}>
                     <div className="mb-1 text-[12.5px] font-semibold">Sending hours</div>
                     <div className="mb-2 text-[11.5px]" style={{ color: WA.sub }}>First messages and follow-ups only go out between these hours (local time). Replies to a customer who wrote to you are always allowed.</div>
@@ -1276,6 +1286,21 @@ function Chat({ lead, online, knownWa, onSent, onBack, onDeleted, toast }: { lea
       )}
 
       {/* messages */}
+      {lead.needs_attention && (
+        <div className="flex items-center gap-3 px-4 py-2 text-[12.5px] sm:px-5" style={{ background: "#fff7e0", color: "#7a5b00" }}>
+          <span className="min-w-0 flex-1">{lead.needs_attention_reason ?? "This chat needs you."}</span>
+          <button type="button" className="shrink-0 rounded-full border px-3 py-1.5 font-semibold" onClick={async () => {
+            const r = await fetch(`/api/leads/${lead.id}/dismiss-attention`, { method: "POST" }).catch(() => null);
+            if (r?.ok) onSent(); else toast("Could not dismiss it. Try again.", "error");
+          }}>Dismiss</button>
+          {thread?.some((m) => m.is_auto) && (
+            <button type="button" className="shrink-0 rounded-full border px-3 py-1.5 font-semibold" onClick={async () => {
+              const r = await fetch(`/api/leads/${lead.id}/mark-human`, { method: "POST" }).catch(() => null);
+              if (r?.ok) onSent(); else toast("Could not update it. Try again.", "error");
+            }}>Mark as human</button>
+          )}
+        </div>
+      )}
       <div ref={listRef} className="wa-scroll flex-1 space-y-1.5 overflow-y-auto px-4 py-4 sm:px-5" style={{ background: WA.chatBg }}>
         {thread === null ? (
           <p className="text-[13px]" style={{ color: WA.sub }}>Loading…</p>
@@ -1579,6 +1604,7 @@ function Bubble({ m, highlight = "", active = false, innerRef }: { m: Msg; highl
       <div className="max-w-[80%] rounded-lg px-2.5 py-1.5" style={{ background: out ? WA.outBubble : WA.inBubble, color: WA.text, boxShadow: active ? "0 0 0 2px #ffb703" : "0 1px 0.5px rgba(11,20,26,.13)" }}>
         <p className="text-[14px]" style={{ whiteSpace: "pre-wrap", wordBreak: "break-word" }}>{marked(m.body ?? "", highlight, active)}</p>
         <div className="mt-0.5 flex items-center justify-end gap-1">
+          {m.is_auto && <span className="rounded-full bg-[#e4e2de] px-1.5 text-[10px] font-semibold text-[#55524c]">Auto</span>}
           {m.answered_by === "brain" && out && <span className="text-[10px]" style={{ color: WA.sub }}>AI ·</span>}
           <span className="text-[10px]" style={{ color: WA.sub }}>{new Date(m.created_at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}</span>
           {out && m.status && <Ticks status={m.status} />}

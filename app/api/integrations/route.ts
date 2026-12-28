@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { sameHost } from "@/lib/site-verify";
 import { createClient } from "@/lib/supabase/server";
@@ -40,7 +41,7 @@ export async function GET() {
     .eq("tenant_id", tenantId)
     .order("updated_at", { ascending: false });
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   // Onboarding used plain inserts, so a tenant can hold more than one row of a type.
   // Newest wins here, exactly like the publisher's `.find()` would land on it.
@@ -182,7 +183,7 @@ export async function POST(request: NextRequest) {
     encrypted_credentials: credentials,
     updated_at: new Date().toISOString(),
   });
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   // A CMS/website connection is a promise that the team now knows this business — Site Brain
   // and Memory are both built from `site_pages`, and nothing writes that table except a crawl.
@@ -217,7 +218,7 @@ export async function DELETE(request: NextRequest) {
   }
 
   const { error } = await supabase.from("integrations").delete().eq("tenant_id", tenantId).eq("type", type);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true });
 }
 

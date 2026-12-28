@@ -1,4 +1,5 @@
 "use client";
+import { GoogleAccessNotice } from "@/components/GoogleAccessNotice";
 import { useCallback, useEffect, useState } from "react";
 
 /** Is the assistant able to turn a customer's "let's talk" into a real call? Google Calendar connected = it offers free slots,
@@ -39,6 +40,7 @@ export function MeetingSetupBanner({ setup, onOpenSettings }: { setup: MeetingSe
         <div className="text-[13px] font-semibold">{title}</div>
         <div className="mc-meet-body text-[12px] leading-relaxed">{body}{setup.booking_link ? " Your booking link is set, so customers can still book through it." : ""}</div>
       </div>
+      {!unconfigured && <GoogleAccessNotice className="order-last w-full" />}
       <div className="flex shrink-0 items-center gap-2">
         {!unconfigured && <a href="/api/integrations/google/start" className="inline-flex h-8 items-center rounded-lg px-3.5 text-[12.5px] font-semibold text-white" style={{ background: "#1b1a18" }}>{reconnect ? "Reconnect Google" : "Connect Google"}</a>}
         {onOpenSettings && <button onClick={onOpenSettings} className="h-8 rounded-lg px-3 text-[12.5px] font-medium" style={{ background: "#fff", border: "1px solid #ddd6ff" }}>Other options</button>}

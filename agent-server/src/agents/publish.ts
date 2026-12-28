@@ -1,3 +1,5 @@
+import { publishBlockers } from "../lib/publishGate.js";
+import { articleFields } from "../lib/articlePayload.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { publishContentItem, type PublishImage } from "../lib/publish.js";
@@ -47,7 +49,7 @@ export class PublishAgent extends Agent {
 
     const { data: item, error } = await supabase
       .from("content_items")
-      .select("id, title, body, type, status, meta")
+      .select("id, title, body, type, status, meta, primary_keyword, slug")
       .eq("id", itemId)
       .eq("tenant_id", tenantId)
       .maybeSingle();
@@ -71,6 +73,11 @@ export class PublishAgent extends Agent {
         `This draft did not pass the quality check, so it was not published: ${why}. ` +
           `Get it fixed first; publishing is hard to take back.`,
       );
+    }
+    if (item.type === "article") {
+      const meta = (item.meta ?? {}) as Record<string, any>;
+      const blockers = publishBlockers({ title: item.title, body: item.body, keyword: (item as any).primary_keyword, slug: (item as any).slug, metaDescription: articleFields(item.title, item.body, meta).metaDescription });
+      if (blockers.length) throw new Error(`This article cannot be published yet: ${blockers.join(" ")}`);
     }
     const seo = (job.data as any).seo_passed ?? (job.data as any).seoPassed;
     if (seo && seo.passed === false) {

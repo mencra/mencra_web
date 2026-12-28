@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -33,7 +34,7 @@ export async function POST(req: NextRequest) {
     stored = false; // migration 038 not applied yet: answer anyway, just cannot remember it
     ({ data, error } = (await supabase.from("leads").select("id, phone, whatsapp, country, stage, replied_at").eq("tenant_id", tenantId).in("id", ids)) as any);
   }
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   let plan = planWaCheck((data ?? []) as LeadWaRow[], { stored });
   if (plan.ask.size) {

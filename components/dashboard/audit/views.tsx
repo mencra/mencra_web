@@ -30,7 +30,7 @@ const FIELD: ["lcp" | "inp" | "cls" | "ttfb", string, string][] = [
 
 const seconds = (n: number | null | undefined) => (n == null ? "—" : `${(n / 1000).toFixed(1)} s`);
 
-export function Speed({ r, open }: { r: Report; open: Open }) {
+export function Speed({ r, open, onRetry }: { r: Report; open: Open; onRetry?: () => void }) {
   const f = r.field;
   const ok = r.lab.filter((p) => p.ok);
   const lab = r.lab.filter((p) => p.lighthouse);
@@ -111,6 +111,9 @@ export function Speed({ r, open }: { r: Report; open: Open }) {
       </Box>
 
       <Box title="Test phone, page by page" note="A simulated mid-range phone on a slow 4G connection. Good for finding causes; it is not what every visitor feels.">
+        {r.lab.length > 0 && !r.labPending && (
+          <div className="sa-pad sa-mut">Measured {ok.length} of {r.lab.length} sample pages.{ok.length < r.lab.length ? " Each page that was not measured says why." : ""}{ok.length < r.lab.length && onRetry && <button type="button" className="sa-btn" style={{ marginLeft: 10 }} onClick={onRetry}>Retry</button>}</div>
+        )}
         {r.lab.length ? (
           <div className="sa-scroll"><table>
             <thead><tr><th>Page</th><th className="r">Main content</th><th className="r">Server</th><th className="r">Layout shift</th><th className="r">Weight</th><th className="r">Requests</th><th className="r">Console errors</th></tr></thead>

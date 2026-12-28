@@ -36,6 +36,7 @@
  * ============================================================================
  */
 
+import { sharedGet } from "@/lib/shared-get";
 import SetupNotice from "@/components/dashboard/SetupNotice";
 import SetupChecklist from "@/components/dashboard/SetupChecklist";
 import PlanCard from "@/components/dashboard/PlanCard";
@@ -213,9 +214,9 @@ const AGENT_META_LEFT: AgentMeta[] = [
 ];
 const AGENT_META_RIGHT: AgentMeta[] = [
   { id: "seo", name: "Mr. SEO", role: "SEO Checks", icon: Search, color: "#22c55e" },
-  { id: "story", name: "Mr. Story", role: "Web Stories", icon: BookOpen, color: "#6366f1" },
+  { id: "story", name: "Mr. Story", role: "Coming soon", icon: BookOpen, color: "#6366f1" },
   { id: "audit", name: "Mr. Audit", role: "Site Audit", icon: ShieldCheck, color: "#a855f7" },
-  { id: "social", name: "Miss Social", role: "Social Drafts", icon: Megaphone, color: "#ec4899" },
+  { id: "social", name: "Miss Social", role: "Coming soon", icon: Megaphone, color: "#ec4899" },
   { id: "leads", name: "Mr. Leads", role: "Lead Discovery", icon: UserRound, color: "#f97316" },
 ];
 
@@ -2710,7 +2711,7 @@ export default function MrLxwaDashboard({
       if (document.hidden) return;
       let busy = false;
       try {
-        const d = await fetch("/api/dashboard/activity", { cache: "no-store" }).then((r) => r.json());
+        const d = await sharedGet("/api/dashboard/activity");
         if (alive && d?.ok) {
           const ids = Array.from(new Set<string>((d.items as { agent: string; status: string }[]).filter((i) => i.status === "running").map((i) => i.agent)));
           busy = ids.length > 0;
@@ -2818,7 +2819,7 @@ export default function MrLxwaDashboard({
   // still image, same rule lib/live.ts's own useNow() doc comment states.
   const now = useNow(taskActive);
   useEffect(() => {
-    for (const t of live.tasks) live.loadTask(t.task_id);
+    live.loadMany(live.tasks.map((t) => t.task_id));
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [live.tasks.length]);
   // Real counts for the sidebar's System Status card — was 4 hardcoded numbers ("8 / 10", "7",

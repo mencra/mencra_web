@@ -3,7 +3,7 @@ import { useEffect, useState } from "react";
 
 /** Today's sending at a glance, then the rules Mr. WhatsApp sends by. */
 
-type Pacing = { limit: number; sentToday: number; waiting: number; nextAt: string | null; hold: string | null; from: number; to: number; gapMin: number; gapMax: number };
+type Pacing = { limit: number; monthly: number; sentToday: number; waiting: number; nextAt: string | null; hold: string | null; from: number; to: number; gapMin: number; gapMax: number };
 
 const when = (iso: string) => new Date(iso).toLocaleString("en-US", { weekday: "short", hour: "numeric", minute: "2-digit" });
 
@@ -24,7 +24,7 @@ export default function SendingInfo() {
     ["When a first message goes", [
       `One person at a time, ${gap} minutes apart.`,
       `Only between ${hours}. You can change this in Settings, under Sending.`,
-      "New people per day: 5 on the trial and Pro, 20 on Max.",
+      "New people per day: 5 on the trial, 10 on Pro, 25 on Max.",
       "A newly linked number also has a safety limit on automatic messages: 20 on the first day, rising slowly.",
     ]],
     ["When sending pauses", [
@@ -50,7 +50,7 @@ export default function SendingInfo() {
         <section className="rounded-xl bg-white p-4" style={{ border: "1px solid #e9edef" }}>
           <div className="flex items-baseline justify-between gap-3">
             <b className="text-[14px]">Today</b>
-            <span className="text-[13px] tabular-nums">{p.sentToday} of {p.limit} new people messaged</span>
+            <span className="text-[13px] tabular-nums">{p.sentToday} of {p.limit} first messages (plan {p.monthly} a month)</span>
           </div>
           <div className="mt-2 h-1.5 overflow-hidden rounded-full" style={{ background: "#e9edef" }}>
             <div className="h-full rounded-full" style={{ background: "#1b1a18", width: `${p.limit ? Math.min(100, (p.sentToday / p.limit) * 100) : 0}%` }} />

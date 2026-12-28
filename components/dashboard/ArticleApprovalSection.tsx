@@ -405,6 +405,17 @@ export default function ArticleApprovalSection({
     }
   };
 
+  // Drafts save by themselves 4 s after typing stops (developer guide P5). Never for a live article.
+  useEffect(() => {
+    if (!dirty || busy || item?.status !== "awaiting_approval" || !title.trim() || !body.trim()) return;
+    const timer = setTimeout(() => {
+      const sent = { body, title };
+      void fetch(`/api/content/${id}`, { method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify(sent) })
+        .then((r) => r.json()).then((d) => { if (d.ok) { setSavedBody(sent.body); setSavedTitle(sent.title); } }).catch(() => {});
+    }, 4000);
+    return () => clearTimeout(timer);
+  }, [body, title, dirty, busy, item?.status, id]);
+
   /** Renames the URL. The server does the slugifying and owns the uniqueness rule (one site
    *  cannot have two articles on one URL — migration 019's index), so this just sends what was
    *  typed and shows whatever comes back. */
@@ -452,6 +463,7 @@ export default function ArticleApprovalSection({
 
   const approve = async () => {
     if (dirty) { toast("Save your changes before publishing.", "info"); return; }
+    if (!(await confirmAction({ title: "Publish this article?", body: `"${title}" will go live on your website.${seo ? ` SEO score ${seo.score}, ${seo.issues.length} issue(s) to look at.` : ""}`, confirmLabel: "Publish now" }))) return;
     setBusy("approve");
     try {
       const res = await fetch(`/api/content/${id}/approve`, { method: "POST" });
@@ -626,6 +638,9 @@ export default function ArticleApprovalSection({
             /* No inner scroll frame any more: the article scrolls with the page, like a real
                published post, instead of inside a 80vh box. */
             <div className="aa-sheet">
+              {!!(item.meta as any)?.publishError && item.status !== "published" && (
+                <p role="alert" className="px-4 py-3 text-[13px] text-red-700">Publishing failed: {(item.meta as any).publishError} Press Approve &amp; Publish to retry.</p>
+              )}
               <div className="aa-hero">
                 <h1 className="aa-hero-title">{title || "Untitled"}</h1>
                 {meta.metaDescription && <p className="aa-hero-sub">{meta.metaDescription}</p>}

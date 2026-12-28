@@ -1,7 +1,7 @@
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { auditFacts, extractFacts, summarizeAudit, topIssues, SCORE_VERSION, type AuditIssue, type AuditPage, type AuditResult } from "../lib/audit/checks.js";
-import { auditTarget, chooseUrls, fetchAllPages, fetchSiteContext, DEFAULT_PAGE_LIMIT } from "../lib/audit/fetchSite.js";
+import { auditTarget, blogLinks, chooseUrls, fetchAllPages, fetchSiteContext, DEFAULT_PAGE_LIMIT } from "../lib/audit/fetchSite.js";
 import { checkLinks, type LinkRun } from "../lib/audit/links.js";
 import { runBrowserAudit, issuesFromLab, type BrowserRun, type PageLab } from "../lib/audit/devtools.js";
 import { fetchFieldData, issuesFromField, type FieldData } from "../lib/audit/crux.js";
@@ -69,7 +69,7 @@ export class AuditAgent extends Agent {
 
     const { data: crawledRows } = await supabase.from("site_pages").select("url").eq("tenant_id", tenantId).limit(limit * 2);
     const moved = (u: string) => rehost(u, origin) ?? u;
-    const urls = chooseUrls(origin, site.sitemapUrls?.map(moved) ?? null, (crawledRows ?? []).map((r: any) => moved(String(r.url))), limit);
+    const urls = chooseUrls(origin, site.sitemapUrls?.map(moved) ?? null, [...(await blogLinks(origin)), ...(crawledRows ?? []).map((r: any) => moved(String(r.url)))], limit);
 
     ctx.onProgress({ phase: "fetch", label: `Checking ${urls.length} pages…`, done: 0, total: urls.length, at: new Date().toISOString() });
 

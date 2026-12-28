@@ -209,9 +209,9 @@ export const SERVICE_SEO: Record<string, ServiceSeo> = {
   },
 
   "images-and-social": {
-    metaTitle: "AI Article Images, Web Stories, Social Drafts | MenCra",
-    metaDescription: "Pictures for each article heading, a Google Web Story and draft posts for Facebook, Instagram, LinkedIn and X for you to review. Try free for 7 days.",
-    h1: "AI article images, web stories and social post drafts",
+    metaTitle: "AI Article Images for Your Blog | MenCra",
+    metaDescription: "A main picture and section pictures for every article, ready for you to review. Web Stories and social drafts are coming soon. Try free for 7 days.",
+    h1: "AI article images for your blog",
     phrase: "AI article images",
     what: "an AI image and web story maker",
     answer: "An AI article image maker creates a main picture and section pictures for each article, plus a Google Web Story and draft social posts. MenCra does this with Mr. Image when you order an article in the chat. You review everything, and nothing is posted for you.",

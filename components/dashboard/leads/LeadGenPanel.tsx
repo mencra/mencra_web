@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import { useEffect, useRef, useState } from "react";
 import { entitlement, LEADS_PER_RUN_DEFAULT } from "@/lib/plan-limits";
 import { Check, Sparkles, TriangleAlert, X } from "lucide-react";
@@ -34,7 +35,7 @@ export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onSt
   // The starting number follows the plan (10 / 30 / 50); once the person moves the slider it is theirs.
   const touched = useRef(false);
   useEffect(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => {
+    sharedGet("/api/plan").then((d) => {
       if (d?.ok && !touched.current) setCount(LEADS_PER_RUN_DEFAULT[entitlement(d.plan, d.createdAt ?? null).tier]);
     }).catch(() => {});
   }, []);

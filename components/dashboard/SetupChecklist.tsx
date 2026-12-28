@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Check, ChevronDown, CircleDashed, Loader2, TriangleAlert } from "lucide-react";
@@ -18,7 +19,7 @@ export default function SetupChecklist() {
   const nextIn = useRef<number | null>(10_000);
 
   const load = useCallback(async () => {
-    const d = await fetch("/api/setup", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    const d = await sharedGet("/api/setup", 2000).catch(() => null);
     if (!d?.ok) return;
     setSteps(d.steps);
     // 2026-12-22 egress audit: this used to ask every 10 s for as long as the page was open, even after every step was done and nothing was shown. Now: once

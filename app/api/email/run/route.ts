@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import crypto from "crypto";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -30,7 +31,7 @@ export async function POST(request: NextRequest) {
     admin.from("integrations").select("tenant_id").eq("type", "gmail").eq("status", "connected"),
   ]);
   const error = sending.error ?? mailboxes.error;
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   // Replies are looked for on every connected mailbox, even with automatic sending off. Shuffled, so when the budget runs out it is not always the same tenants left waiting.
   const sends = new Set((sending.data ?? []).map((r) => r.tenant_id as string));

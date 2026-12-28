@@ -35,6 +35,29 @@ const HOW = [
   "You get a daily summary on days with activity.",
 ];
 
+/** Each line describes a check that exists in the product's own code. */
+const METHOD: [string, string[]][] = [
+  ["Finding leads", [
+    "The team searches the public web for businesses that match the buyer you describe, and reads their own websites.",
+    "It looks for a contact the business itself has published. A website it cannot read is marked for you to review, not guessed.",
+    "You can rate each lead, so you can say which ones are no use to you.",
+  ]],
+  ["Writing articles", [
+    "Each draft is written from what your website says about your business, for a keyword researched first.",
+    "Checks run before publishing: title, headings, links, readability and words you told it never to use. A draft that fails a blocking check is not published.",
+    "You read it, edit it and approve it. A topic you already covered is refused instead of written twice.",
+  ]],
+  ["Messaging on WhatsApp and email", [
+    "First messages go only inside your sending hours, with a pause between one person and the next.",
+    "Each plan has a daily and a monthly maximum, and a newly linked number starts lower.",
+    "Anyone who asks to stop is not messaged again, and an automatic greeting is not counted as a reply.",
+  ]],
+  ["Auditing your website", [
+    "The audit opens your pages and lists what is wrong, page by page, with what to change.",
+    "When a speed test could not run, the report says it was not measured. It does not fill in a number.",
+  ]],
+];
+
 const CONTROL = [
   "Automatic messaging stays off until you switch it on.",
   "Articles wait for your approval unless you turn on auto-publish.",
@@ -44,7 +67,7 @@ const CONTROL = [
 
 const LIMITS = [
   `${BRAND.name} does not guarantee sales or search rankings.`,
-  `${BRAND.name} does not post to social media. It writes drafts and you publish them.`,
+  `${BRAND.name} does not post to social media. You publish what you approve; social drafts and Web Stories are coming soon.`,
   "A paid plan renews every month until you stop it, and you can stop at any time.",
 ];
 
@@ -89,6 +112,13 @@ export default function AboutPage() {
           <section className="pad narrow">
             <h2 className="mid">How it works</h2>
             <ul className="ticks">{HOW.map((x) => <li key={x}>{x}</li>)}</ul>
+            <h2 className="mid">How the work is checked</h2>
+            {METHOD.map(([title, lines]) => (
+              <div key={title}>
+                <h3 style={{ marginTop: 24, fontWeight: 700 }}>{title}</h3>
+                <ul className="ticks">{lines.map((x) => <li key={x}>{x}</li>)}</ul>
+              </div>
+            ))}
             <h2 className="mid">Who it is for</h2>
             <ul className="ticks">{FOR.map((x) => <li key={x}>{x}</li>)}</ul>
             <h2 className="mid">You stay in control</h2>

@@ -1,3 +1,5 @@
+import { isAutoReply } from "@/lib/auto-reply";
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -10,17 +12,22 @@ export async function GET(req: NextRequest) {
   const tenantId = await getCurrentTenantId(supabase);
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
 
-  const leadId = req.nextUrl.searchParams.get("leadId");
+  const leadId = req.nextUrl.searchParams.get("leadId") ?? req.nextUrl.searchParams.get("lead_id");
 
   if (leadId) {
     const { data, error } = await supabase
       .from("outreach_messages")
-      .select("id, direction, status, body, answered_by, created_at, sent_at, delivered_at, read_at")
+      .select("*")
       .eq("tenant_id", tenantId)
       .eq("lead_id", leadId)
       .order("created_at", { ascending: true });
-    if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
-    return NextResponse.json({ ok: true, thread: data });
+    if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
+    // Guide P4: automatic replies get an "Auto" chip.
+    const thread = (data ?? []).map((m: any) => ({
+      id: m.id, direction: m.direction, status: m.status, body: m.body, answered_by: m.answered_by, created_at: m.created_at,
+      sent_at: m.sent_at, delivered_at: m.delivered_at, read_at: m.read_at, is_auto: m.direction === "in" && (m.is_auto ?? isAutoReply(m.body)),
+    }));
+    return NextResponse.json({ ok: true, thread });
   }
 
   // Inbox: pull recent messages and fold to one-per-lead in code (PostgREST has no DISTINCT ON).
@@ -30,7 +37,7 @@ export async function GET(req: NextRequest) {
     .eq("tenant_id", tenantId)
     .order("created_at", { ascending: false })
     .limit(400);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
 
   // Per lead: the last message (for the preview + ordering), and `unanswered` — how many of their
   // incoming messages are newer than our last outgoing (the WhatsApp-style unread count that

@@ -1,3 +1,4 @@
+import { buildCsp } from "./lib/csp.mjs";
 import path from "path";
 import { fileURLToPath } from "url";
 
@@ -30,30 +31,12 @@ const nextConfig = {
   },
   // Security headers on every response (website audit, 2026-11-16: only HSTS was set, and the login page could be framed by any site).
   //  - frame-ancestors 'none' + X-Frame-Options: nothing may embed this app in a frame (clickjacking). The app embeds no iframes of its own.
-  //  - script-src keeps 'unsafe-inline' because Next.js writes inline bootstrap scripts; a nonce-based CSP is the next step.
+  //  - script-src: see lib/csp.mjs.
   //  - connect-src is https:/wss: because the dashboard talks to Supabase, the agent server (Socket.io) and Google.
   //  - microphone=(self) is kept for the voice input in the chat.
   async headers() {
-    const csp = [
-      "default-src 'self'",
-      // www.googletagmanager.com: the owner's Google Tag Manager (components/Analytics.tsx).
-      // checkout.razorpay.com: the Razorpay payment window script (components/dashboard/BillingSection.tsx); its iframe and calls are covered by frame-src/connect-src https:.
-  // accounts.google.com/gsi/*: Google One Tap (components/GoogleOneTap.tsx) loads its script and styles from there; connect-src and frame-src already allow https:.
-      `script-src 'self' 'unsafe-inline' https://accounts.google.com/gsi/client https://www.googletagmanager.com https://checkout.razorpay.com${process.env.NODE_ENV === "production" ? "" : " 'unsafe-eval'"}`,
-      "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://accounts.google.com/gsi/style",
-      "font-src 'self' data: https://fonts.gstatic.com",
-      "img-src 'self' data: blob: https:",
-      "media-src 'self' blob: https:",
-      // localhost is for the dev server only; a production page has no reason to talk to a program on the visitor's own computer.
-      `connect-src 'self' https: wss:${process.env.NODE_ENV === "production" ? "" : " http://localhost:* ws://localhost:*"}`,
-      "frame-src 'self' https: blob: data:",
-      // PostHog session replay compresses in a worker made from a blob.
-      "worker-src 'self' blob:",
-      "frame-ancestors 'none'",
-      "base-uri 'self'",
-      "form-action 'self'",
-      "object-src 'none'",
-    ].join("; ");
+    // With CSP_NONCE=1 the policy is set per request by middleware.ts instead.
+    const csp = buildCsp();
     return [
       // Pictures: kept by the browser for a week, then refreshed in the background. Without this they are asked for again on every visit.
       ...["shots", "art", "agents", "brand"].map((dir) => ({ source: `/${dir}/:file*`, headers: [{ key: "Cache-Control", value: "public, max-age=2592000, stale-while-revalidate=31536000" }] })),
@@ -63,7 +46,7 @@ const nextConfig = {
       {
         source: "/:path*",
         headers: [
-          { key: "Content-Security-Policy", value: csp },
+          ...(process.env.CSP_NONCE === "1" ? [] : [{ key: "Content-Security-Policy", value: csp }]),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

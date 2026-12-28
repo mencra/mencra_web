@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import { useEffect, useState } from "react";
 import type { ActivityItem } from "@/lib/activity";
 import { AgentRow } from "./agent-ui";
@@ -11,18 +12,21 @@ export default function AgentWork() {
   const [now, setNow] = useState(() => Date.now());
   useEffect(() => {
     let alive = true;
-    const load = async () => {
-      if (document.hidden) return;
-      const d = await fetch("/api/dashboard/activity", { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+    let ticks = 0, busy = true;
+    const load = async (now = false) => {
+      // Developer guide P17: every 5 s only while a job runs, every 30 s when idle.
+      if (document.hidden || (!now && !busy && ++ticks % 6 !== 0)) return;
+      const d = await sharedGet("/api/dashboard/activity").catch(() => null);
       if (!alive) return;
-      if (d?.ok) setItems(d.items);
+      if (d?.ok) { setItems(d.items); busy = d.items.some((i: any) => i.status === "running" || i.status === "queued"); }
       setFailed(!d?.ok);
       setNow(Date.now());
     };
-    void load();
-    const t = setInterval(load, 5000);
-    document.addEventListener("visibilitychange", load);
-    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", load); };
+    const wake = () => void load(true);
+    wake();
+    const t = setInterval(() => void load(), 5000);
+    document.addEventListener("visibilitychange", wake);
+    return () => { alive = false; clearInterval(t); document.removeEventListener("visibilitychange", wake); };
   }, []);
   if (!items && !failed) return null;
 

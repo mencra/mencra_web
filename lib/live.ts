@@ -980,6 +980,9 @@ export interface WorkspaceSource {
   getTask(taskId: string, tenantId: string): Promise<{ task: TaskRow; steps: StepRow[] }>;
   /** The shape of `GET /brain/tasks/:id/events` — the recording, oldest first. */
   getEvents(taskId: string, tenantId: string): Promise<RecordedRow[]>;
+  /** Steps and recordings of several tasks in two requests (developer guide P17). `complete` is false when the
+   *  database's row cap may have cut the recording, and the caller then reads task by task. */
+  getMany?(taskIds: string[], tenantId: string): Promise<{ steps: (StepRow & { task_id: string })[]; events: (RecordedRow & { task_id: string })[]; complete: boolean }>;
 }
 
 /** The default. Reads the same three tables the brain routes read, through the browser client,
@@ -1034,6 +1037,21 @@ export function supabaseSource(): WorkspaceSource {
         .limit(EVENTS_LIMIT);
       if (error) throw new Error(error.message);
       return ((data ?? []) as RecordedRow[]).reverse();
+    },
+    async getMany(taskIds, tenantId) {
+      const page = (from: number) => db.from("task_events").select("id, task_id, at, kind, agent_id, step_id, message_user, message_dev, payload").in("task_id", taskIds).eq("tenant_id", tenantId).order("id", { ascending: false }).range(from, from + 999);
+      const steps = await db.from("task_steps").select("id, task_id, no, agent_id, action, status, error, started_at, finished_at, optional, output").in("task_id", taskIds).order("no");
+      if (steps.error) throw new Error(steps.error.message);
+      const rows: any[] = [];
+      let complete = false;
+      // The database returns at most 1000 rows at a time.
+      for (let n = 0; n < 4 && !complete; n++) {
+        const events = await page(n * 1000);
+        if (events.error) throw new Error(events.error.message);
+        rows.push(...((events.data ?? []) as any[]));
+        complete = (events.data ?? []).length < 1000;
+      }
+      return { steps: (steps.data ?? []) as any[], events: rows.reverse(), complete };
     },
   };
 }
@@ -1094,6 +1112,7 @@ export type UseLive = {
   loading: boolean;
   reload: () => void;
   loadTask: (taskId: string) => void;
+  loadMany: (taskIds: string[]) => void;
   source: WorkspaceSource;
 };
 
@@ -1151,6 +1170,32 @@ export function useLiveEvents(tenantId: string | null, opts?: { source?: Workspa
       void pull(taskId, true);
     },
     [pull],
+  );
+
+  /** Every task not yet loaded, fetched together. */
+  const loadMany = useCallback(
+    async (taskIds: string[]) => {
+      const ids = taskIds.filter((id) => !hydrated.current[id]);
+      if (!ids.length || !tenantId) return;
+      if (!source.getMany || ids.length === 1) { ids.forEach(loadTask); return; }
+      ids.forEach((id) => { hydrated.current[id] = true; });
+      try {
+        const { steps, events, complete } = await source.getMany(ids, tenantId);
+        if (!alive.current) return;
+        if (!complete) { ids.forEach((id) => void pull(id, true)); return; }
+        setState((s) => ids.reduce((acc, id) => {
+          const task = acc.byTask[id];
+          if (!task) return acc;
+          const withSteps = hydrateTask(acc, { task: { id, tenant_id: tenantId, status: task.status } as TaskRow, steps: steps.filter((x) => x.task_id === id) });
+          const list = events.filter((x) => x.task_id === id).map((r) => eventFromRow(r, id, tenantId)).filter(Boolean) as IncomingEvent[];
+          return list.length ? foldAll(withSteps, list) : withSteps;
+        }, s));
+      } catch (err: any) {
+        ids.forEach((id) => { delete hydrated.current[id]; });
+        if (alive.current) setError(err?.message ?? "Could not reach the brain.");
+      }
+    },
+    [source, tenantId, loadTask, pull],
   );
 
   /* ── cold start: a page refresh mid-run must show the truth, not an empty panel ─────── */
@@ -1309,7 +1354,7 @@ export function useLiveEvents(tenantId: string | null, opts?: { source?: Workspa
     [state],
   );
 
-  return { tasks, byTask: state.byTask, connected, error, loading, reload, loadTask, source };
+  return { tasks, byTask: state.byTask, connected, error, loading, reload, loadTask, loadMany, source };
 }
 
 /* ── replay ────────────────────────────────────────────────────────────────────────────── */

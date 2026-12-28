@@ -208,7 +208,8 @@ export function mountBrain(app: Express): void {
       });
     }
     // Irreversibility is a property of the action, not a claim the caller gets to make.
-    intent.irreversible = action.spec.irreversible || intent.delivery === "publish";
+    // Every order from chat creates, sends, publishes or spends quota, so it waits for a yes (owner, 2026-12-28; guide P8).
+    intent.irreversible = true;
     intent.agent = action.agent_id;
 
     const planned = makePlan(intent, reg);

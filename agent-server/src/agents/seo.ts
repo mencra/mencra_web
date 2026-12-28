@@ -254,8 +254,7 @@ async function loadDraft(tenantId: string, d: Record<string, any>): Promise<Draf
 
   if (!itemId) {
     throw new Error(
-      "No article was found to check: no draft and no article id. " +
-        "(It should have come from the writing step.)",
+      "No article was found to check today.",
     );
   }
 

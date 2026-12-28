@@ -191,6 +191,8 @@ export class AnalystAgent extends Agent {
           "For each: the name as THEY write it, the URL from the list above that sells it (copy it exactly, never invent one),",
           'and kind: "product" or "service".',
           "Do not list blog posts, news, careers, policies or contact pages. Do not merge two different offerings into one.",
+          "A button, menu label, slogan or call to action ('Chat with us', 'Get started', 'Simple and fast') is NOT an offering.",
+          "Prefer offerings with their own page, price or package. When the page states a price or who it fits, put that in the name, e.g. 'Payroll setup from $200, up to 20 staff'. Never invent a price.",
           "If the pages do not show any offering, return an empty list.",
           "",
           'Reply with ONLY JSON: {"offerings":[{"name":"...","url":"...","kind":"service"}]}',
@@ -213,6 +215,9 @@ export class AnalystAgent extends Agent {
         const page = o?.url ? byUrl.get(normalizeUrl(String(o.url))) : undefined;
         // No known page AND the name never appears in any crawled text = invented. Drop it.
         if (!page && !haystack.includes(key)) continue;
+
+        // Guide P11: short screen labels and slogans are not products.
+        if (/^(chat with|get started|learn more|read more|sign ?up|log ?in|contact us|click here|book now|simple and)\b/i.test(name)) continue;
 
         seen.add(key);
         offerings.push({

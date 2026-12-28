@@ -7,6 +7,7 @@
  *  - Chat: /api/chat already streams; swap canned brain for NVIDIA NIM (Lightning) call.
  *  - Payments: replace applyPlan() with Paddle/LemonSqueezy checkout + webhooks.
  */
+import { sharedGet } from "@/lib/shared-get";
 import { mailCache } from "@/lib/mail-cache";
 import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { CheckCircle2, Info, X, XCircle } from "lucide-react";
@@ -187,8 +188,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // The team's memory now lives in the DB (migration 010) instead of localStorage,
         // which signing out deletes — that's why logging out looked like it erased
         // everything the team had learned.
-        fetch("/api/memory")
-          .then((r) => r.json())
+        sharedGet("/api/memory")
           .then((d) => { if (d?.ok && Array.isArray(d.facts)) setS(prev => ({ ...prev, memory: d.facts })); })
           .catch(() => {});
 
@@ -197,8 +197,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         // which would read as "not onboarded" and bounce a real user back into the wizard.
         // The DB is still the source of truth here, so a fresh browser doesn't show "Free"
         // to someone who is paying (and being rationed accordingly by agent-server).
-        fetch("/api/plan")
-          .then((r) => r.json())
+        sharedGet("/api/plan", 15000)
           .then((d) => {
             if (d?.ok && d.plan && PLANS[d.plan]) {
               setS(prev => ({ ...prev, plan: d.plan }));

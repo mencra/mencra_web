@@ -32,6 +32,8 @@
  *  the right answer is a refusal, not a sentence. Answering a question we CAN answer is a
  *  phrasing problem, and phrasing belongs to the model.
  */
+import { planUsage } from "@/lib/plan-usage";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { setupProgress } from "@/lib/setup-progress";
 import { AUDIT_TOPICS, runProblem, shapeAudit, type AuditJobRow, type AuditPast, type AuditRow } from "./chat-audit";
 import type { SupabaseClient } from "@supabase/supabase-js";
@@ -59,6 +61,7 @@ export const LOOKUP_SCHEDULE = "lookup_schedule";
 export const LOOKUP_BUSINESS = "lookup_business_profile";
 export const LOOKUP_OUTREACH = "lookup_outreach";
 export const LOOKUP_WHATSAPP_ACTIVITY = "lookup_whatsapp_activity";
+export const LOOKUP_PLAN = "lookup_plan_usage";
 
 export function isReadTool(name: string | null | undefined): boolean {
   return typeof name === "string" && name.startsWith(READ_PREFIX);
@@ -205,6 +208,16 @@ const RAW_READ_TOOLS: ChatTool[] = [
   {
     type: "function",
     function: {
+      name: LOOKUP_PLAN,
+      description:
+        "Look up the customer's MenCra plan, when it renews, and how much of each monthly limit is used and left. " +
+        'Call this for "mera plan kya hai", "kitna bacha hai", "what is left this month", "my usage".',
+      parameters: { type: "object", properties: {}, required: [], additionalProperties: false },
+    },
+  },
+  {
+    type: "function",
+    function: {
       name: LOOKUP_BUSINESS,
       description:
         "Look up what this product has learned about the customer's business from their own website — what they do, " +
@@ -304,6 +317,7 @@ export async function runReadTool(
       case LOOKUP_PAGES: return await lookupPages(supabase, tenantId, typeof args?.query === "string" ? args.query : "");
       case LOOKUP_ANALYTICS: return await lookupAnalytics(supabase, tenantId, String(args?.source ?? "all"));
       case LOOKUP_SCHEDULE: return await lookupSchedule(supabase, tenantId);
+      case LOOKUP_PLAN: return { ok: true, tool: LOOKUP_PLAN, data: await planUsage(createAdminClient(), tenantId) };
       case LOOKUP_BUSINESS: return await lookupBusiness(supabase, tenantId);
       case LOOKUP_OUTREACH: return await lookupOutreach(supabase, tenantId, typeof args?.focus === "string" ? args.focus : "all");
       case LOOKUP_WHATSAPP_ACTIVITY: return await lookupWhatsappActivity(tenantId, typeof args?.focus === "string" ? args.focus : "all");

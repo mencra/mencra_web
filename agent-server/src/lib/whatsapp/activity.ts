@@ -14,6 +14,7 @@
  *
  *  The rules mirrored here are the SAME ones the senders enforce (autoReply.ts, outbound.ts, followup.ts);
  *  this file only explains them, it never sends. buildOverview is pure: rows and a clock in, answer out. */
+import { isAutoReply } from "./autoDetect.js";
 import { supabase } from "../../supabase.js";
 import { getWhatsappSettings, type WhatsappSettings } from "../outreach/settings.js";
 import { dailyAutoSendCount, warmupCap, reactiveCeiling } from "./autoReply.js";
@@ -453,7 +454,11 @@ export async function loadOverview(tenantId: string, nowMs = Date.now(), opts: {
     supabase.from("outreach_messages").select("lead_id, direction, answered_by, created_at").eq("tenant_id", tenantId).gte("created_at", since).order("created_at", { ascending: false }).limit(2000),
     supabase.from("wa_outbound_queue").select("lead_id, scheduled_at, status, reason, updated_at").eq("tenant_id", tenantId).or(`status.in.(pending,sending),and(status.eq.skipped,updated_at.gte.${new Date(nowMs - 86_400_000).toISOString()})`).limit(300),
   ]);
-  const messages = (msgs ?? []) as MsgRow[];
+  // Guide P4: automatic replies are not replies. Only inbound bodies are read, to tell them apart.
+  const { data: inbound } = await supabase.from("outreach_messages").select("lead_id, created_at, body")
+    .eq("tenant_id", tenantId).eq("direction", "in").gte("created_at", since).order("created_at", { ascending: false }).limit(1000);
+  const auto = new Set((inbound ?? []).filter((r: any) => isAutoReply(r.body ?? "")).map((r: any) => `${r.lead_id}|${r.created_at}`));
+  const messages = ((msgs ?? []) as MsgRow[]).filter((m) => !(m.direction === "in" && auto.has(`${m.lead_id}|${m.created_at}`)));
   const queueRows = (queue ?? []) as QueueRow[];
   // The AI's own words, last 24 h, for the repeat / holding check. Bounded, and read only here — the
   // 7-day message query above deliberately carries no bodies.

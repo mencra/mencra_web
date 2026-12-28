@@ -1,3 +1,5 @@
+import { publishBlockers } from "@/lib/publish-gate";
+import { articleFields } from "@/lib/article-payload";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -24,7 +26,7 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const { data: item, error: fetchErr } = await supabase
     .from("content_items")
-    .select("id, tenant_id, type, title, body, status, meta")
+    .select("id, tenant_id, type, title, body, status, meta, primary_keyword, slug")
     .eq("id", id)
     .eq("tenant_id", tenantId)
     .single();
@@ -49,6 +51,18 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     return NextResponse.json({ ok: true, part: true, url: null });
   }
 
+  if (item.type === "article") {
+    const blockers = publishBlockers({ title: item.title, body: item.body, keyword: item.primary_keyword, slug: item.slug, metaDescription: articleFields(item.title, item.body, prevMeta).metaDescription });
+    // Guide 6.5: no second article on the same keyword. Offer to update the old one.
+    const same = String(item.primary_keyword ?? "").trim().toLowerCase().replace(/\s+/g, " ");
+    if (same) {
+      const { data: others } = await supabase.from("content_items").select("title, primary_keyword").eq("tenant_id", tenantId).eq("type", "article").eq("status", "published").neq("id", id).limit(500);
+      const twin = (others ?? []).find((o: any) => String(o.primary_keyword ?? "").trim().toLowerCase().replace(/\s+/g, " ") === same);
+      if (twin) blockers.push(`You already published an article on this keyword ("${(twin as any).title}"). Update that one instead.`);
+    }
+    if (blockers.length) return NextResponse.json({ ok: false, blockers, error: `This article cannot be approved yet: ${blockers.join(" ")}` }, { status: 422 });
+  }
+
   const result = await publishContentItem(supabase, tenantId, item);
 
   if (result.ok) {
@@ -61,7 +75,8 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     const kids = await settleChildren(supabase, tenantId, id, "approved");
     return NextResponse.json({ ok: true, url: result.url ?? null, children: kids });
   } else {
-    await supabase.from("content_items").update({ status: "failed", meta: { ...prevMeta, publishError: result.error } }).eq("id", id);
+    // The draft stays where it can be approved again (Retry); the reason is shown to the owner.
+    await supabase.from("content_items").update({ meta: { ...prevMeta, publishError: result.error } }).eq("id", id);
     return NextResponse.json({ ok: false, error: result.error }, { status: 502 });
   }
 }

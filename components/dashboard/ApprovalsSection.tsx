@@ -146,7 +146,7 @@ export default function ApprovalsSection({
   /** Show only this kind of item (the Articles page passes "article"): the counts, the filters and the list then cover articles only. Their pictures and stories still sit under their article. */
   onlyType?: string;
 } = {}) {
-  const { act, report, toast } = useStore();
+  const { act, report, toast, confirmAction } = useStore();
   const [items, setItems] = useState<ContentItem[]>(initialItems ?? []);
   const [loading, setLoading] = useState(!initialItems);
   const [busy, setBusy] = useState<string | null>(null);
@@ -250,6 +250,8 @@ export default function ApprovalsSection({
   /* ---- real actions (unchanged) ------------------------------------------------------- */
 
   const approve = async (c: ContentItem) => {
+    // Nothing goes live on one click (developer guide P15, W6).
+    if (c.type === "article" && !(await confirmAction({ title: "Publish this article?", body: `"${c.title}" will go live on your website.`, confirmLabel: "Publish now" }))) return;
     setBusy(c.id);
     try {
       const res = await fetch(`/api/content/${c.id}/approve`, { method: "POST" });
@@ -271,7 +273,7 @@ export default function ApprovalsSection({
         }
       } else {
         toast(`${c.type === "social" ? "Couldn't approve" : "Publish failed"}: ${data.error}`, "error");
-        if (res.status === 502) patchItem(c.id, { status: "failed", meta: { ...(c.meta ?? {}), publishError: data.error } });
+        if (res.status === 502) patchItem(c.id, { meta: { ...(c.meta ?? {}), publishError: data.error } });
       }
     } catch {
       toast("Network error — try again.", "error");
@@ -503,6 +505,13 @@ export default function ApprovalsSection({
                               {k.type === "image_set" && (k.meta?.images?.length ?? 0) > 0 ? `${k.meta!.images!.length} images` : TYPE_LABEL[k.type] ?? k.type}
                             </button>
                           ))}
+                        </div>
+                      )}
+                      {/* guide P5: why it did not go out, and one press to try again */}
+                      {c.status !== "published" && c.meta?.publishError && (
+                        <div className="mt-1 flex flex-wrap items-center gap-2 text-[11.5px]" style={{ color: "#b42318" }} onClick={(e) => e.stopPropagation()}>
+                          <span className="min-w-0 break-words">Publishing failed: {c.meta.publishError}</span>
+                          <button type="button" className="rounded-full border px-2.5 py-1 font-semibold" disabled={busy === c.id} onClick={() => void approve(c)}>Retry</button>
                         </div>
                       )}
                       {c.meta?.publishedUrl && (

@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { entitlement } from "@/lib/plan-limits";
@@ -17,8 +18,8 @@ export default function SidebarUsage({ refreshKey = 0 }: { refreshKey?: number }
   const [acct, setAcct] = useState<{ plan: string | null; createdAt: string | null } | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAcct({ plan: d.plan, createdAt: d.createdAt ?? null })).catch(() => {});
-    fetch("/api/account/usage", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setRows(d.usage)).catch(() => {});
+    sharedGet("/api/plan").then((d) => d?.ok && setAcct({ plan: d.plan, createdAt: d.createdAt ?? null })).catch(() => {});
+    sharedGet("/api/account/usage").then((d) => d?.ok && setRows(d.usage)).catch(() => {});
   }, []);
   useEffect(() => {
     load();

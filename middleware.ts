@@ -1,3 +1,5 @@
+import { buildCsp } from "@/lib/csp.mjs";
+import { badId } from "@/lib/bad-id";
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { authUser } from "@/lib/supabase/auth-user";
@@ -8,6 +10,22 @@ import { authUser } from "@/lib/supabase/auth-user";
 /** Guards /dashboard/** server-side — replaces the old 350ms client-side redirect.
  *  Also refreshes the Supabase session cookie on every request. */
 export async function middleware(request: NextRequest) {
+  // Developer guide P23: a fresh nonce per page. Next reads it from the request's policy header and puts it on its own scripts.
+  let csp: string | undefined;
+  if (process.env.CSP_NONCE === "1" && !request.nextUrl.pathname.startsWith("/api/")) {
+    const nonce = btoa(crypto.randomUUID());
+    csp = buildCsp(nonce);
+    request.headers.set("x-nonce", nonce);
+    request.headers.set("Content-Security-Policy", csp);
+  }
+  const withCsp = (r: NextResponse) => { if (csp) r.headers.set("Content-Security-Policy", csp); return r; };
+  // Public pages are matched only for the policy above; they need no session work.
+  if (!/^\/(api|dashboard|onboarding)(\/|$)/.test(request.nextUrl.pathname)) return withCsp(NextResponse.next({ request }));
+
+  if (request.nextUrl.pathname.startsWith("/api/") && !request.nextUrl.pathname.startsWith("/api/onboarding")) {
+    return badId(request.nextUrl.pathname) ? NextResponse.json({ ok: false, error: "That id is not valid." }, { status: 400 }) : NextResponse.next();
+  }
+
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -65,13 +83,13 @@ export async function middleware(request: NextRequest) {
       // Returning a bare redirect threw those away, so the stale cookie survived and the
       // very next request repeated the same round trip.
       response.cookies.getAll().forEach((c) => redirectRes.cookies.set(c));
-      return redirectRes;
+      return withCsp(redirectRes);
     }
   } catch (err) {
     console.error("[middleware] auth.getUser() network error, failing open:", (err as Error).message);
   }
 
-  return response;
+  return withCsp(response);
 }
 
 // Narrowly scoped to routes that actually need an auth check or a refreshed session
@@ -86,5 +104,7 @@ export async function middleware(request: NextRequest) {
 // authenticate themselves (createClient + getCurrentTenantId, 401 on no session) and, being
 // route handlers, can write the refreshed cookie on their own.
 export const config = {
-  matcher: ["/dashboard/:path*", "/onboarding", "/api/onboarding/:path*"],
+  matcher: ["/dashboard/:path*", "/onboarding", "/api/onboarding/:path*", "/api/content/:id*", "/api/leads/:id*", "/api/tasks/:id*", "/api/chat/conversations/:id*",
+    // Every page, for the script nonce (CSP_NONCE=1).
+    "/((?!api|_next|ingest|.*\\..*).*)"],
 };

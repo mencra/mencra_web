@@ -1,4 +1,6 @@
 "use client";
+import BusinessProfile from "@/components/dashboard/BusinessProfile";
+import { BrandLogo } from "@/components/dashboard/BrandLogo";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import {
@@ -381,6 +383,8 @@ export default function SiteBrainSection() {
         </button>
       }
     >
+      <BrandLogo />
+      <BusinessProfile />
       {/* one clear answer to "is my brain good, and what do I do next?" */}
       <section className="sb-hero">
         <div className="sb-hero-top">

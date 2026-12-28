@@ -1,4 +1,5 @@
 "use client";
+import { sharedGet } from "@/lib/shared-get";
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { track } from "@/lib/analytics/track";
@@ -28,8 +29,8 @@ export default function PlanCard() {
   const [rows, setRows] = useState<Row[] | null>(null);
 
   const load = useCallback(() => {
-    fetch("/api/plan", { cache: "no-store" }).then((r) => r.json()).then((d) => d?.ok && setAcct({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
-    fetch("/api/account/usage", { cache: "no-store" }).then((r) => r.json()).then((d) => { if (d?.ok) { setRows(d.usage); } }).catch(() => {});
+    sharedGet("/api/plan").then((d) => d?.ok && setAcct({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+    sharedGet("/api/account/usage").then((d) => { if (d?.ok) { setRows(d.usage); } }).catch(() => {});
   }, []);
 
   useEffect(() => {

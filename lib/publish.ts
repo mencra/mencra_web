@@ -1,3 +1,4 @@
+import { articleFields, canonicalFor } from "@/lib/article-payload";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { marked } from "marked";
 import { decrypt } from "@/lib/crypto";
@@ -35,7 +36,16 @@ export async function publishContentItem(
   const webhook = integrations?.find((i) => i.type === "webhook");
 
   if (wp) return publishToWordPress(wp.encrypted_credentials as any, item);
-  if (webhook) return deliverWebhook(supabase, webhook.encrypted_credentials as any, tenantId, item, "publish");
+  if (webhook) {
+    // Guide P5: a site that is briefly unavailable (502, 503, 504) is tried again, with a longer wait each time.
+    let result = await deliverWebhook(supabase, webhook.encrypted_credentials as any, tenantId, item, "publish");
+    for (const wait of [2000, 6000]) {
+      if (result.ok || !/answered (502|503|504)/.test(result.error)) break;
+      await new Promise((r) => setTimeout(r, wait));
+      result = await deliverWebhook(supabase, webhook.encrypted_credentials as any, tenantId, item, "publish");
+    }
+    return result;
+  }
   return { ok: false, error: "No connected publishing destination (WordPress or webhook) — add one in Connect (/app/connect) first." };
 }
 
@@ -126,7 +136,11 @@ async function deliverWebhook(
 ): Promise<PublishResult> {
   try {
     const secret = creds.secret ? decrypt(creds.secret) : null;
-    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, body: item.body, action, account: tenantId, sentAt: new Date().toISOString() });
+    const { data: row } = await supabase.from("content_items").select("meta, slug").eq("id", item.id).eq("tenant_id", tenantId).maybeSingle();
+    // An unpublish has no body, so it carries only what names the article.
+    const fields = item.body ? articleFields(item.title, item.body, (row as any)?.meta ?? null) : { body: item.body };
+    const { data: live } = await supabase.from("content_items").select("slug, meta").eq("tenant_id", tenantId).eq("type", "article").eq("status", "published").neq("id", item.id).limit(30);
+    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, ...fields, canonical: canonicalFor((live ?? []).map((r: any) => ({ slug: r.slug, url: r.meta?.publishedUrl })), (row as any)?.slug), slug: (row as any)?.slug ?? undefined, action, account: tenantId, sentAt: new Date().toISOString() });
     const res = await fetch(creds.url, {
       method: "POST",
       headers: {

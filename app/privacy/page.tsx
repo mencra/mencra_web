@@ -49,7 +49,7 @@ export default function PrivacyPage() {
         <UL items={[
           "Hosting and database providers, which store your account and content securely.",
           "AI model providers, as described above.",
-          "Google, when you choose to connect Google sign-in, Calendar, Search Console or Analytics.",
+          "Google, when you choose to connect Google sign-in, Gmail, Calendar, Search Console, Analytics or Business Profile.",
           "WordPress or another site you connect, when you approve something to be published there.",
           "WhatsApp, through the number you link, when the assistant sends a message you have allowed.",
           "Razorpay, our payment provider, if you buy a paid plan online: it receives your payment details (such as card or UPI), which we do not see or store. We keep a record of each payment: its amount, date and the plan it bought.",
@@ -60,7 +60,7 @@ export default function PrivacyPage() {
       <section>
         <H2>5. Google user data</H2>
         <p>
-          If you connect your Google account, we request only the access needed for the feature you turn on: your basic profile to sign you in, read-only access to Search Console and Analytics reports, and Calendar access to find free times and create Google Meet events for calls with your leads. If you connect Gmail for email outreach, we request permission to send email from your address only; this permission does not let us read your inbox. If you also choose to let us read replies, we open only the conversations that start from an email we sent for you, to answer or hand them to you; we do not read, keep or use any other email.
+          If you connect your Google account, we request only the access needed for the feature you turn on: your basic profile to sign you in, read-only access to Search Console and Analytics reports, and Calendar access to find free times and create Google Meet events for calls with your leads. If you choose to connect Business Profile, we request access to your business listing. If you connect Gmail for email outreach, we request permission to send email from your address only; this permission does not let us read your inbox. If you also choose to let us read replies, we open only the conversations that start from an email we sent for you, to answer or hand them to you; we do not read, keep or use any other email.
           We use this data only to provide those features to you. {BRAND.name}&apos;s use and transfer of information received from Google APIs adheres to the{" "}
           <a className="text-[#5242d8] underline" href="https://developers.google.com/terms/api-services-user-data-policy" rel="noopener noreferrer" target="_blank">Google API Services User Data Policy</a>, including the Limited Use requirements. You can disconnect Google in{" "}
           {BRAND.name} at any time and remove our access at{" "}

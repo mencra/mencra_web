@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -75,7 +76,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
 
   const { data, error } = await supabase.from("leads").select("*").eq("id", id).eq("tenant_id", tenantId).maybeSingle();
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   if (!data) return NextResponse.json({ ok: false, error: "Lead not found." }, { status: 404 });
   const row = data as Record<string, unknown>;
   const detail: Record<string, unknown> = {};
@@ -122,7 +123,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
     const hint = /leads_stage_check|violates check/i.test(error.message)
       ? " (has supabase/migrations/028_outreach_crm.sql been applied?)"
       : "";
-    return NextResponse.json({ ok: false, error: error.message + hint }, { status: 500 });
+    return NextResponse.json({ ok: false, error: publicError(error.message) + hint }, { status: 500 });
   }
 
   // Feedback loop: a competitor / wrong-industry reject teaches Gate A not to surface that domain.
@@ -147,6 +148,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: Promise<{ 
 
   await supabase.from("outreach_messages").delete().eq("tenant_id", tenantId).eq("lead_id", id);
   const { error } = await supabase.from("leads").delete().eq("id", id).eq("tenant_id", tenantId);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -14,7 +15,7 @@ async function signedIn() {
 }
 
 const notSignedIn = () => NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
-const failed = (e: any) => NextResponse.json({ ok: false, error: e?.message ?? "Something went wrong." }, { status: 500 });
+const failed = (e: any) => NextResponse.json({ ok: false, error: publicError(e?.message) ?? "Something went wrong." }, { status: 500 });
 
 export async function GET() {
   const { supabase, tenantId } = await signedIn();

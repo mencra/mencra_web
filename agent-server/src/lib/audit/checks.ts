@@ -228,6 +228,8 @@ export const CHECK_CATALOGUE: { id: string; category: string; severity: AuditSev
   { id: "missing-canonical", category: "On-Page SEO", severity: "warn" },
   { id: "multiple-canonical", category: "On-Page SEO", severity: "warn" },
   { id: "canonical-wrong-host", category: "On-Page SEO", severity: "warn" },
+  { id: "canonical-not-self", category: "On-Page SEO", severity: "warn" },
+  { id: "default-meta", category: "On-Page SEO", severity: "warn" },
   { id: "image-no-alt", category: "On-Page SEO", severity: "warn" },
   { id: "invalid-structured-data", category: "On-Page SEO", severity: "warn" },
   // ── Content ──
@@ -952,6 +954,32 @@ export function auditFacts(
     ),
   );
 
+  // A page that names another page (often the home page) as its real address asks Google to drop it (guide P19).
+  issues.push(
+    issue(
+      "canonical-not-self",
+      "warn",
+      urlsWhere((f) => f.canonicals.length === 1 && !f.noindex && (() => {
+        try { return canonicalKey(new URL(f.canonicals[0], f.page.url).href) !== canonicalKey(f.page.finalUrl || f.page.url); } catch { return false; }
+      })()),
+      (n) => `${n} ${n === 1 ? "page points" : "pages point"} search engines at a different address`,
+      "Set each page's canonical link to its own address. A blog post that points at the home page will not be listed.",
+    ),
+  );
+
+  issues.push(
+    issue(
+      "default-meta",
+      "warn",
+      (() => {
+        const home = pf.find((f) => canonicalKey(f.page.url) === homeKey)?.description.toLowerCase();
+        return home ? urlsWhere((f) => canonicalKey(f.page.url) !== homeKey && f.description.toLowerCase() === home) : [];
+      })(),
+      (n) => `${n} ${n === 1 ? "page uses" : "pages use"} the home page's description`,
+      "Give each page its own description. Using the home page's means the page was published without one.",
+    ),
+  );
+
   issues.push(
     issue(
       "short-title",
@@ -1442,7 +1470,8 @@ export function auditFacts(
     issue(
       "thin-content",
       "warn",
-      urlsWhere((f) => f.words < 150),
+      // Sign-in, sign-up and contact pages are forms: little text is correct there.
+      urlsWhere((f) => f.words < 150 && !/\/(log-?in|sign-?in|sign-?up|register|forgot|reset|contact)([/?#-]|$)/i.test(f.page.url)),
       (n) => `${n} ${n === 1 ? "page has" : "pages have"} almost no text on it`,
       "Either write these properly or remove them. A page with a heading and two lines rarely ranks for anything and drags the rest down.",
     ),

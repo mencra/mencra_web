@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -39,6 +40,6 @@ export async function POST() {
     return NextResponse.json({ ok: true, to: box.email });
   } catch (e: any) {
     console.error("[email/test] failed:", e?.message);
-    return NextResponse.json({ ok: false, error: e?.message ?? "The test email was not sent." }, { status: 502 });
+    return NextResponse.json({ ok: false, error: publicError(e?.message) ?? "The test email was not sent." }, { status: 502 });
   }
 }

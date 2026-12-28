@@ -1,3 +1,4 @@
+import { publicError } from "@/lib/public-error";
 import { NextRequest, NextResponse } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 import { getCurrentTenantId } from "@/lib/supabase/tenant";
@@ -30,7 +31,7 @@ export async function GET(_req: NextRequest, { params }: { params: { id: string 
     // A very long thread would otherwise be a huge payload for a 300px-wide panel.
     .limit(200);
 
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true, conversation, messages: messages ?? [] });
 }
 
@@ -41,6 +42,6 @@ export async function DELETE(_req: NextRequest, { params }: { params: { id: stri
 
   // Messages go with it — the foreign key is ON DELETE CASCADE.
   const { error } = await supabase.from("chat_conversations").delete().eq("id", params.id).eq("tenant_id", tenantId);
-  if (error) return NextResponse.json({ ok: false, error: error.message }, { status: 500 });
+  if (error) return NextResponse.json({ ok: false, error: publicError(error.message) }, { status: 500 });
   return NextResponse.json({ ok: true });
 }

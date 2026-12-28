@@ -1,3 +1,4 @@
+import { loadPromptProfile } from "../lib/tenantProfile.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import type { WriterContext } from "../lib/writer.js";
@@ -11,7 +12,7 @@ import { supabase } from "../supabase.js";
 import { loadInsights, writerBlock } from "../lib/insights.js";
 import { buildBlueprint, matchOfferings, nearestCluster, type Research } from "../lib/blueprint.js";
 import { publishContentItem } from "../lib/publish.js";
-import { loadActiveProfile, profileBlock, type SiteProfile } from "../lib/siteProfile.js";
+import { profileBlock, type SiteProfile } from "../lib/siteProfile.js";
 import { checkDuplicate, type DuplicateVerdict } from "../lib/dedupe.js";
 import { brainRefOf } from "../brain/adapter.js";
 import { TRUST_PAGE_PATTERN } from "../lib/seoChecks.js";
@@ -81,7 +82,7 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
   }
 
   let profile: SiteProfile | null = null;
-  try { profile = (await loadActiveProfile(tenantId))?.profile ?? null; } catch {}
+  try { profile = (await loadPromptProfile(tenantId))?.profile ?? null; } catch {}
   const context = await loadWriterContext(tenantId, topic, profile);
   const siteHost = (() => {
     try { return context.websiteUrl ? new URL(context.websiteUrl).hostname.replace(/^www\./, "") : null; } catch { return null; }
@@ -182,7 +183,7 @@ export class WriterAgent extends Agent {
     // analyst has not run, and everything downstream of it falls back to what it did before.
     let profile: SiteProfile | null = null;
     try {
-      profile = (await loadActiveProfile(tenantId))?.profile ?? null;
+      profile = (await loadPromptProfile(tenantId))?.profile ?? null;
     } catch (e: any) {
       console.error("[writer] site profile unreadable, writing without it:", e?.message);
     }

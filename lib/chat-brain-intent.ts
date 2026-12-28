@@ -407,7 +407,9 @@ function systemPrompt(): string {
     // A plain order with no topic is still an order: choose the tool and leave the topic empty, the team asks or picks one.
     "- \"Write an article / blog post for my website\" is an order for the article tool even when no topic is given (in any language, however badly typed, trailing dots included). Leave the topic out; never answer it as a question.",
     "- Changing, fixing or improving an article that already exists (meta description, SEO warnings, shorter sentences, word count, a source, a year, a signature, 'resolve these issues', a pasted warning) is the fix_article tool with the request in its instruction argument. Never write a new article for that.",
-    "- There is no file or logo upload anywhere in this product. Never say there is a button for it; say a logo cannot be added yet.",
+    "- A question about HOW to do something ('how can I load the logo?', 'logo kaise lagau?') is the question tool. It never starts work.",
+    "- Never make or regenerate a logo with any tool.",
+    "- A logo is only ever the owner's own file: ask them to upload it in Site Brain, under 'Your logo'. It is not yet placed into pictures automatically.",
     "- Fill only the arguments the user actually gave you. Never invent a topic, a name, or a number. Leaving a " +
       "required argument out is correct and safe — they will be asked.",
     "- Copy time words verbatim into " + WHEN_FIELD + ". Do not convert them, do not compute a date.",

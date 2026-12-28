@@ -124,12 +124,11 @@ test("missing primary keyword blocks; keyword not in H2 only warns", () => {
   assert.equal(h2?.severity, "warn");
 });
 
-test("an em dash blocks, even a single one", () => {
+test("an em dash is reported as a warning, not a block (developer guide 6.5)", () => {
   const g = gateArticle(goodArticle().replace("the first hour matters", "the first hour — not the price — matters"), { primaryKeyword: KW });
   assert.equal(g.passed, true, "style-only failures do not block (core checks only)");
-  assert.ok(g.reasons.some((r) => /em dash/.test(r)), g.reasons.join("; "));
   const c = g.checks.find((c) => c.id === "em-dash");
-  assert.equal(c?.severity, "block");
+  assert.equal(c?.severity, "warn");
   assert.equal(c?.ok, false);
   assert.match(c!.detail, /^2 em dash character\(s\) found/);
 });

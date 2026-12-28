@@ -358,7 +358,7 @@ async function dispatchTenant(tenantId: string, nowMs: number): Promise<boolean>
   try {
     const { data: lead } = await supabase
       .from("leads")
-      .select("whatsapp, phone, country, company, name, city, reason, draft, channel, opt_out, contacted_at, wa_status")
+      .select("whatsapp, phone, country, company, name, city, reason, draft, channel, source_segment, opt_out, contacted_at, wa_status")
       .eq("id", slot.lead_id)
       .eq("tenant_id", tenantId)
       .maybeSingle();

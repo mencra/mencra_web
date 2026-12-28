@@ -1,3 +1,5 @@
+import { articleFields, canonicalFor } from "./articlePayload.js";
+import { slugify } from "./dedupe.js";
 import crypto from "node:crypto";
 import { supabase } from "../supabase.js";
 import { addLog, siteReason } from "./connectionLog.js";
@@ -196,7 +198,10 @@ async function deliverWebhook(
     // changing the shape here would break sites already parsing it. `images` is additive: an
     // endpoint written before this existed ignores an extra key; one written after it can put
     // the pictures where its own template wants them.
-    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, body: item.body, images, account: tenantId, sentAt: new Date().toISOString() });
+    const { data: row } = await supabase.from("content_items").select("meta, slug").eq("id", item.id).eq("tenant_id", tenantId).maybeSingle();
+    const fields = articleFields(item.title, item.body, (row as any)?.meta ?? null);
+    const { data: live } = await supabase.from("content_items").select("slug, meta").eq("tenant_id", tenantId).eq("type", "article").eq("status", "published").neq("id", item.id).limit(30);
+    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, ...fields, canonical: canonicalFor((live ?? []).map((r: any) => ({ slug: r.slug, url: r.meta?.publishedUrl })), (row as any)?.slug || slugify(item.title)), slug: (row as any)?.slug || slugify(item.title), images, account: tenantId, sentAt: new Date().toISOString() });
     const res = await fetch(creds.url, {
       method: "POST",
       headers: {

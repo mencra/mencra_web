@@ -1,4 +1,5 @@
 "use client";
+import { GoogleAccessNotice } from "@/components/GoogleAccessNotice";
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { useStore } from "@/lib/store";
@@ -261,6 +262,7 @@ export default function EmailSection() {
           {form.auto_reply ? "Answer replies automatically: on" : "Answer replies automatically: off"}
           <LxSwitch on={form.auto_reply} disabled={!!busy} onClick={toggleReply} label="Automatic replies" />
         </label>
+        {data.mailbox && !data.mailbox.canReadReplies && <GoogleAccessNotice className="mb-2" />}
         {data.mailbox && !data.mailbox.canReadReplies && !data.mailbox.replyDomain && (
           <p className="lx-11" style={{ color: "#fbbf24" }}>
             Mr. Email cannot see replies yet. <a className="underline" href="/api/email/connect?replies=1">Allow it to read replies to its own emails →</a>
