@@ -430,6 +430,26 @@ export default function ArticleApprovalSection({
     }
   };
 
+  const [improving, setImproving] = useState(false);
+  const improve = async () => {
+    if (dirty) { toast("Save your changes first.", "info"); return; }
+    setImproving(true);
+    try {
+      const data = await fetch(`/api/content/${id}/improve`, { method: "POST" }).then((r) => r.json());
+      if (!data.ok) { toast(data.error ?? "Could not start.", "error"); setImproving(false); return; }
+      toast("Mr. Writer is improving this article. It takes 2 to 3 minutes; the page reloads by itself.");
+      for (let i = 0; i < 40; i++) {
+        await new Promise((r) => setTimeout(r, 8000));
+        const now = await fetch(`/api/content/${id}`, { cache: "no-store" }).then((r) => r.json()).catch(() => null);
+        if (now?.ok && now.item.updated_at !== item.updated_at) { window.location.reload(); return; }
+      }
+      toast("Still working. Reload this page in a few minutes.", "info");
+    } catch (e: any) {
+      toast(`Could not start: ${e?.message ?? "network error"}`, "error");
+    }
+    setImproving(false);
+  };
+
   const approve = async () => {
     if (dirty) { toast("Save your changes before publishing.", "info"); return; }
     setBusy("approve");
@@ -561,9 +581,13 @@ export default function ArticleApprovalSection({
           </span>
         )}
         {editable && (
-          <button className={`aa-cbtn ${tab === "edit" ? "on" : ""}`} onClick={toggleEdit} title={tab === "edit" ? "Back to preview" : "Edit article"}>
-            {tab === "edit" ? <Eye size={15} /> : <Pencil size={15} />}
-          </button>
+          <>
+            <button className="aa-topbtn" onClick={toggleEdit}>{tab === "edit" ? <><Eye size={14} /> Preview</> : <><Pencil size={14} /> Edit</>}</button>
+            {(tab === "edit" || dirty) && (
+              <button className="aa-topbtn dark" onClick={save} disabled={!dirty || !!busy}><Check size={14} /> {busy === "save" ? "Saving…" : "Save"}</button>
+            )}
+            <button className="aa-topbtn" onClick={improve} disabled={improving || !!busy}>{improving ? "Improving…" : "Improve SEO"}</button>
+          </>
         )}
         <div className="relative" onClick={(e) => e.stopPropagation()}>
           <button className="aa-cbtn" onClick={() => setMoreOpen((o) => !o)} title="More actions"><MoreVertical size={15} /></button>

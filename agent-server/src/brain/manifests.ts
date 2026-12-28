@@ -158,7 +158,7 @@ export const MANIFESTS: Manifest[] = [
         // chahta hai — pehle hi puchlena". A model that hears "article + story banao" fills it
         // and nobody is asked anything; silence means the planner asks once, before any work
         // starts, rather than the customer discovering afterwards that they could have had one.
-        input: { topic: "string", keywords: "string[]", with_story: "boolean", tone: "string?", words: "number?" },
+        input: { topic: "string", keywords: "string[]", with_story: "boolean", tone: "string?", words: "number?", language: "string?" },
         output: { title: "string", body: "string", wordCount: "number", qualityGate: "object" },
         provides: "article",
         // "topic" here for the same reason as find_keywords above: given → satisfied literally,
@@ -195,8 +195,10 @@ export const MANIFESTS: Manifest[] = [
           "fix the article", "fix the quality gate", "quality gate error fix karo",
           "article fix karo", "isko theek karo", "failed article fix karo",
           "gate errors fix karo", "fix my article", "ise pass karao",
+          "change this article", "improve the seo", "add meta description", "make sentences shorter", "reduce the word count", "add a source", "add the year to the article",
         ],
-        input: { content_item_id: "string?" },
+        // Also every change to an article that already exists: `instruction` is what the customer asked, in their words.
+        input: { content_item_id: "string?", instruction: "string?", language: "string?" },
         output: { passed: "boolean", qualityGate: "object" },
         provides: "fixed_article",
         needs: [],

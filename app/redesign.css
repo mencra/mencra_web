@@ -305,3 +305,9 @@ html.mc-inner .gm .gm-compose-win>input,html.mc-inner .gm .gm-compose-win>input:
 html.mc-inner .gm{height:auto!important}
 html.mc-inner .gm .gm-body{flex:none;height:calc(100dvh - 90px);min-height:480px}
 html.mc-inner .gm input[type=checkbox]{accent-color:#1b1a18}
+
+/* article top bar: stays on screen, with Edit, Save and Improve SEO in words */
+html.mc-inner .aa-bar{position:sticky;top:0;flex-wrap:wrap}
+.aa-topbtn{display:inline-flex;align-items:center;gap:6px;height:34px;flex-shrink:0;padding:0 14px;border-radius:10px;border:1px solid #d9d6ce;background:#fff;color:#1b1a18;font-size:12.5px;font-weight:600}
+.aa-topbtn.dark{background:#1b1a18;border-color:#1b1a18;color:#fff}
+.aa-topbtn:disabled{opacity:.5}

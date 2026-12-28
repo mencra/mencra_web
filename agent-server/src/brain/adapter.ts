@@ -74,6 +74,7 @@ export function translate(agentId: string, action: string, input: Record<string,
           blueprint: input.blueprint ?? blueprintFromKeywords(input.keywords),
           // The brain decides publishing with its own step; the writer must not also publish.
           autoPublish: false,
+          language: (input.language ?? null) as any,
           taskLabel: `Writing "${topicOf(input.topic)}"`,
         },
       };
@@ -89,8 +90,10 @@ export function translate(agentId: string, action: string, input: Record<string,
         queue: "writer",
         data: {
           mode: "fix",
+          instruction: (input.instruction ?? null) as any,
+          language: (input.language ?? null) as any,
           fixArticleId: (input.content_item_id ?? (input.article as any)?.contentItemId ?? (input.article as any)?.id ?? null) as any,
-          taskLabel: "Fixing the quality gate",
+          taskLabel: "Improving the article",
         },
       };
 

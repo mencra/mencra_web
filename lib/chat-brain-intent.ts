@@ -406,6 +406,8 @@ function systemPrompt(): string {
     // Live 2026-12-22: "write a artical for my website ..." (no topic) was treated as unclear, the customer was told to send it again, and the second try started the work.
     // A plain order with no topic is still an order: choose the tool and leave the topic empty, the team asks or picks one.
     "- \"Write an article / blog post for my website\" is an order for the article tool even when no topic is given (in any language, however badly typed, trailing dots included). Leave the topic out; never answer it as a question.",
+    "- Changing, fixing or improving an article that already exists (meta description, SEO warnings, shorter sentences, word count, a source, a year, a signature, 'resolve these issues', a pasted warning) is the fix_article tool with the request in its instruction argument. Never write a new article for that.",
+    "- There is no file or logo upload anywhere in this product. Never say there is a button for it; say a logo cannot be added yet.",
     "- Fill only the arguments the user actually gave you. Never invent a topic, a name, or a number. Leaving a " +
       "required argument out is correct and safe — they will be asked.",
     "- Copy time words verbatim into " + WHEN_FIELD + ". Do not convert them, do not compute a date.",

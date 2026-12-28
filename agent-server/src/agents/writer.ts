@@ -2,6 +2,7 @@ import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import type { WriterContext } from "../lib/writer.js";
 import { writeArticlePipeline, nimComplete, nimCompleteFast } from "../lib/writerPipeline.js";
+import { articleLanguage, inLanguage } from "../lib/articleLanguage.js";
 import { runArticleReview, checkLinkLive, type LinkRef } from "../lib/articleReview.js";
 import { researchTopic } from "../lib/research/gptResearcher.js";
 import { gateArticle, summarizeGate, CORE_CHECK_IDS } from "../lib/qualityGate.js";
@@ -42,12 +43,12 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
       .select("id")
       .eq("tenant_id", tenantId)
       .eq("type", "article")
-      .eq("status", "failed")
+      .in("status", ["failed", "awaiting_approval", "draft"])
       .order("updated_at", { ascending: false })
       .limit(1);
     id = rows?.[0]?.id ? String(rows[0].id) : null;
   }
-  if (!id) throw new Error("There's no failed article to fix right now — nothing is stuck on the quality gate.");
+  if (!id) throw new Error("There's no unpublished article to change right now.");
 
   const { data: row, error: loadErr } = await supabase
     .from("content_items")
@@ -63,7 +64,21 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
   if (!body.trim()) throw new Error("That article has no body to fix.");
   const prevMeta = (row.meta ?? {}) as Record<string, unknown>;
 
-  ctx.onProgress({ label: `Fixing the quality gate on "${title}"` });
+  if (row.status === "published") throw new Error("That article is already live, so it was not changed.");
+  const instruction = String((job.data as any).instruction ?? "").trim().slice(0, 600);
+  const language = articleLanguage((job.data as any).language ?? prevMeta.language, instruction, topic);
+  const fast = inLanguage(nimCompleteFast, language);
+
+  ctx.onProgress({ label: `Improving "${title}"` });
+  // What the customer asked for comes first, on the same article; the quality review runs on the result.
+  if (instruction) {
+    const revised = await inLanguage(nimComplete, language)(
+      `Revise this article as asked. Return the complete article in markdown only, keeping the "# Title" line and "##" sections. ` +
+        `Change what the request needs and nothing else. Never invent facts, figures or links.\n\nREQUEST: ${instruction}\n\nARTICLE:\n${body}`,
+      { maxTokens: 6000, label: "revise" },
+    );
+    if (revised.trim().length > 200) body = revised.trim().replace(/^```(?:markdown|md)?\s*/i, "").replace(/```$/, "").trim();
+  }
 
   let profile: SiteProfile | null = null;
   try { profile = (await loadActiveProfile(tenantId))?.profile ?? null; } catch {}
@@ -85,7 +100,7 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
       metaDescription: (prevMeta.metaDescription as string) ?? undefined,
     },
     {
-      complete: nimCompleteFast,
+      complete: fast,
       checkLink: checkLinkLive,
       onEvent: (kind, payload) => ctx.data(kind, payload),
       onProgress: (label) => ctx.onProgress({ label }),
@@ -110,6 +125,7 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
 
   const meta: Record<string, unknown> = {
     ...prevMeta,
+    ...(language ? { language } : {}),
     wordCount: gate.wordCount,
     sections: gate.sections,
     links: gate.links,
@@ -129,7 +145,7 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
 
   const { error: updErr } = await supabase
     .from("content_items")
-    .update({ body, status: gate.passed ? "awaiting_approval" : "failed", meta, updated_at: new Date().toISOString() })
+    .update({ body, status: "awaiting_approval", meta, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("tenant_id", tenantId);
   if (updErr) throw new Error(`Couldn't save the fixed article: ${updErr.message}`);
@@ -252,7 +268,8 @@ export class WriterAgent extends Agent {
     // draft — ctx.data below fires from writeArticlePipeline's onSection, mid-generation.
     // The real sources gpt-researcher opened: the only outside URLs a review rewrite may link to.
     let researchSources: { url: string; title: string }[] = [];
-    const pipeline = await writeArticlePipeline(topic.trim(), blueprint, context, nimComplete, {
+    const language = articleLanguage((job.data as any).language, topic, (job.data as any).instruction);
+    const pipeline = await writeArticlePipeline(topic.trim(), blueprint, context, inLanguage(nimComplete, language), {
       // `text` added (2026-08-31, live Writing-tab preview) alongside the h2/words this already
       // carried — the section's own real prose, exactly as written, nothing summarised.
       onOutline: (o) => ctx.data("outline", { title: o.title, sections: o.sections.map((x) => ({ h2: x.h2, goal: x.goal })) }),
@@ -308,7 +325,7 @@ export class WriterAgent extends Agent {
         // The review's rewrites/fixes are small, single-constraint tasks — run them on the FAST
         // model so the multi-round loop doesn't wait on the slow strong model (the article's own
         // prose was already written by nimComplete above).
-        complete: nimCompleteFast,
+        complete: inLanguage(nimCompleteFast, language),
         checkLink: checkLinkLive,
         onEvent: (kind, payload) => ctx.data(kind, payload),
         onProgress: (label) => ctx.onProgress({ label }),
@@ -391,7 +408,8 @@ export class WriterAgent extends Agent {
       .insert({
         tenant_id: tenantId,
         type: "article",
-        status: gate.passed ? "awaiting_approval" : "failed",
+        // Never parked as "failed" (owner, 2026-12-28): a low score is shown in Approvals and can be improved there.
+        status: "awaiting_approval",
         title,
         body,
         // §25.5 lock 1 depends on this column being real: findExistingBySlug (lib/dedupe.ts)
