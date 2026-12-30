@@ -57,6 +57,14 @@ function MeetingBlock({ meeting, onClose }: { meeting: NonNullable<Lead["meeting
 }
 
 export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, loadingDetail, showWa = true }: { lead: Lead; loadingDetail?: boolean; showWa?: boolean; onClose: () => void; setStage: (l: Lead, s: string, reason?: string) => void; busy: string | null; waLink: (l: Lead) => string }) {
+  const { toast: say } = useStore();
+  const [acting, setActing] = useState(false);
+  const attention = async (path: string, done: string) => {
+    setActing(true);
+    const r = await fetch(`/api/leads/${lead.id}/${path}`, { method: "POST" }).then((x) => x.json()).catch(() => null);
+    setActing(false);
+    if (r?.ok) { say(done); onClose(); } else say(r?.error ?? "Could not update it. Try again.", "error");
+  };
   const timeline = [
     lead.created_at && { label: "Lead created", at: lead.created_at },
     lead.approved_at && { label: "Approved", at: lead.approved_at },
@@ -97,6 +105,12 @@ export default function LeadDrawer({ lead, onClose, setStage, busy, waLink, load
             </div>
             {lead.needs_attention && lead.needs_attention_reason && (
               <p className="mt-2 text-[13px]" style={{ color: C.amber }}>MenCra replied but flagged this for you: {lead.needs_attention_reason}</p>
+            )}
+            {lead.needs_attention && (
+              <div className="mt-2 flex gap-2">
+                <button type="button" disabled={acting} className="min-h-11 rounded-full border px-4 text-[13px] font-medium" onClick={() => attention("dismiss-attention", "Cleared.")}>Dismiss</button>
+                <button type="button" disabled={acting} className="min-h-11 rounded-full border px-4 text-[13px] font-medium" onClick={() => attention("mark-human", "Counted as a reply from a person.")}>Mark as human</button>
+              </div>
             )}
           </Section>
 

@@ -146,6 +146,9 @@ export default function ApprovalsSection({
   /** Show only this kind of item (the Articles page passes "article"): the counts, the filters and the list then cover articles only. Their pictures and stories still sit under their article. */
   onlyType?: string;
 } = {}) {
+  // Dates are written again once in the browser: the server's time zone differs (React error #425, guide P18).
+  const [mounted, setMounted] = useState(false);
+  useEffect(() => setMounted(true), []);
   const { act, report, toast, confirmAction } = useStore();
   const [items, setItems] = useState<ContentItem[]>(initialItems ?? []);
   const [loading, setLoading] = useState(!initialItems);
@@ -256,6 +259,8 @@ export default function ApprovalsSection({
     try {
       const res = await fetch(`/api/content/${c.id}/approve`, { method: "POST" });
       const data = await res.json();
+      // Blocked by the article check: open the article, where the reason and "Fix for me" are.
+      if (res.status === 422 && c.type === "article") { toast(data.error, "error"); window.location.assign(`/dashboard/content/${c.id}`); return; }
       if (data.ok) {
         if (data.part) {
           toast("Approved.");
@@ -495,7 +500,7 @@ export default function ApprovalsSection({
                         <span className="ap-inline-status"><StatusPill s={c.status} /></span>
                         <span className="ap-m-x truncate">{categoryOf(c)}</span><i className="ap-sep ap-m-x" /><span className="ap-m-x">{agentOf(c)}</span><i className="ap-sep ap-m-x" />
                         <span className="ap-m-x">{typeof c.meta?.wordCount === "number" ? `${c.meta.wordCount.toLocaleString()} words` : "— words"}</span>
-                        <i className="ap-sep ap-inline-date" /><span className="ap-inline-date"><span className="ap-d-full">{fmtBoth(c.updated_at ?? c.created_at)}</span><span className="ap-d-short">{fmtDate(c.updated_at ?? c.created_at)}</span></span>
+                        <i className="ap-sep ap-inline-date" /><span className="ap-inline-date"><span className="ap-d-full" key={`f${mounted}`} suppressHydrationWarning>{fmtBoth(c.updated_at ?? c.created_at)}</span><span className="ap-d-short" key={`s${mounted}`} suppressHydrationWarning>{fmtDate(c.updated_at ?? c.created_at)}</span></span>
                       </div>
                       {(kidsOf.get(c.id)?.length ?? 0) > 0 && (
                         <div className="ap-kids" onClick={(e) => e.stopPropagation()}>
@@ -525,8 +530,8 @@ export default function ApprovalsSection({
                   <div className="ap-c-s"><StatusPill s={c.status} /></div>
                   {/* updated */}
                   <div className="ap-c-u lx-11 whitespace-nowrap" style={{ color: "var(--lx-text)" }}>
-                    <div>{fmtDate(c.updated_at ?? c.created_at)}</div>
-                    <div className="lx-10 lx-mut">{fmtTime(c.updated_at ?? c.created_at)}</div>
+                    <div key={`d${mounted}`} suppressHydrationWarning>{fmtDate(c.updated_at ?? c.created_at)}</div>
+                    <div className="lx-10 lx-mut" key={`t${mounted}`} suppressHydrationWarning>{fmtTime(c.updated_at ?? c.created_at)}</div>
                   </div>
                   {/* actions */}
                   <div className="ap-c-x relative flex items-center justify-end gap-1.5" onClick={(e) => e.stopPropagation()}>

@@ -75,6 +75,7 @@ export function translate(agentId: string, action: string, input: Record<string,
           // The brain decides publishing with its own step; the writer must not also publish.
           autoPublish: false,
           language: (input.language ?? null) as any,
+          words: Number(input.words) || null,
           taskLabel: `Writing "${topicOf(input.topic)}"`,
         },
       };

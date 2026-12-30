@@ -111,6 +111,8 @@ export type PageStats = {
   depth: number | null;
   titleChars: number;
   descriptionChars: number;
+  /** The page's canonical link as written, or null. */
+  canonical: string | null;
   words: number;
   inLinks: number;
   outLinks: number;
@@ -1686,6 +1688,7 @@ export function auditFacts(
       depth: depth.get(key) ?? null,
       titleChars: f.title.length,
       descriptionChars: f.description.length,
+      canonical: f.canonicals[0] ?? null,
       words: f.words,
       inLinks: inSources.get(key)?.size ?? 0,
       outLinks: outLinks.get(key)?.size ?? 0,

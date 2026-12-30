@@ -341,7 +341,7 @@ export default function ScheduleSection({ initial = null }: { initial?: Schedule
     if (!c.enabled) return "Off";
     const f = c.frequency === "weekly" ? "Every " + DAYS[c.dayOfWeek] : FREQ[c.frequency];
     const extra = k === "article" ? ` · ${c.count} article${c.count > 1 ? "s" : ""}` : k === "leads" ? ` · ${c.count} leads` : "";
-    return `${f} · ${hm12(c.timeOfDay)}${extra}`;
+    return `${f} · ${hm12(c.timeOfDay)} (${c.timezone})${extra}`;
   };
 
   return (
@@ -428,7 +428,7 @@ export default function ScheduleSection({ initial = null }: { initial?: Schedule
                       <span className="info">
                         <div className="name">{META[k].name}</div>
                         <div className={"meta" + (c.enabled ? "" : " off")}>{c.enabled ? summary(k) : META[k].desc}</div>
-                        {c.enabled && nAt && <small suppressHydrationWarning>Next run: {dayLabel(nAt, tz, now)}, {time12(nAt, tz)}</small>}
+                        {c.enabled && nAt && <small suppressHydrationWarning>Next run: {dayLabel(nAt, c.timezone, now)}, {time12(nAt, c.timezone)} ({c.timezone})</small>}
                       </span>
                       <button className="editbtn" onClick={() => openModal(k)} aria-label={`Edit ${META[k].name} schedule`}>Edit</button>
                       <button className={"tg" + (c.enabled ? " on" : "")} role="switch" aria-checked={c.enabled}

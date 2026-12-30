@@ -95,6 +95,13 @@ const SAYS_NO =
 const SAYS_YES =
   /^[\s.,!]*(?:haan|haa+n?|han|ha|hn|ji|ji\s*haan|yes|yeah|yep|yup|ok|okay|okey|k|sure|theek|thik|thk|sahi|bilkul|chalo|kar\s*do|kardo|karo|kar\s*de|karde|kar\s*dijiye|chalao|go\s*ahead|do\s*it|proceed|confirm|start|please\s*do)\b/i;
 
+/** "Yes, write it. Do not publish." is a yes: it repeats the order, and the refusal is only of publishing, which that order does not do. */
+export function yesWithoutPublishing(q: string, pending: PendingIntent): boolean {
+  if (!SAYS_YES.test(q) || !/\b(?:write|create|likh\w*|bana\w*)\b/i.test(q) || /publish/i.test(pending.action) || /\b(?:and publish|publish (?:it )?(?:now|straight|directly)|seedha publish)\b/i.test(pending.echo)) return false;
+  const rest = q.replace(/\b(?:but\s+|lekin\s+|par\s+)?(?:do\s+not|don'?t|without)\s+publish(?:ing)?(?:\s+it)?(?:\s+yet)?\b|\bpublish\s+(?:mat|nahi)\s+kar\w*\b/gi, " ");
+  return rest !== q && !SAYS_NO.test(rest);
+}
+
 /** "you pick" — the answer to a slot question that hands the choice back to the team. */
 const HANDS_IT_BACK =
   /\b(?:tum\s*chuno|tum\s*decide|aap\s*chuno|aap\s*decide|you\s*(?:choose|pick|decide)|koi\s*bhi|jo\s*bhi|jo\s*acha\s*lage|kuch\s*bhi|anything|your\s*choice)\b/i;
@@ -123,6 +130,7 @@ export function resolveFollowUp(
   const q = String(message ?? "").trim();
   if (!q) return { kind: "none" };
 
+  if (state.asked_slot === CONFIRM_SLOT && yesWithoutPublishing(q, pending)) return { kind: "confirm", pending };
   if (SAYS_NO.test(q)) return { kind: "cancel", pending };
 
   if (state.asked_slot === CONFIRM_SLOT) {
@@ -188,6 +196,7 @@ export async function resolveFollowUpSmart(
   if (base.kind === "lapsed" && isExpired(state, now)) return base;  // expired: nothing may run
   const q = String(message ?? "").trim();
   if (!q) return base;
+  if (state.asked_slot === CONFIRM_SLOT && base.kind === "confirm" && yesWithoutPublishing(q, pending)) return base;
 
   let r: AnswerRead | null = null;
   try { r = await read(q, pending, state.asked_slot); } catch { r = null; }

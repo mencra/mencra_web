@@ -67,6 +67,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
   const [lang, setLang] = useState<"next" | "express" | "php">("next");
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
+  const [warning, setWarning] = useState("");
 
   useEffect(() => {
     if (platform !== "custom") return;
@@ -85,6 +86,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
     setBusy(false);
     if (!r?.ok) { track("site_verify_failed", { reason: reasonOf(r?.error) }); return setError(r?.error ?? "Could not connect. Try again."); }
     setOk(true);
+    setWarning(r.warning ?? "");
     celebrateWebsite();
     onConnected();
   };
@@ -100,6 +102,7 @@ export default function SiteConnect({ platform, website, connected, onConnected 
 
   const connectButton = (
     <>
+      {warning && <p role="status" className="text-[13px]" style={{ color: "#9a6700" }}>{warning}</p>}
       {error && <p className="sc-error" role="alert">{error}</p>}
       <button type="button" className="sc-main" disabled={busy || (platform === "wordpress" ? !form.siteUrl || !form.username || !form.appPassword : !form.url)} onClick={connect}>
         {busy ? "Testing the connection…" : "Test and connect"}

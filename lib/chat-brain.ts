@@ -17,6 +17,7 @@
  *  order becomes two articles and two bills, and it would be invisible until the invoice.
  */
 
+import { asksForLogo, LOGO_REPLY } from "@/lib/chat-guards";
 import type { SystemEventPayload } from "@/lib/chat-events";
 import type { BrainRegistry, BrainResult, BrainTaskCreated, BrainIntent } from "@/lib/brain";
 import { BRAIN_UNREACHABLE } from "@/lib/brain";
@@ -273,6 +274,9 @@ export async function brainTurn(input: BrainTurnInput, deps: BrainTurnDeps): Pro
     // user did not ask about it — and this message is read as a fresh one.
     await deps.state.clear();
   }
+
+  // Guide P7: a logo is never drawn, and nothing is announced that does not start.
+  if (asksForLogo(message)) return { handled: true, order: nothingStarted(LOGO_REPLY), action: "logo_upload" };
 
   /* 2 ─ The four things the brain cannot do yet -------------------------------------- */
   //

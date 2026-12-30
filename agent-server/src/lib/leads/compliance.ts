@@ -512,6 +512,8 @@ const NAME_SUFFIX_WORDS = new Set([
 export function nameKey(name: string | null | undefined): string {
   const tokens = String(name ?? "")
     .toLowerCase()
+    // "L.L.C" and "Pvt." are one word each, not separate letters.
+    .replace(/\./g, "")
     .replace(/[^a-z0-9]+/g, " ")
     .trim()
     .split(" ")

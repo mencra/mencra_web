@@ -122,20 +122,19 @@ export const GUIDES: Record<string, Guide> = {
     limits: ["A high score is not a promise of ranking.", "It runs when you order an article in the chat or ask for a check."],
   },
   "images-and-social": {
-    intro: "A plain wall of text is hard to read. Mr. Image makes the pictures for an article, turns it into a Web Story and drafts the social posts.",
+    intro: "A plain wall of text is hard to read. Mr. Image makes the pictures for an article. Web Stories and social drafts are coming soon.",
     steps: [
       ["It plans the pictures", "A thumbnail and a main picture, plus more for longer sections, each tied to a real heading."],
       ["It makes them", "AI generated, licensed stock or a title card, and the source of each is recorded."],
-      ["It builds a Web Story", "A new cover and opening picture, then the article's own pictures."],
-      ["It drafts posts", "For Facebook, Instagram, LinkedIn and X. You copy and post them."],
+      ["You check them", "Redo any picture you do not like."],
     ],
     grows: [
       ["Pages people read", "Pictures that match the section make long articles easier."],
-      ["One article, more places", "The same work becomes a story and social posts."],
+      ["Matched to the text", "Each picture is made for its own section."],
       ["Saves design time", "You do not open a design tool for every article."],
     ],
-    example: "An article with four sections gets a thumbnail, a main picture and section pictures, a story to review and four post drafts.",
-    limits: ["It does not post to social media.", "It runs with articles you order in the chat.", "Web Stories are not guaranteed to appear in Google Discover."],
+    example: "An article with four sections gets a thumbnail, a main picture and section pictures.",
+    limits: ["It does not post to social media.", "It runs with articles you order in the chat.", "Web Stories and social drafts are not available yet."],
   },
   "website-audit": {
     intro: "Mr. Audit finds what is broken or quietly losing you visitors, and says how to fix it.",

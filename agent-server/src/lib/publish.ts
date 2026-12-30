@@ -1,10 +1,10 @@
-import { articleFields, canonicalFor } from "./articlePayload.js";
+import { articleFields, canonicalFor, canonicalFromSitemap, payloadAliases } from "./articlePayload.js";
 import { slugify } from "./dedupe.js";
 import crypto from "node:crypto";
 import { supabase } from "../supabase.js";
 import { addLog, siteReason } from "./connectionLog.js";
 import { SIGNATURE_HEADER, signature } from "./publishSignature.js";
-import { urlFromReply, findInSitemap } from "./liveUrl.js";
+import { urlFromReply, findInSitemap, sitemapUrls } from "./liveUrl.js";
 
 /** Publishing, for the half of the product that has no browser in front of it.
  *
@@ -201,12 +201,16 @@ async function deliverWebhook(
     const { data: row } = await supabase.from("content_items").select("meta, slug").eq("id", item.id).eq("tenant_id", tenantId).maybeSingle();
     const fields = articleFields(item.title, item.body, (row as any)?.meta ?? null);
     const { data: live } = await supabase.from("content_items").select("slug, meta").eq("tenant_id", tenantId).eq("type", "article").eq("status", "published").neq("id", item.id).limit(30);
-    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, ...fields, canonical: canonicalFor((live ?? []).map((r: any) => ({ slug: r.slug, url: r.meta?.publishedUrl })), (row as any)?.slug || slugify(item.title)), slug: (row as any)?.slug || slugify(item.title), images, account: tenantId, sentAt: new Date().toISOString() });
+    const slug = (row as any)?.meta?.slug || (row as any)?.slug || slugify(item.title);
+    const published = (live ?? []).map((r: any) => ({ slug: r.slug, url: r.meta?.publishedUrl }));
+    const canonical = canonicalFor(published, slug) ?? canonicalFromSitemap(await sitemapUrls(creds.url), slug);
+    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, ...fields, ...payloadAliases(fields), canonical, slug, images, account: tenantId, sentAt: new Date().toISOString() });
     const res = await fetch(creds.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         [SIGNATURE_HEADER]: signature(payload),
+        "Idempotency-Key": `${item.id}:publish`,
         // Websites connected with a secret (the earlier way) still check this one.
         ...(secret ? { "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) } : {}),
       },

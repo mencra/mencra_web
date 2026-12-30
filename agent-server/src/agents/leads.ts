@@ -1,6 +1,6 @@
-import { buyerQueries } from "../lib/leads/fit.js";
+import { buyerQueries, fitModelOn } from "../lib/leads/fit.js";
 import { senderIdentity } from "../lib/leads/identity.js";
-import { loadTenantProfile, fitRules } from "../lib/tenantProfile.js";
+import { loadTenantProfile, fitRules, ensureIdealCustomer } from "../lib/tenantProfile.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
 import { supabase } from "../supabase.js";
@@ -10,7 +10,7 @@ import { draftBuyerProfile, isVagueSegment } from "../lib/leads/buyerProfile.js"
 import { entitlement, LEADS_PER_RUN_DEFAULT } from "../config/planLimits.js";
 import { buildIcp, buildIcpFromBuyerSegment, describeIcp } from "../lib/leads/icp.js";
 import { getLeadSettings, patchLeadSettings, leadsDailyStatus, addCompetitorSites } from "../lib/outreach/settings.js";
-import { discover, discoverMore, describeSources, fetchPageForResearch, countryForGeo, serperConfigured, type SourceReport } from "../lib/leads/sources.js";
+import { discover, discoverMore, describeSources, fetchPageForResearch, countryForGeo, serperConfigured, makeSerperResolver, type SourceReport } from "../lib/leads/sources.js";
 import { maxRounds, shouldTopUp, newSeen, markSeen, pickNew, mergeResults, shortfallNote } from "../lib/leads/topup.js";
 import { expandTerms } from "../lib/leads/queryExpand.js";
 import { directoryConfigured } from "../lib/leads/discoverySources.js";
@@ -148,10 +148,13 @@ export class LeadsAgent extends Agent {
       sourceSegment = seg?.name ?? null;
       await patchLeadSettings(tenantId, { segment_cursor: settings.segment_cursor + 1 });
       // Guide P2: with the fit model on, search the owner's own industries and cities, one per run.
-      const ideal = process.env.LEAD_FIT_MODEL === "1" ? (await loadTenantProfile(tenantId)).ideal_customer : null;
+      if (fitModelOn()) await ensureIdealCustomer(tenantId, (p) => completeJson(p)).catch((e) => ctx.log(`could not work out the ideal customer: ${(e as Error).message}`));
+      const ideal = fitModelOn() ? (await loadTenantProfile(tenantId)).ideal_customer : null;
       const industry = ideal?.industries.length ? ideal.industries[settings.segment_cursor % ideal.industries.length] : null;
       const place = ideal?.places.length ? ideal.places[settings.segment_cursor % ideal.places.length] : undefined;
-      icpResult = buildIcpFromBuyerSegment({ segment: industry ? { ...seg, name: buyerQueries([industry], ideal!.businessTypes, [])[0] } : seg, geoScope: bp.geo_scope, profile, count, geoOverride: city ?? place });
+      // The search words come from the industry too: keeping the segment's old ones searched "organisations seeking ..." again.
+      const own = industry ? buyerQueries([industry], ideal!.businessTypes, []) : null;
+      icpResult = buildIcpFromBuyerSegment({ segment: own ? { ...seg, name: own[0], search_terms: own } : seg, geoScope: bp.geo_scope, profile, count, geoOverride: city ?? place });
       ctx.log(`buyer segment ${idx + 1}/${segs.length}: ${sourceSegment}`);
     }
     if (!icpResult.ok) {
@@ -183,7 +186,7 @@ export class LeadsAgent extends Agent {
     }
 
     // Guide P2: search for the buyer types the owner listed, not only the segment name.
-    if (process.env.LEAD_FIT_MODEL === "1" && !query) {
+    if (fitModelOn() && !query) {
       const ideal = (await loadTenantProfile(tenantId)).ideal_customer;
       const terms = buyerQueries(ideal.industries, ideal.businessTypes, [], 12);
       if (terms.length) icp.expandedTerms = Array.from(new Set([...(icp.expandedTerms ?? []), ...terms]));
@@ -196,7 +199,7 @@ export class LeadsAgent extends Agent {
       ? {
           offer: profile!.buyer_profile!.offer,
           // Fit model (guide P2) behind a flag until it is calibrated on real leads.
-          ...(process.env.LEAD_FIT_MODEL === "1" ? await fitGateExtras(tenantId, profile!.buyer_profile!.buyer_segments.map((s) => s.name)) : {}),
+          ...(fitModelOn() ? await fitGateExtras(tenantId, profile!.buyer_profile!.buyer_segments.map((s) => s.name)) : {}),
           buyerSegments: profile!.buyer_profile!.buyer_segments.map((s) => s.name),
           competitorSegments: profile!.buyer_profile!.competitor_segments.map((s) => ({ name: s.name, cues: s.cues })),
           negativeDomains: settings.negative_domains,
@@ -283,8 +286,10 @@ export class LeadsAgent extends Agent {
       }
     };
     if (scraplingConfigured()) ctx.log("reading lead websites through the Scrapling service");
+    const read = makeScraplingAwareFetcher((url) => fetchPageForResearch(url), candidateForUrl);
+    const pageCache = new Map<string, ReturnType<typeof read>>();
     const deps: PipelineDeps = {
-      fetchPage: makeScraplingAwareFetcher((url) => fetchPageForResearch(url), candidateForUrl),
+      fetchPage: (url) => pageCache.get(url) ?? (pageCache.set(url, read(url)), pageCache.get(url)!),
       llmJson: (prompt) => completeJson(prompt),
       now: () => new Date(),
     };
@@ -327,6 +332,8 @@ export class LeadsAgent extends Agent {
       knownPhones,
       knownNames,
       fitGate,
+      lookahead: 3,
+      findWebsite: makeSerperResolver() ?? undefined,
       suppression,
       // The ceiling is the smaller of what was asked for and what policy allows — a plan limit
       // could lower this further, never raise it (compliance.RunLedger clamps).
@@ -687,7 +694,7 @@ async function saveLeads(
     source_query: meta.source_query ?? null,
     classification: lead.classification ?? null,
     ...(hasFitColumns ? { contact_routes: routes(lead) } : {}),
-    ...(hasFitColumns && lead.fit ? { fit_label: lead.fit.label, fit_score: lead.fit.score, fit_reasons: lead.fit.reasons } : {}),
+    ...(hasFitColumns && lead.fit ? { fit_label: lead.fit.label, fit_score: lead.fit.score, fit_reasons: lead.fit.reasons, is_competitor: false } : {}),
     score_breakdown: { score: lead.score, band: lead.band, components: lead.reasons },
     evidence: {
       quote: lead.observation_quote,
@@ -725,10 +732,18 @@ async function saveLeads(
 /** Re-exported for the tests, which check the domain helper is the one compliance uses. */
 export { domainOf };
 
-async function fitGateExtras(tenantId: string, segments: string[]) {
+export async function fitGateExtras(tenantId: string, segments: string[]) {
   const p = await loadTenantProfile(tenantId);
+  // Thumbs down is the owner saying "not this kind": those businesses are never suggested as buyers again.
+  const { data: votes } = await supabase.from("lead_feedback").select("leads(domain, company)").eq("tenant_id", tenantId).eq("vote", "down").limit(500);
+  const rejected = ((votes ?? []) as any[]).map((v) => v.leads ?? {});
+  const rules = fitRules(p);
   return {
-    rules: fitRules(p),
+    rules: {
+      ...rules,
+      excludedDomains: [...rules.excludedDomains, ...rejected.map((l) => String(l.domain ?? "")).filter(Boolean)],
+      competitorNames: [...rules.competitorNames, ...rejected.map((l) => String(l.company ?? "")).filter(Boolean)],
+    },
     industries: p.ideal_customer.industries.length ? p.ideal_customer.industries : segments,
     places: p.ideal_customer.places,
     needPhrases: p.ideal_customer.buyerIntent,

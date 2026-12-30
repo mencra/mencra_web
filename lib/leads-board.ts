@@ -1,3 +1,4 @@
+import { isAutoReply } from "@/lib/auto-reply";
 import type { SupabaseClient } from "@supabase/supabase-js";
 
 /** The Leads page's data in one place: the leads (each enriched with its outreach status), the KPI totals and the lead-discovery job's state.
@@ -133,7 +134,8 @@ export async function loadLeadsBoard(supabase: SupabaseClient | any, tenantId: s
   type Sum = { ai: boolean; human: boolean; lastOut?: string; lastOutBody?: string; lastIn?: string; lastInBody?: string };
   const byLead = new Map<string, Sum>();
   for (const m of messages) {
-    if (!m.lead_id) continue;
+    // A machine's automatic reply is not a reply (guide P4).
+    if (!m.lead_id || (m.direction === "in" && isAutoReply(m.body ?? ""))) continue;
     const s = byLead.get(m.lead_id) ?? { ai: false, human: false };
     if (m.direction === "out") {
       if (m.answered_by === "brain") s.ai = true;
@@ -152,7 +154,8 @@ export async function loadLeadsBoard(supabase: SupabaseClient | any, tenantId: s
   }
 
   const CONVO = ["contacted", "delivered", "read", "replied", "in_conversation", "interested"];
-  const enriched = (leads ?? []).map((l: any) => {
+  // A chat started by hand with a number is not a lead (re-test D7).
+  const enriched = (leads ?? []).filter((l: any) => l.source !== "chat-only").map((l: any) => {
     const s = byLead.get(l.id) ?? { ai: false, human: false };
     const messaged = s.ai || s.human || l.contacted_at != null || CONVO.includes(l.stage);
     return {

@@ -35,7 +35,7 @@ const nextConfig = {
   //  - connect-src is https:/wss: because the dashboard talks to Supabase, the agent server (Socket.io) and Google.
   //  - microphone=(self) is kept for the voice input in the chat.
   async headers() {
-    // With CSP_NONCE=1 the policy is set per request by middleware.ts instead.
+    // Unless CSP_NONCE=0 the policy is set per request by middleware.ts instead.
     const csp = buildCsp();
     return [
       // Pictures: kept by the browser for a week, then refreshed in the background. Without this they are asked for again on every visit.
@@ -46,7 +46,7 @@ const nextConfig = {
       {
         source: "/:path*",
         headers: [
-          ...(process.env.CSP_NONCE === "1" ? [] : [{ key: "Content-Security-Policy", value: csp }]),
+          ...(process.env.CSP_NONCE !== "0" ? [] : [{ key: "Content-Security-Policy", value: csp }]),
           { key: "X-Content-Type-Options", value: "nosniff" },
           { key: "X-Frame-Options", value: "DENY" },
           { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },

@@ -15,6 +15,7 @@
  *  dashboard (lib/dashboard-data.ts describeJob) and ArticleReview keep working unchanged;
  *  `reasons` is exactly the list of block failures, as before. */
 
+import { hasKeyword, opening } from "./publishGate.js";
 export type QualityCheck = {
   id: string;
   ok: boolean;
@@ -416,19 +417,16 @@ export function gateArticle(body: string, opts: GateOptions = {}): QualityGate {
   const kw = opts.primaryKeyword?.trim();
   if (kw) {
     const kwRe = phraseRe(kw);
-    const titleText = h1s[0]?.replace(/^#\s+/, "") ?? "";
-    const first100 = words(bodyProse).slice(0, 100).join(" ");
-    const inTitle = kwRe.test(titleText);
-    kwRe.lastIndex = 0;
-    const inOpening = kwRe.test(first100);
-    kwRe.lastIndex = 0;
+    // The same rule the Approve button uses (lib/publishGate.ts): two different rules blocked articles the check had passed.
+    const inTitle = hasKeyword(h1s[0]?.replace(/^#\s+/, "") ?? "", kw);
+    const inOpening = hasKeyword(opening(body), kw);
     add(
       "keyword-early",
       "block",
-      inTitle || inOpening,
-      inTitle || inOpening
-        ? `"${kw}" appears in the ${inTitle ? "title" : "first 100 words"}`
-        : `"${kw}" is not in the title or the first 100 words`
+      inTitle && inOpening,
+      inTitle && inOpening
+        ? `"${kw}" appears in the title and the first 100 words`
+        : `"${kw}" is not in ${[inTitle ? "" : "the title", inOpening ? "" : "the first 100 words"].filter(Boolean).join(" or ")}`
     );
     const inH2 = h2s.some((h) => {
       kwRe.lastIndex = 0;

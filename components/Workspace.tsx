@@ -194,7 +194,7 @@ export default function Workspace({ tenantId }: { tenantId: string | null }) {
         </p>
         <ul className="ws-examples">
           <li>write an article about solar panels</li>
-          <li>ISO 27001 ke liye keywords nikalo</li>
+          <li>find keywords about solar panels</li>
           <li>publish an article tomorrow at 9 am</li>
         </ul>
         <p className="mut xs">

@@ -441,6 +441,7 @@ export default function ArticleApprovalSection({
     }
   };
 
+  const [blocked, setBlocked] = useState("");
   const [improving, setImproving] = useState(false);
   const improve = async () => {
     if (dirty) { toast("Save your changes first.", "info"); return; }
@@ -463,12 +464,14 @@ export default function ArticleApprovalSection({
 
   const approve = async () => {
     if (dirty) { toast("Save your changes before publishing.", "info"); return; }
-    if (!(await confirmAction({ title: "Publish this article?", body: `"${title}" will go live on your website.${seo ? ` SEO score ${seo.score}, ${seo.issues.length} issue(s) to look at.` : ""}`, confirmLabel: "Publish now" }))) return;
+    if (!(await confirmAction({ title: "Publish this article?", body: `"${title}" will go live on your website${siteName ? ` (${siteName})` : ""}${slug ? `, at the address ending /${slug}` : ""}.${seo ? ` SEO score ${seo.score}, ${seo.issues.length} issue(s) to look at.` : ""}`, confirmLabel: "Publish now" }))) return;
     setBusy("approve");
     try {
       const res = await fetch(`/api/content/${id}/approve`, { method: "POST" });
       const data = await res.json();
-      if (!data.ok) { toast(data.error ?? "Publish failed.", "error"); return; }
+      // The reason stays on the screen; a toast alone was missed and the button just went quiet.
+      if (!data.ok) { setBlocked(data.error ?? "Publish failed."); toast(data.error ?? "Publish failed.", "error"); return; }
+      setBlocked("");
       toast(data.url ? `Published! ${data.url}` : "Published!");
       router.push("/dashboard/content");
     } catch (e: any) {
@@ -629,6 +632,13 @@ export default function ArticleApprovalSection({
           )}
         </div>
       </div>
+
+      {blocked && (
+        <div role="alert" className="mx-auto mb-3 flex flex-wrap items-center gap-3 rounded-xl border border-[#f3c0c0] bg-[#fdeeee] px-4 py-3 text-[13.5px] text-[#8a1c1c]">
+          <span className="min-w-0 flex-1">{blocked}</span>
+          <button type="button" disabled={improving || dirty} onClick={() => { setBlocked(""); void improve(); }} className="min-h-11 rounded-full bg-[#8a1c1c] px-5 text-[13px] font-semibold text-white">{improving ? "Fixing…" : "Fix for me"}</button>
+        </div>
+      )}
 
       {/* ---------------- body grid ---------------- */}
       <div className="aa-grid">

@@ -1,11 +1,12 @@
-import { articleFields, canonicalFor } from "@/lib/article-payload";
+import { articleFields, canonicalFor, canonicalFromSitemap, payloadAliases } from "@/lib/article-payload";
+import { slugify } from "@/lib/slugify";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { marked } from "marked";
 import { decrypt } from "@/lib/crypto";
 import { signPayload } from "@/lib/webhook";
 import { addLog, siteReason } from "@/lib/connection-log";
 import { SIGNATURE_HEADER, signature } from "@/lib/publish-signature";
-import { urlFromReply, findInSitemap } from "@/lib/live-url";
+import { urlFromReply, findInSitemap, sitemapUrls } from "@/lib/live-url";
 
 /** Build Guide Step 12 — "Approve & publish" actually publishes, for real, to whichever
  *  integration the tenant connected during onboarding (Step 4). WordPress: REST API post
@@ -140,12 +141,17 @@ async function deliverWebhook(
     // An unpublish has no body, so it carries only what names the article.
     const fields = item.body ? articleFields(item.title, item.body, (row as any)?.meta ?? null) : { body: item.body };
     const { data: live } = await supabase.from("content_items").select("slug, meta").eq("tenant_id", tenantId).eq("type", "article").eq("status", "published").neq("id", item.id).limit(30);
-    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, ...fields, canonical: canonicalFor((live ?? []).map((r: any) => ({ slug: r.slug, url: r.meta?.publishedUrl })), (row as any)?.slug), slug: (row as any)?.slug ?? undefined, action, account: tenantId, sentAt: new Date().toISOString() });
+    const slug = (row as any)?.meta?.slug || (row as any)?.slug || slugify(item.title ?? "");
+    const published = (live ?? []).map((r: any) => ({ slug: r.slug, url: r.meta?.publishedUrl }));
+    const canonical = canonicalFor(published, slug) ?? (action === "publish" ? canonicalFromSitemap(await sitemapUrls(creds.url), slug) : undefined);
+    const payload = JSON.stringify({ id: item.id, type: item.type, title: item.title, ...fields, ...("metaDescription" in fields ? payloadAliases(fields) : {}), canonical, slug: slug || undefined, action, account: tenantId, sentAt: new Date().toISOString() });
     const res = await fetch(creds.url, {
       method: "POST",
       headers: {
         "Content-Type": "application/json",
         [SIGNATURE_HEADER]: signature(payload),
+        // The same article delivered twice is one article: a receiver can tell by this (guide P6).
+        "Idempotency-Key": `${item.id}:${action}`,
         // Websites connected with a secret (the earlier way) still check this one.
         ...(secret ? { "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) } : {}),
       },

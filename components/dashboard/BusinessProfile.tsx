@@ -7,6 +7,7 @@ import { useEffect, useState } from "react";
 const FIELDS: [section: string, key: string, label: string, list: boolean][] = [
   ["ideal_customer", "industries", "Industries you sell to", true],
   ["ideal_customer", "businessTypes", "Business types you want as customers", true],
+  ["ideal_customer", "places", "Countries or cities you sell in", true],
   ["competitors", "excludedTypes", "Business types to leave out", true],
   ["competitors", "names", "Your competitors", true],
   ["brand", "tone", "Tone of voice", false],
@@ -46,15 +47,19 @@ export default function BusinessProfile() {
       const raw = values[`${s}.${k}`] ?? "";
       body[s] = { ...(body[s] ?? fresh.profile?.[s] ?? {}), [k]: list ? raw.split(",").map((x) => x.trim()).filter(Boolean) : raw.trim() || null };
     }
+    // Saving is the owner's confirmation of what MenCra had filled in by itself.
+    body.ideal_customer.derived = false;
     const r = await fetch("/api/profile", { method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) }).then((x) => x.json()).catch(() => null);
     setBusy(false);
     setNote(r?.ok ? "Saved." : r?.error ?? "Could not save it. Try again.");
+    if (r?.ok) setProfile(body);
   };
 
   return (
-    <details className="mb-4 rounded-2xl border border-[#e4e2de] bg-white p-4 text-[#1b1a18]">
+    <details open={!!profile.ideal_customer?.derived} className="mb-4 rounded-2xl border border-[#e4e2de] bg-white p-4 text-[#1b1a18]">
       <summary className="cursor-pointer text-[15px] font-bold">Your business profile</summary>
       <p className="mt-1 text-[12.5px] text-[#6b6862]">Lead search, articles and replies use these. Separate several entries with commas.</p>
+      {profile.ideal_customer?.derived && <p role="status" className="mt-2 rounded-lg bg-[#fff7e0] px-3 py-2 text-[12.5px] text-[#7a5b00]">MenCra filled in who you sell to from your website. Please check the industries, places and competitors, then press Save.</p>}
       <div className="mt-3 grid gap-3 sm:grid-cols-2">
         {FIELDS.map(([s, k, label]) => (
           <label key={`${s}.${k}`} className="grid gap-1 text-[12.5px] font-semibold">

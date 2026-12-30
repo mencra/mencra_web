@@ -55,3 +55,13 @@ export async function findInSitemap(site: string, title: string | null): Promise
   }
   return null;
 }
+
+/** Every address in the website's sitemap, or none when it cannot be read. */
+export async function sitemapUrls(site: string): Promise<string[]> {
+  try {
+    const res = await fetch(`${new URL(site).origin}/sitemap.xml`, { cache: "no-store", signal: AbortSignal.timeout(6000) });
+    return res.ok ? Array.from((await res.text()).matchAll(/<loc>\s*([^<\s]+)\s*<\/loc>/g), (m) => m[1]) : [];
+  } catch {
+    return [];
+  }
+}

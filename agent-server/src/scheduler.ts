@@ -13,6 +13,9 @@ import { tickMeetingReminders } from "./lib/whatsapp/reminders.js";
 import { tickDailyDigests } from "./lib/whatsapp/digest.js";
 import { pruneEvents } from "./lib/whatsapp/events.js";
 import { tickEmail } from "./lib/emailTick.js";
+import { backfillFit } from "./lib/leads/backfill.js";
+import { backfillAutoReplies } from "./lib/whatsapp/autoBackfill.js";
+import { rejectDrawnLogos } from "./lib/media/rejectLogos.js";
 
 /** The thing that makes this product actually automatic.
  *
@@ -145,6 +148,9 @@ async function tickOutboundSafe() {
 }
 
 async function brainSweep() {
+  void rejectDrawnLogos().catch((e) => console.error("[scheduler] old logo clean-up failed:", e?.message));
+  void backfillAutoReplies().catch((e) => console.error("[scheduler] auto-reply back-fill failed:", e?.message));
+  void backfillFit().then((n) => { if (n) console.log(`[scheduler] labelled ${n} older lead(s)`); }, (e) => console.error("[scheduler] lead back-fill failed:", e?.message));
   try {
     const started = await brainTick();
     if (started) console.log(`[scheduler] brain started ${started} booked task(s)`);

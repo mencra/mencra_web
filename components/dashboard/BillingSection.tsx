@@ -54,7 +54,7 @@ export default function BillingSection() {
     setPaying(id);
     track("upgrade_clicked", { plan: id === "growth" ? "max" : "pro" });
     try {
-      const refresh = () => sharedGet("/api/plan").then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+      const refresh = () => sharedGet("/api/plan", 0).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
       // First choice: a monthly plan that renews by itself. If Razorpay cannot set that up for this account or currency, pay for one month.
       const sub = await fetch("/api/billing/subscribe", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ plan: id }) }).then((r) => r.json()).catch(() => null);
       if (sub?.ok) {
@@ -88,7 +88,7 @@ export default function BillingSection() {
             track("payment_verified", { plan: id === "growth" ? "max" : "pro", mode: "one_month" });
             toast(`Thank you. Your ${PLANS[id].name} plan is on.`);
             patch({ plan: id });
-            sharedGet("/api/plan").then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
+            sharedGet("/api/plan", 0).then((d) => d?.ok && setAccount({ plan: d.plan, createdAt: d.createdAt ?? null, planUntil: d.planUntil ?? null, renews: !!d.renews, pay: d.pay })).catch(() => {});
           } else toast(v?.error || "We could not confirm the payment yet. If money was taken, your plan switches on within a few minutes.", "error");
         },
         modal: { ondismiss: () => track("checkout_abandoned", { plan: id === "growth" ? "max" : "pro", mode: "one_month" }) },

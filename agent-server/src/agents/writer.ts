@@ -1,3 +1,5 @@
+import { autocompleteRelated } from "../lib/autocomplete.js";
+import { hasKeyword, opening, shortKeyword } from "../lib/publishGate.js";
 import { loadPromptProfile } from "../lib/tenantProfile.js";
 import type { Job } from "pg-boss";
 import { Agent, type AgentContext, type AgentJobData } from "./base.js";
@@ -59,8 +61,10 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
     .single();
   if (loadErr || !row) throw new Error(`Couldn't load that article to fix: ${loadErr?.message ?? "not found"}`);
 
-  const title = String(row.title ?? "").trim() || "Untitled";
+  let title = String(row.title ?? "").trim() || "Untitled";
   const topic = String(row.primary_keyword ?? "").trim() || title;
+  // Older articles stored a whole question as the keyword: they could never pass, however often they were improved.
+  const keyword = shortKeyword(topic);
   let body = String(row.body ?? "");
   if (!body.trim()) throw new Error("That article has no body to fix.");
   const prevMeta = (row.meta ?? {}) as Record<string, unknown>;
@@ -93,7 +97,7 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
     {
       title,
       topic,
-      primaryKeyword: topic,
+      primaryKeyword: keyword,
       siteUrl: context.websiteUrl ?? null,
       author: context.businessName ?? siteHost,
       allowedLinks: collectAllowedLinks(context, []),
@@ -108,11 +112,11 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
     },
   );
   // Readability pass in code: no wall-of-text paragraphs (lib/articleLayout.ts).
-  body = splitLongParagraphs(review.body);
+  ({ title, body } = await carryKeyword(title, splitLongParagraphs(review.body), keyword, fast));
   ctx.data("draft", { title, body });
 
   const baseGate = gateArticle(body, {
-    primaryKeyword: topic,
+    primaryKeyword: keyword,
     metaTitle: (prevMeta.metaTitle as string) ?? undefined,
     metaDescription: (prevMeta.metaDescription as string) ?? undefined,
   });
@@ -146,7 +150,7 @@ async function fixArticle(job: Job<AgentJobData>, ctx: AgentContext) {
 
   const { error: updErr } = await supabase
     .from("content_items")
-    .update({ body, status: "awaiting_approval", meta, updated_at: new Date().toISOString() })
+    .update({ title, primary_keyword: keyword, body, status: "awaiting_approval", meta, updated_at: new Date().toISOString() })
     .eq("id", id)
     .eq("tenant_id", tenantId);
   if (updErr) throw new Error(`Couldn't save the fixed article: ${updErr.message}`);
@@ -270,7 +274,12 @@ export class WriterAgent extends Agent {
     // The real sources gpt-researcher opened: the only outside URLs a review rewrite may link to.
     let researchSources: { url: string; title: string }[] = [];
     const language = articleLanguage((job.data as any).language, topic, (job.data as any).instruction);
+    // A whole question is not a search phrase: no normal title or opening can carry it (re-test 30 Dec, P5).
+    const keyword = shortKeyword(topic);
+    // A topic typed in the chat has no research behind it: take real searches from autocomplete (guide P12). Never invented.
+    if (!relatedKeywords.length) relatedKeywords = (await autocompleteRelated(keyword, 8).catch(() => [])).map((k) => k.keyword);
     const pipeline = await writeArticlePipeline(topic.trim(), blueprint, context, inLanguage(nimComplete, language), {
+      targetWords: Number((job.data as any).words) || undefined,
       // `text` added (2026-08-31, live Writing-tab preview) alongside the h2/words this already
       // carried — the section's own real prose, exactly as written, nothing summarised.
       onOutline: (o) => ctx.data("outline", { title: o.title, sections: o.sections.map((x) => ({ h2: x.h2, goal: x.goal })) }),
@@ -289,7 +298,7 @@ export class WriterAgent extends Agent {
       },
     });
     let body = pipeline.body;
-    const title = pipeline.title;
+    let title = pipeline.title;
     // The finished article, for the live "Output Preview" tab — fires here, once polish/meta
     // are both done, never before: an in-progress assembly of raw sections is not "the output".
     ctx.data("draft", { title, body });
@@ -315,7 +324,7 @@ export class WriterAgent extends Agent {
       {
         title,
         topic: topic.trim(),
-        primaryKeyword: topic.trim(),
+        primaryKeyword: keyword,
         siteUrl: context.websiteUrl ?? null,
         author: context.businessName ?? siteHost,
         allowedLinks: collectAllowedLinks(context, researchSources),
@@ -334,12 +343,13 @@ export class WriterAgent extends Agent {
     );
     // Readability pass in code: no wall-of-text paragraphs (lib/articleLayout.ts).
   body = splitLongParagraphs(review.body);
+    ({ title, body } = await carryKeyword(title, body, keyword, inLanguage(nimCompleteFast, language)));
     ctx.data("draft", { title, body });
 
     // One verdict, kept in the gate's own shape so the dashboard and Approvals read it unchanged:
     // the gate's own score and checks, but `passed` only when the hard review passed too, with
     // the review's exact failures as the reasons.
-    const baseGate = gateArticle(body, { primaryKeyword: topic.trim(), metaTitle: pipeline.meta.metaTitle, metaDescription: pipeline.meta.metaDescription });
+    const baseGate = gateArticle(body, { primaryKeyword: keyword, metaTitle: pipeline.meta.metaTitle, metaDescription: pipeline.meta.metaDescription });
     // Pass/fail = the core checks only (qualityGate.ts CORE_CHECK_IDS); the review loop still
     // improves style but a leftover style failure no longer blocks the article.
     const gate = baseGate;
@@ -421,7 +431,7 @@ export class WriterAgent extends Agent {
         // migration 021 — the exact string rank-tracking (lib/rankTracking.ts) checks against,
         // captured here because this is the one place it is known exactly, not guessed back
         // out of the title or blueprint prose later.
-        primary_keyword: topic.trim(),
+        primary_keyword: keyword,
         blueprint: blueprint ? { text: blueprint } : {},
         meta,
       })
@@ -651,4 +661,19 @@ function collectAllowedLinks(context: WriterContext, research: { url: string; ti
   if (context.cta?.url) push(context.cta.url, context.cta.name);
   for (const r of research) push(r.url, r.title);
   return out;
+}
+
+/** The keyword in the title and the first 100 words, put there when the writer left it out, so the article can be approved
+ *  without a manual edit. The title is fixed in code; the opening paragraph is rewritten once and kept only if it now has it. */
+export async function carryKeyword(title: string, body: string, keyword: string, complete: (p: string) => Promise<string>): Promise<{ title: string; body: string }> {
+  if (!hasKeyword(title, keyword)) {
+    const fixed = `${keyword[0]!.toUpperCase()}${keyword.slice(1)}: ${title}`;
+    body = body.replace(/^#\s+.+$/m, () => `# ${fixed}`);
+    title = fixed;
+  }
+  if (hasKeyword(opening(body), keyword)) return { title, body };
+  const first = body.split(/\n\s*\n/).find((p) => p.trim() && !/^\s*(#|!|<|\||[-*] |\d+\. |\*Last updated)/.test(p));
+  if (!first) return { title, body };
+  const answer = (await complete(`Rewrite this opening paragraph so it naturally contains the phrase "${keyword}" in its first sentence. Keep the meaning, language and length. Reply with the paragraph only.\n\n${first}`).catch(() => "")).trim();
+  return answer && hasKeyword(answer, keyword) ? { title, body: body.replace(first, () => answer) } : { title, body };
 }

@@ -2653,7 +2653,11 @@ function toThread(messages: any[]): ThreadMsg[] {
 const MsgTime = ({ time, at }: { time?: string; at?: string }) => {
   const [t, setT] = useState(at ? "" : time ?? "");
   useEffect(() => {
-    if (at) setT(new Date(at).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase());
+    if (!at) return;
+    const d = new Date(at);
+    // Anything not from today carries its date (guide P8, C10).
+    const day = d.toDateString() === new Date().toDateString() ? "" : `${d.toLocaleDateString([], { day: "numeric", month: "short" })}, `;
+    setT(day + d.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: true }).toUpperCase());
   }, [at]);
   return <span className="lx-10 lx-dim ml-auto">{t}</span>;
 };

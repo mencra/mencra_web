@@ -30,13 +30,19 @@ ${verifyRules}
 
 Bodies (all also carry "account" and "sentAt"):
 1. Connection test: {"type":"ping"}
-2. New article:     {"id":"<string>","type":"article","title":"<string>","body":"<MARKDOWN>","images":[{"slot":"hero","url":"https://...","alt":"<string>","anchor":"<heading or null>"}]}
-   ("images" may be missing or empty.)
+2. New article:     {"id":"<string>","type":"article","title":"<string>","body":"<MARKDOWN>",
+     "slug":"<string>","canonical":"<full page address, may be missing>","metaTitle":"<string>","metaDescription":"<string>",
+     "author":{"name":"<string>"} or null,"datePublished":"<ISO date>","dateModified":"<ISO date>",
+     "faq":[{"q":"...","a":"..."}],"sources":["https://..."],
+     "images":[{"slot":"hero","url":"https://...","alt":"<string>","anchor":"<heading or null>"}]}
+   ("images", "faq" and "sources" may be missing or empty.)
 3. Remove article:  the same "id" with {"action":"unpublish"} and "body": null
 
 Requirements:
-- "ping": reply 200 and change nothing.
-- New article: convert the markdown to safe HTML (no raw HTML or scripts), make a slug from the title, save it with my existing blog posts under the given "id" (the same id again updates the same article), and add it to the sitemap.
+- "ping": reply 200 with the JSON {"uses":["slug","canonical","metaTitle","metaDescription","author","dateModified","images"]} listing the fields your code really uses, and change nothing.
+- Use the fields as sent: the page address ends with "slug"; the canonical tag is "canonical" (or the page's own address when missing, never the home page); the meta description is "metaDescription" (never cut from the text); show one author line, from "author" (none when null); show every image.
+- Reply to a new article with the JSON {"url":"<the full address of the page>"}.
+- New article: convert the markdown to safe HTML (no raw HTML or scripts), save it under "slug" with my existing blog posts under the given "id" (the same id again updates the same article), and add it to the sitemap.
 - "unpublish": remove or hide the article with that id.
 - Keep the change small. If a database table or column is needed, create it yourself if you can, otherwise give me the exact steps.
 - Deploy it if you can, then tell me which files you changed and which blog page the articles will appear on.`;
@@ -56,12 +62,12 @@ export async function POST(req: Request) {
   const data = JSON.parse(raw);
   if (data.account !== ACCOUNT || !(Date.now() - Date.parse(data.sentAt) < 600_000)) return new Response("not for this site", { status: 401 });
 
-  if (data.type === "ping") return new Response("ok");
+  if (data.type === "ping") return Response.json({ uses: [] }); // list the fields your code uses: "slug","canonical","metaDescription",...
   if (data.action === "unpublish") {
     // TODO: delete or hide the article with data.id
   } else {
-    // TODO: save data.id, data.title, data.body (markdown) and data.images in the SAME place your existing
-    // blog posts are stored, so the article shows on your current blog page
+    // TODO: save data.id, data.slug, data.title, data.body (markdown), data.metaDescription, data.canonical,
+    // data.author and data.images in the SAME place your existing blog posts are stored
   }
   return new Response("ok");
 }`;

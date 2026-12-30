@@ -40,3 +40,51 @@ Developer guide section 5 screens (W1-W12): only the W5 preview and part of W3 a
 Before any push: customers without "Your name" stop getting first messages; every chat order asks Yes; new publish blockers can stop existing drafts; run migration 054; webhook payload changed; run `npm run build`.
 
 Check on 29 Dec 2026: web and agent type checks, all unit tests, the business-words check and `npm run build` pass locally. Nothing is pushed. No A-test is run.
+
+## Re-check against the guide, 29 Dec 2026: not complete
+
+Not built: Section 5 redesign (W1 home, new navigation, W11 tab bar, W12 quota popup, language switch); lead votes are saved but scoring does not read them, no calibration (6.1); partner list (P2); sent-message record and per-lead Edit in the preview (P3); publishing/publish_failed statuses and "Fix for me" (P5); Idempotency-Key and dry-run test (P6); publish address in the Approve popup (P15); 30-request target (P17); tracking events (7.5). No A-test run.
+Migrations 054-056 are applied. Deploy of da2077d and its GitHub check passed.
+
+## Re-test fixes, 30 Dec 2026 (MenCra-Remaining-Fixes.md)
+
+Local only: not pushed, not deployed, not checked on the live site. "Code done" means typed and unit tested.
+
+| Item | State | What changed | Still needed to call it verified |
+|---|---|---|---|
+| R1 | Code done | Fit model on by default; ideal customer filled from Site Brain; country and spam filter; name de-dupe; unread sites retried; look-ahead reading; early stop; server labels old leads 5 per sweep; thumbs down feeds scoring; labelled sellers never messaged | Deploy, one Auto and one Manual run, owner labels the results (A1) |
+| R2 | Code done | Old automatic replies marked, reply counts and "Needs you" cleared; Dismiss and Mark as human in the lead drawer | Deploy, check the two greetings (A3) |
+| R3 | Code done + BLOCKED-EXTERNAL | Canonical from the sitemap folder, field aliases, same slug as the review page, Idempotency-Key, login names not sent as author, connect test lists unused fields | The owner re-runs the setup prompt on certify.cx (its receiver ignores the fields), then A6 |
+| R4 | Code done | Logo orders answered with "upload your file", nothing started; real page list for the assistant; drawn logo sets marked rejected | A9 in chat |
+| R5 | Code done | Slogans and unpriced items dropped; website fact follows the connected site; owner asked to confirm the profile | Re-run Site Brain after deploy |
+| R6 | Code done + BLOCKED-EXTERNAL | Contact form (run migration 057); trial text no longer promises email | Owner gives legal company name and address (`lib/brand.ts`) |
+| P5 | Code done | One keyword rule; short keyword; asked length used; reason stays on screen with "Fix for me"; "yes ... do not publish" confirms | A6 from a chat-made article |
+| P8, P15, P16, P17, P18, P19, P20 | Code done | Off-topic refusal, chat dates, publish address, one time zone name, counter waits, shared plan calls, date hydration, canonical stored, running time | Browser check after deploy |
+| P9 | Code done | Web Stories and social drafts shown as coming soon | A12 |
+| P10 | Code done + BLOCKED-EXTERNAL | Unconfigured Google panels hidden | Set the PageSpeed key; run time not reduced |
+| P23 | Code done | Script nonce on by default (CSP_NONCE=0 switches it off) | Check after deploy |
+| D4, D7 | Code done | Lead examples from the profile; New chat no longer makes a lead unless ticked | Browser check |
+| P1, P26 | BLOCKED-EXTERNAL | See docs/GOOGLE_VERIFICATION_CHECKLIST.md | Owner submits |
+
+### Section C and D
+
+| Item | State | Note |
+|---|---|---|
+| P12 | Code done | Related searches from autocomplete when a chat topic had no research |
+| P14 | Already in code | Approve blocks a second article on the same keyword; not re-tested live |
+| P22 | Code done | Off-topic refusal rule; clipboard error message was already there, copy not tested in a browser |
+| P26 | BLOCKED-EXTERNAL | Google checklist |
+| P27 | Already in code | Daily summary hides internal error text |
+| D1, D2, D3, D6, D8 | Code done | See P5, R3, R4 |
+| D5 | Partly | Dedupe, spam and country filters, look-ahead reading; speed not measured |
+
+Also added: website looked up for listings that name none; "Fix for me" shortens an old long keyword.
+
+Evidence (local, 30 Dec): 1,321 tests passed, 0 failed (lead and agent groups re-run after the last change); both type checks clean; production build passed; 9 public pages served with 0 scripts lacking the nonce and no unsafe-inline in script-src. No dashboard browser check (Chrome extension not connected). Commit: none yet.
+
+Not built: a faster audit run (P10); the 20-lead calibration screen (guide 6.1).
+
+Where the file differed from the code: a Brand assets area already exists in Site Brain; the audit already had canonical checks, only the page record lacked the value.
+
+P3 and P25 (30 Dec): no new change. The sender-name refusal, first-message preview, single daily-limit line and Dismiss button are already in the code; none of them was re-tested on a screen.
+P23 risk: Razorpay checkout and Google sign-in were not tried with the script nonce on. If either breaks after deploy, set CSP_NONCE=0.

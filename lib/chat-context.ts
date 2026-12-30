@@ -135,7 +135,7 @@ export async function loadBusiness(supabase: SupabaseClient, tenantId: string | 
     if (memoryFacts.length) {
       facts.push(
         `facts the owner told us directly=${memoryFacts
-          .map((f) => (f?.k && f?.v ? `${f.k}: ${f.v}` : null))
+          .map((f) => (f?.k && f?.v ? `${f.k}: ${f.k === "Website" && tenant.website_url ? tenant.website_url : f.v}` : null))
           .filter(Boolean)
           .slice(0, 25)
           .join("; ")}`,

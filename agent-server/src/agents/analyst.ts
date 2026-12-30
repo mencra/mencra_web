@@ -217,7 +217,7 @@ export class AnalystAgent extends Agent {
         if (!page && !haystack.includes(key)) continue;
 
         // Guide P11: short screen labels and slogans are not products.
-        if (/^(chat with|get started|learn more|read more|sign ?up|log ?in|contact us|click here|book now|simple and)\b/i.test(name)) continue;
+        if (isCallToAction(name)) continue;
 
         seen.add(key);
         offerings.push({
@@ -228,7 +228,7 @@ export class AnalystAgent extends Agent {
         if (offerings.length >= 25) break;
       }
 
-      profile.offerings = offerings;
+      profile.offerings = pricedOnly(offerings, pages);
       if (offerings.length) {
         sources.offerings = uniqStrings(offerings.map((o) => o.url).filter(Boolean) as string[], 25, 500);
         const withUrl = offerings.filter((o) => o.url).length;
@@ -1189,4 +1189,19 @@ function countFilled(p: SiteProfile): number {
   if (p.credentials.length) n++;
   if (p.money_pages.length) n++;
   return n;
+}
+
+/** A button or slogan, not something sold (guide P11): it opens with a verb of asking. */
+export const isCallToAction = (name: string): boolean =>
+  /^(start|chat|track|find|get|learn|read|view|see|explore|discover|request|download|try|check|join|book|talk|contact|click|sign|log|apply|begin|unlock|simple and)\b/i.test(name);
+
+const PRICE = /(?:[$€£₹]|\b(?:USD|AED|SAR|INR|PKR|GBP|EUR|Rs\.?)\s?)\s?\d[\d,.]*|\b\d[\d,.]*\s?(?:USD|AED|SAR|INR|PKR|GBP|EUR)\b/i;
+
+/** When the site prints prices, only what stands on a page with a price is a product. A business that prints none keeps the list. */
+export function pricedOnly<T extends { name: string; url: string | null }>(offerings: T[], pages: { url: string; title: string; text: string }[]): T[] {
+  const priced = pages.filter((p) => PRICE.test(p.text));
+  const urls = new Set(priced.map((p) => p.url));
+  const text = priced.map((p) => `${p.title} ${p.text}`.toLowerCase()).join(" \n ");
+  const kept = offerings.filter((o) => (o.url && urls.has(o.url)) || PRICE.test(o.name) || text.includes(o.name.toLowerCase()));
+  return kept.length ? kept : offerings;
 }

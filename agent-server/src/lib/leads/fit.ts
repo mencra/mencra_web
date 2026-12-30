@@ -84,3 +84,34 @@ export function buyerQueries(industries: string[], businessTypes: string[], plac
   for (const place of where) for (const i of industries) for (const t of types) out.push(`${i} ${t} ${place}`.trim().replace(/\s+/g, " "));
   return [...new Set(out)].slice(0, limit);
 }
+
+/** On unless a server switches it off: without it no lead gets a label (re-test 30 Dec, R1). */
+export const fitModelOn = () => process.env.LEAD_FIT_MODEL !== "0";
+
+const DIAL: Record<string, string> = {
+  "United Arab Emirates": "971", "Saudi Arabia": "966", Qatar: "974", Kuwait: "965", Oman: "968", Bahrain: "973", India: "91",
+  Pakistan: "92", "United Kingdom": "44", "United States": "1", Singapore: "65", Canada: "1", Australia: "61",
+};
+const TLD: Record<string, string> = {
+  "United Arab Emirates": "ae", "Saudi Arabia": "sa", Qatar: "qa", Kuwait: "kw", Oman: "om", Bahrain: "bh", India: "in",
+  Pakistan: "pk", "United Kingdom": "uk", "United States": "us", Singapore: "sg", Canada: "ca", Australia: "au",
+};
+
+/** Why a candidate is plainly in another country than the one searched, or null. Nothing is dropped on a guess: it takes an
+ *  address, an international phone code, a country web ending or a country folder in the address that names somewhere else. */
+export function outsideArea(wanted: string | null, c: { address?: string | null; phone?: string | null; website?: string | null }, countryOf: (t: string) => string | null): string | null {
+  if (!wanted || !DIAL[wanted]) return null;
+  const where = c.address ? countryOf(c.address) : null;
+  if (where) return where === wanted ? null : `their address is in ${where}, not ${wanted}`;
+  const phone = String(c.phone ?? "").replace(/[\s().-]/g, "").replace(/^00/, "+");
+  if (phone.startsWith("+") && !phone.startsWith(`+${DIAL[wanted]}`)) return `their phone number is from another country than ${wanted}`;
+  let url: URL;
+  try { url = new URL(/^https?:/i.test(c.website ?? "") ? c.website! : `https://${c.website}`); } catch { return null; }
+  if (!c.website) return null;
+  const other = Object.values(TLD).filter((t) => t !== TLD[wanted]);
+  const end = url.hostname.split(".").pop()!;
+  if (other.includes(end)) return `their web address is for another country than ${wanted}`;
+  const folder = url.pathname.match(/^\/[a-z]{2}-([a-z]{2})(\/|$)/i)?.[1]?.toLowerCase();
+  if (folder && other.includes(folder === "gb" ? "uk" : folder)) return `the page is for another country than ${wanted}`;
+  return null;
+}

@@ -259,8 +259,9 @@ export default function ConnectSection() {
   const { admins, reload: reloadAdmins } = useAdmins();
   const [waStatus, setWaStatus] = useState<string>("loading");
   const [tab, setTab] = useState<(typeof TABS)[number]["key"]>("all");
-  const [googleConnected, setGoogleConnected] = useState(false);
-  const [emailConnected, setEmailConnected] = useState(false);
+  // null = not checked yet, so the counter never shows a number it has not counted (guide P16).
+  const [googleConnected, setGoogleConnected] = useState<boolean | null>(null);
+  const [emailConnected, setEmailConnected] = useState<boolean | null>(null);
 
   const load = () =>
     fetch("/api/integrations")
@@ -360,7 +361,7 @@ export default function ConnectSection() {
           <p className="lx-11 lx-mut mt-1">Link your accounts once. MenCra then publishes, replies and reports for you.</p>
         </div>
         <div className="cn-total" title="Connected out of all available">
-          <span className="cn-total-n">{items === null || waStatus === "loading" ? "…" : connectedCount}<small> / {totalSlots}</small></span>
+          <span className="cn-total-n">{items === null || waStatus === "loading" || googleConnected === null || emailConnected === null ? "…" : connectedCount}<small> / {totalSlots}</small></span>
           <span className="cn-total-l">connected</span>
           <span className="cn-bar"><i style={{ width: `${Math.round((connectedCount / Math.max(1, totalSlots)) * 100)}%` }} /></span>
         </div>
@@ -713,7 +714,7 @@ function GoogleCard({ onToast, confirmAction, onStatusChange }: {
           gbpLocationName: d.selection?.gbpLocationName ?? "",
         });
       })
-      .catch(() => setG({ ok: false }));
+      .catch(() => { setG({ ok: false }); onStatusChange(false); });
 
   useEffect(() => {
     const status = new URLSearchParams(window.location.search).get("google");

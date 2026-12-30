@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { articleFields, canonicalFor } from "./articlePayload.js";
+import { articleFields, canonicalFor, canonicalFromSitemap } from "./articlePayload.js";
 import { slugify } from "./dedupe.js";
 
 test("byline leaves the body, description is a summary, symbols stay out of the slug", () => {
@@ -17,4 +17,13 @@ test("a canonical is sent only when the site's address pattern is certain", () =
   assert.equal(canonicalFor(two, "new"), "https://x.example/blog/new");
   assert.equal(canonicalFor(two.slice(0, 1), "new"), undefined);
   assert.equal(canonicalFor([two[0], { slug: "b", url: "https://x.example/news/b" }], "new"), undefined);
+});
+
+test("the address comes from the site's own article folder, and a login name is not a byline", () => {
+  const urls = ["https://a.test/", "https://a.test/blog/one-two", "https://a.test/blog/three", "https://a.test/about"];
+  assert.equal(canonicalFromSitemap(urls, "new-page"), "https://a.test/blog/new-page");
+  assert.equal(canonicalFromSitemap(["https://a.test/about"], "new-page"), undefined);
+  const f = articleFields("T", "# T\n\n*Last updated: 30 December 2026 · By jsmith*\r\n\nText here.", null);
+  assert.equal(f.author, null);
+  assert.ok(!f.body.includes("Last updated"));
 });

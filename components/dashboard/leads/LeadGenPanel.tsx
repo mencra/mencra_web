@@ -60,7 +60,15 @@ export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onSt
   // pipeline's count; fall back to what we tallied live so the panel never wrongly says 0.
   const doneFound = gen?.last_saved ?? gen?.last_found ?? foundSoFar;
 
-  const examples = [["Restaurants", "Dubai"], ["ISO consultants", "Mumbai"], ["Dental clinics", "Abu Dhabi"], ["Manufacturers", "Pune"]];
+  // Examples from the customer's own profile (guide P29); plain ones until there is a profile.
+  const [mine, setMine] = useState<string[][]>([]);
+  useEffect(() => {
+    fetch("/api/profile").then((r) => r.json()).then((d) => {
+      const i = d?.profile?.ideal_customer ?? {};
+      setMine(((i.industries ?? []) as string[]).slice(0, 4).map((x, n) => [x, i.places?.[n % (i.places.length || 1)] ?? ""]));
+    }).catch(() => {});
+  }, []);
+  const examples = mine.length ? mine : [["Restaurants", "Dubai"], ["Dental clinics", "London"], ["Manufacturers", "Toronto"]];
   const go = () => {
     const n = Math.max(1, Math.min(LEADS_PER_RUN_MAX, count));
     const w = what.trim();
@@ -125,7 +133,7 @@ export default function LeadGenPanel({ mode, gen, busy, target, foundSoFar, onSt
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="mb-1 block text-[12px]" style={{ color: C.sub }}>What businesses?</label>
-              <input className={input} style={inputStyle} placeholder="e.g. ISO certification consultants" value={what} onChange={(e) => setWhat(e.target.value)} autoFocus />
+              <input className={input} style={inputStyle} placeholder={`e.g. ${examples[0]![0]}`} value={what} onChange={(e) => setWhat(e.target.value)} autoFocus />
             </div>
             <div>
               <label className="mb-1 block text-[12px]" style={{ color: C.sub }}>Which city or area?</label>

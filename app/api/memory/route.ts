@@ -34,7 +34,10 @@ export async function GET() {
   }
 
   const stored = Array.isArray(tenant?.memory_facts) ? (tenant!.memory_facts as Fact[]) : [];
-  if (stored.length) return NextResponse.json({ ok: true, facts: clean(stored) });
+  // The website fact follows the connected website: an old address stayed in memory for weeks (re-test R5).
+  const current = stored.map((f) => (f?.k === "Website" && tenant?.website_url ? { ...f, v: tenant.website_url } : f));
+  if (current.some((f, i) => f !== stored[i] && f.v !== stored[i].v)) await supabase.from("tenants").update({ memory_facts: current }).eq("id", tenantId);
+  if (stored.length) return NextResponse.json({ ok: true, facts: clean(current) });
 
   const seeded = seedFrom(tenant);
   // Persist the seed so the list is stable from here on and edits are a plain overwrite.

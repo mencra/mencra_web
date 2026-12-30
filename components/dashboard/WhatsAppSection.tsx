@@ -1618,10 +1618,11 @@ function Bubble({ m, highlight = "", active = false, innerRef }: { m: Msg; highl
 function NewChatModal({ open, onClose, onStarted, toast }: { open: boolean; onClose: () => void; onStarted: (leadId: string) => void; toast: (m: string, t?: "error") => void }) {
   const [phone, setPhone] = useState("");
   const [name, setName] = useState("");
+  const [asLead, setAsLead] = useState(false);
   const [busy, setBusy] = useState(false);
 
   useEffect(() => {
-    if (!open) { setPhone(""); setName(""); }
+    if (!open) { setPhone(""); setName(""); setAsLead(false); }
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
     if (open) document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -1637,7 +1638,7 @@ function NewChatModal({ open, onClose, onStarted, toast }: { open: boolean; onCl
       const r = await fetch("/api/leads", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ company: name.trim() || null, name: name.trim() || null, phone: num }),
+        body: JSON.stringify({ company: name.trim() || null, name: name.trim() || null, phone: num, chatOnly: !asLead }),
       }).then((x) => x.json());
       if (!r.ok || !r.id) { toast(r.error ?? "Could not start the chat.", "error"); return; }
       onStarted(r.id);
@@ -1652,7 +1653,7 @@ function NewChatModal({ open, onClose, onStarted, toast }: { open: boolean; onCl
     <div className="fixed inset-0 z-[100] flex items-center justify-center p-4" style={{ background: "rgba(0,0,0,.6)", backdropFilter: "blur(4px)" }} onClick={onClose}>
       <div role="dialog" aria-modal="true" className="lx-card w-full max-w-lg rounded-[20px] p-6" style={{ border: "1px solid var(--lx-border)" }} onClick={(e) => e.stopPropagation()}>
         <h2 className="text-[20px] font-bold">New chat</h2>
-        <p className="lx-11 lx-mut mt-1 mb-4">Message any number directly. It becomes a lead so you can track the conversation.</p>
+        <p className="lx-11 lx-mut mt-1 mb-4">Message any number directly.</p>
         <label className="lx-11 lx-mut mb-1 block">Phone number (with country code)</label>
         <input
           className="lx-12 mb-3 w-full rounded-xl px-3.5 py-2.5 outline-none"
@@ -1670,6 +1671,7 @@ function NewChatModal({ open, onClose, onStarted, toast }: { open: boolean; onCl
           value={name}
           onChange={(e) => setName(e.target.value)}
         />
+        <label className="lx-12 mb-4 flex min-h-11 items-center gap-2"><input type="checkbox" className="h-4 w-4" checked={asLead} onChange={(e) => setAsLead(e.target.checked)} /> Also add to my leads</label>
         <div className="flex justify-end gap-2">
           <button className="lx-11 rounded-full px-4 py-2" style={{ background: "var(--lx-in)", border: "1px solid var(--lx-border)", color: "var(--lx-mut)" }} onClick={onClose}>Cancel</button>
           <button className="lx-grad lx-12 rounded-full px-5 py-2 font-semibold disabled:opacity-60" onClick={start} disabled={busy}>{busy ? "Starting…" : "Start chat"}</button>

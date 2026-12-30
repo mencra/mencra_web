@@ -11,6 +11,7 @@
  *  Four read tools (nothing here writes or sends): one lead's conversation, the lead numbers, the keyword research results, and the state of
  *  the whole lead -> message -> reply -> meeting -> reminder chain ("autopilot"). Each has a PURE shape function that is unit-tested; the
  *  I/O wrappers only fetch. The model keeps the language; the numbers and the words customers wrote arrive as tool results it did not write. */
+import { isAutoReply } from "./auto-reply";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import type { ChatTool } from "@/lib/chat-tools";
 import { callWhatsapp } from "@/lib/whatsapp-proxy";
@@ -401,7 +402,7 @@ export function shapeOutreachActivity(opts: { window: string; since: Date | null
   const inWin = (iso: string) => (!opts.since || Date.parse(iso) >= opts.since.getTime()) && (!opts.until || Date.parse(iso) < opts.until.getTime());
   const msgs = opts.msgs.filter((m) => inWin(m.created_at)).sort((a, b) => Date.parse(b.created_at) - Date.parse(a.created_at));
   const outs = msgs.filter((m) => m.direction === "out");
-  const ins = msgs.filter((m) => m.direction === "in");
+  const ins = msgs.filter((m) => m.direction === "in" && !isAutoReply(m.body ?? ""));
   const kindOf = (m: OutMsg): "first message" | "answer to the lead" | "follow-up / later message" =>
     opts.earliestOut[m.lead_id] === m.created_at ? "first message" : m.answered_by === "brain" || m.answered_by === "human" ? "answer to the lead" : "follow-up / later message";
   const sent = outs.map((m) => ({ lead: nm(m.lead_id), at: m.created_at, kind: kindOf(m), by: m.answered_by === "human" ? "the owner" : m.answered_by === "brain" ? "the AI" : "the timeline", text: clip(m.body, 220) }));
@@ -515,11 +516,11 @@ export async function selectLeads(supabase: SupabaseClient, tenantId: string, co
   // Newest column set first; an older database falls back to the next.
   let r: any;
   for (const set of cols) {
-    r = await supabase.from("leads").select(set).eq("tenant_id", tenantId).limit(limit);
+    r = await supabase.from("leads").select(`${set}, source`).eq("tenant_id", tenantId).limit(limit);
     if (!(r.error && /column .* does not exist/i.test(r.error.message))) break;
   }
   if (r.error) throw new Error(r.error.message);
-  return (r.data ?? []) as any[];
+  return ((r.data ?? []) as any[]).filter((l) => l.source !== "chat-only"); // a number typed into New chat is not a lead
 }
 
 export async function lookupLeadStats(supabase: SupabaseClient, tenantId: string): Promise<ReadResult> {
@@ -588,12 +589,12 @@ export async function lookupOutreachActivity(supabase: SupabaseClient, tenantId:
   let mq = supabase.from("outreach_messages").select("lead_id, direction, body, created_at, answered_by").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(1500);
   if (since) mq = mq.gte("created_at", since.toISOString());
   if (until) mq = mq.lt("created_at", until.toISOString());
-  let lq = supabase.from("leads").select("id, company, name, stage, created_at").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(1500);
+  let lq = supabase.from("leads").select("id, company, name, stage, created_at, source").eq("tenant_id", tenantId).order("created_at", { ascending: false }).limit(1500);
   const [{ data: msgData, error: me }, { data: leadData, error: le }] = await Promise.all([mq, lq]);
   if (me && !/does not exist/i.test(me.message)) throw new Error(me.message);
   if (le) throw new Error(le.message);
   const msgs = (msgData ?? []) as OutMsg[];
-  const leads = (leadData ?? []) as NamedLead[];
+  const leads = ((leadData ?? []) as any[]).filter((l) => l.source !== "chat-only") as NamedLead[];
   // The first outbound message of each lead that appears in the window: read its history, so "first message" means first EVER.
   const ids = Array.from(new Set(msgs.filter((m) => m.direction === "out").map((m) => m.lead_id)));
   const earliestOut: Record<string, string> = {};

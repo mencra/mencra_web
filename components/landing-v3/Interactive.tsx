@@ -144,7 +144,7 @@ export function PlanCards() {
         <div><strong>$0</strong> <span>/{TRIAL_DAYS} days, no card</span></div>
         <ul>
           <li>{MONTHLY.trial.leads} new leads found</li>
-          <li>{MONTHLY.trial.whatsappNew + MONTHLY.trial.emailNew} new leads messaged ({MONTHLY.trial.whatsappNew} on WhatsApp, {MONTHLY.trial.emailNew} by email)</li>
+          <li>{MONTHLY.trial.whatsappNew} new leads messaged on WhatsApp</li>
           <li>{MONTHLY.trial.articles} articles</li>
           <li>{MONTHLY.trial.audits} website audits</li>
           <li>{MONTHLY.trial.keywords} keyword research runs</li>

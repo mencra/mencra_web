@@ -12,7 +12,7 @@ import { authUser } from "@/lib/supabase/auth-user";
 export async function middleware(request: NextRequest) {
   // Developer guide P23: a fresh nonce per page. Next reads it from the request's policy header and puts it on its own scripts.
   let csp: string | undefined;
-  if (process.env.CSP_NONCE === "1" && !request.nextUrl.pathname.startsWith("/api/")) {
+  if (process.env.CSP_NONCE !== "0" && !request.nextUrl.pathname.startsWith("/api/")) {
     const nonce = btoa(crypto.randomUUID());
     csp = buildCsp(nonce);
     request.headers.set("x-nonce", nonce);
@@ -105,6 +105,6 @@ export async function middleware(request: NextRequest) {
 // route handlers, can write the refreshed cookie on their own.
 export const config = {
   matcher: ["/dashboard/:path*", "/onboarding", "/api/onboarding/:path*", "/api/content/:id*", "/api/leads/:id*", "/api/tasks/:id*", "/api/chat/conversations/:id*",
-    // Every page, for the script nonce (CSP_NONCE=1).
+    // Every page, for the script nonce (CSP_NONCE=0 switches it off).
     "/((?!api|_next|ingest|.*\\..*).*)"],
 };

@@ -49,6 +49,7 @@ export function Speed({ r, open, onRetry }: { r: Report; open: Open; onRetry?: (
 
   return (
     <>
+      {psi?.status !== "not-configured" && (
       <Box title="Google performance score" note="Google PageSpeed Insights, home page. 90 or more is good.">
         {psi?.status === "ok" ? (
           <div className="sa-g3 sa-pad">
@@ -62,6 +63,7 @@ export function Speed({ r, open, onRetry }: { r: Report; open: Open; onRetry?: (
           </div>
         ) : <div className="sa-pad sa-mut">{psi?.message ?? (r.labPending ? "Being fetched." : "Not part of this report. Run a new audit.")}</div>}
       </Box>
+      )}
 
       {lab.length > 0 && (
         <div className="sa-g3">
@@ -91,6 +93,7 @@ export function Speed({ r, open, onRetry }: { r: Report; open: Open; onRetry?: (
         </div>
       )}
 
+      {f?.status !== "not-configured" && (
       <Box title="Your real visitors" note={f?.status === "ok" ? `Chrome users on phones, 28 days${f.period ? ` to ${f.period}` : ""}. Three visits in four are at least this good.` : "From Google's Chrome UX Report"}>
         {f?.status === "ok" ? (
           <div className="sa-scroll"><table><tbody>
@@ -109,6 +112,7 @@ export function Speed({ r, open, onRetry }: { r: Report; open: Open; onRetry?: (
           <div className="sa-pad sa-mut">{f?.message ?? (r.labPending ? "Being fetched." : "Not part of this report. Run a new audit.")}</div>
         )}
       </Box>
+      )}
 
       <Box title="Test phone, page by page" note="A simulated mid-range phone on a slow 4G connection. Good for finding causes; it is not what every visitor feels.">
         {r.lab.length > 0 && !r.labPending && (

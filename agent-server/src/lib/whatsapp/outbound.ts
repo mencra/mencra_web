@@ -203,7 +203,7 @@ async function backfillTenant(tenantId: string, nowMs: number): Promise<number> 
 
   const { data: leads } = await supabase
     .from("leads")
-    .select("id, whatsapp, phone, country, wa_status, stage, replied_at")
+    .select("*")
     .eq("tenant_id", tenantId)
     .eq("stage", "approved")
     .eq("opt_out", false)
@@ -217,7 +217,9 @@ async function backfillTenant(tenantId: string, nowMs: number): Promise<number> 
   // "Skipped" list over and over while taking a place in line each time.
   const { data: recentSkips } = await supabase.from("wa_outbound_queue").select("lead_id").eq("tenant_id", tenantId).eq("status", "skipped").gte("updated_at", new Date(nowMs - 86_400_000).toISOString());
   const cooling = new Set(((recentSkips ?? []) as { lead_id: string }[]).map((r) => r.lead_id));
-  const fresh = ((leads ?? []) as ReachLead[]).filter((l) => !queuedIds.has(l.id) && !cooling.has(l.id));
+  // A lead labelled a seller of the same thing, or not a fit, is never messaged.
+  const fresh = ((leads ?? []) as (ReachLead & { is_competitor?: boolean; fit_label?: string | null })[])
+    .filter((l) => !queuedIds.has(l.id) && !cooling.has(l.id) && !l.is_competitor && l.fit_label !== "not_a_fit");
   const plan = planReachability(fresh);
   const confirmed = new Set<string>(plan.queueNow);
   const verdicts: { id: string; wa_status: "yes" | "no" }[] = [];

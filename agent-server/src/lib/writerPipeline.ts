@@ -228,8 +228,10 @@ export async function buildOutline(
   blueprint: string | undefined,
   context: WriterContext | undefined,
   complete: Completer,
-  research?: ResearchResult | null
+  research?: ResearchResult | null,
+  targetWords?: number
 ): Promise<Outline> {
+  const most = targetWords && targetWords < 1800 ? MIN_SECTIONS : MAX_SECTIONS;
   const researchLines = research?.context
     // "must come from BUSINESS CONTEXT / BLUEPRINT above" used to name those labels inline, and
     // a real article came back saying "BUSINESS CONTEXT variables such as company size directly
@@ -245,7 +247,7 @@ export async function buildOutline(
     contextLines(context),
     blueprint ? `BLUEPRINT (from real keyword research — use these related queries as section subjects, most-searched first):\n${blueprint}` : "",
     researchLines,
-    `Produce ${MIN_SECTIONS}-${MAX_SECTIONS} sections (H2s) — enough to cover the topic in real depth, at least 1000 words total once written, never a thin skeleton that only just clears the minimum. For each: the heading, what it must accomplish (goal), the exact phrase it should place naturally (keyword — from the blueprint's related queries when there are enough, otherwise a natural variation of the topic), and the single reader question it answers.`,
+    `Produce ${MIN_SECTIONS}-${most} sections (H2s) — ${targetWords ? `about ${targetWords} words total once written, as the customer asked` : "enough to cover the topic in real depth, at least 1000 words total once written, never a thin skeleton that only just clears the minimum"}. For each: the heading, what it must accomplish (goal), the exact phrase it should place naturally (keyword — from the blueprint's related queries when there are enough, otherwise a natural variation of the topic), and the single reader question it answers.`,
     `The article title is separate from the topic — write a real title a reader would click, not the raw keyword.`,
     // documnet/Article_Writing_Rules.md sections 1, 2, 4, 6, 9 and 13, checked hard by
     // lib/articleReview.ts: asking for them AT THE OUTLINE, before a word of the article is
@@ -263,7 +265,7 @@ export async function buildOutline(
   const sections = (Array.isArray(parsed.sections) ? parsed.sections : [])
     .map((s) => ({ h2: String(s.h2 ?? "").trim(), goal: String(s.goal ?? "").trim(), keyword: String(s.keyword ?? "").trim(), readerQuestion: String(s.readerQuestion ?? "").trim() }))
     .filter((s) => s.h2)
-    .slice(0, MAX_SECTIONS);
+    .slice(0, most);
 
   if (sections.length < MIN_SECTIONS) {
     throw new Error(`Mr. Writer's outline step produced only ${sections.length} usable section(s) — refusing to write an article that thin.`);
@@ -281,7 +283,8 @@ export async function writeSection(
   outline: Outline,
   section: OutlineSection,
   context: WriterContext | undefined,
-  complete: Completer
+  complete: Completer,
+  sectionWords?: number
 ): Promise<string> {
   const prompt = [
     `Write ONE section of an article titled "${outline.title}" (overall subject: "${topic}").`,
@@ -306,7 +309,9 @@ export async function writeSection(
     // 362 words and the quality gate blocked it (DEFAULT_MIN_WORDS 600) — a real article,
     // written about the right thing, thrown away for length alone. A floor plus an explicit
     // "do not stop early" reads as a requirement rather than a suggestion.
-    `LENGTH: at least 300 words for this section — this is a hard minimum, not a target. Do not stop early; if you run short, go deeper on the reader's question with specifics rather than padding.`,
+    sectionWords
+      ? `LENGTH: about ${sectionWords} words for this section. Do not go much over: the customer asked for a short article.`
+      : `LENGTH: at least 300 words for this section — this is a hard minimum, not a target. Do not stop early; if you run short, go deeper on the reader's question with specifics rather than padding.`,
     `Start with "## ${section.h2}" then the prose. The very next paragraph after the heading must answer "${section.readerQuestion}" directly in its first sentence (the number, the yes/no, or the name first), in 40-58 words total — this is the length Google most often lifts into a featured snippet, so do not open with throat-clearing.`,
     `Structure: after that opening answer, break the rest of the section into 2-3 sub-parts, each starting with its own "### " sub-heading (a short, specific noun phrase, never a question repeating the H2), followed by 1-2 short paragraphs. Never write one long block of prose under a single heading; a paragraph over 4 sentences is a defect.`,
     `Short paragraphs (2-4 sentences) for everything after that first one. No filler, no "in today's fast-paced world" openings. Never use an em dash (—); use a period, comma, or colon instead. Use only facts present in the context above — never invent a statistic, price, award, client name or date.`,
@@ -610,6 +615,8 @@ function slugify(s: string): string {
 /* ---------------------------------------------------------------- the orchestrator ------- */
 
 export type WriteOptions = {
+  /** The length the customer asked for, in words. Absent = the usual long article. */
+  targetWords?: number;
   /** Called as each section finishes — writer.ts wires this to ctx.data("section", ...) so
    *  the live workspace shows the article assembling itself section by section, for real,
    *  instead of the old post-hoc split of an already-finished one-shot draft. */
@@ -636,7 +643,8 @@ export async function writeArticlePipeline(
   const research = opts.researcher ? await opts.researcher(topic) : null;
   opts.onResearch?.(research);
 
-  const outline = await buildOutline(topic, blueprint, context, complete, research);
+  const outline = await buildOutline(topic, blueprint, context, complete, research, opts.targetWords);
+  const sectionWords = opts.targetWords ? Math.max(120, Math.round(opts.targetWords / outline.sections.length)) : undefined;
   opts.onOutline?.(outline);
 
   // Truly concurrent — see the file header for why this is the deliberate reading of the
@@ -651,7 +659,7 @@ export async function writeArticlePipeline(
   const sections: PipelineSection[] = new Array(outline.sections.length);
   await Promise.all(
     outline.sections.map(async (s, i) => {
-      const text = await writeSection(topic, outline, s, context, complete);
+      const text = await writeSection(topic, outline, s, context, complete, sectionWords);
       const section: PipelineSection = { h2: s.h2, text, words: text.trim().split(/\s+/).filter(Boolean).length };
       sections[i] = section;
       opts.onSection?.(section);

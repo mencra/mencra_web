@@ -65,6 +65,7 @@ export async function GET() {
 }
 
 export async function POST(request: NextRequest) {
+  let fieldWarning: string | undefined;
   const supabase = await createClient();
   const tenantId = await getCurrentTenantId(supabase);
   if (!tenantId) return NextResponse.json({ ok: false, error: "Not signed in." }, { status: 401 });
@@ -135,6 +136,11 @@ export async function POST(request: NextRequest) {
     const mine = ping(tenantId);
     const result = await send(url, mine, signed(mine));
     if (result.ok) {
+      // A dry run: nothing is published. The site lists the article details it uses (guide P6).
+      const missing = ["slug", "canonical", "metaDescription", "author", "images"].filter((f) => !result.uses?.includes(f));
+      if (missing.length) fieldWarning = result.uses
+        ? `Connected, but your website does not use: ${missing.join(", ")}. Run the setup prompt again so articles keep their search details.`
+        : "Connected. Your website did not say which article details it uses. Run the setup prompt again to be sure.";
       // A 200 alone proves nothing. The site must refuse a forged request, and one signed for somebody else's account.
       const other = ping("another-account");
       if ((await send(url, mine, { [SIGNATURE_HEADER]: Buffer.alloc(64).toString("base64") })).ok || (await send(url, other, signed(other))).ok) {
@@ -204,7 +210,7 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ ok: true, type, status, secret: revealSecret, crawlStarted });
+  return NextResponse.json({ ok: true, type, status, secret: revealSecret, crawlStarted, warning: fieldWarning });
 }
 
 export async function DELETE(request: NextRequest) {
@@ -240,7 +246,7 @@ async function pingEndpoint(url: string, secret: string) {
   return send(url, payload, { "X-MenCra-Signature": signPayload(secret, payload), "X-MrLxwa-Signature": signPayload(secret, payload) });
 }
 
-async function send(url: string, payload: string, headers: Record<string, string>): Promise<{ ok: boolean; error?: string }> {
+async function send(url: string, payload: string, headers: Record<string, string>): Promise<{ ok: boolean; error?: string; uses?: string[] }> {
   try {
     const res = await fetch(url, {
       method: "POST",
@@ -253,7 +259,8 @@ async function send(url: string, payload: string, headers: Record<string, string
     if (res.status === 401) return { ok: false, error: `Your website refused the test (401). Check that the key and account ID in your code are the ones shown here, and deploy again.${await siteReason(res)}` };
     if (res.status === 404 || res.status === 405) return { ok: false, error: "The endpoint is not on your website yet. Finish step 1, deploy, then try again." };
     if (!res.ok) return { ok: false, error: `Your website answered ${res.status}. It must answer 200.${await siteReason(res)}` };
-    return { ok: true };
+    const uses = await res.json().then((d) => (Array.isArray(d?.uses) && d.uses.length ? (d.uses as unknown[]).map(String) : undefined), () => undefined);
+    return { ok: true, uses };
   } catch (e: any) {
     return { ok: false, error: `Could not reach your website (${e?.message ?? "network error"}). It must be public; localhost will not work.` };
   }

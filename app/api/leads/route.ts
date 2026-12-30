@@ -43,22 +43,24 @@ export async function POST(req: NextRequest) {
   const company = String(b?.company ?? "").trim();
   const phone = String(b?.phone ?? b?.whatsapp ?? "").trim();
   const name = String(b?.name ?? "").trim();
-  if (!company && !name) return NextResponse.json({ ok: false, error: "A company or contact name is required." }, { status: 400 });
+  // A chat started with a number is not a lead unless the owner says so: it stays off the Leads page and is never messaged by itself.
+  const chatOnly = b?.chatOnly === true;
+  if (!company && !name && !chatOnly) return NextResponse.json({ ok: false, error: "A company or contact name is required." }, { status: 400 });
   if (!phone) return NextResponse.json({ ok: false, error: "A phone number is required to message them." }, { status: 400 });
 
   const row: Record<string, unknown> = {
     tenant_id: tenantId,
     company: company || null,
-    name: name || null,
+    name: name || (chatOnly ? phone : null),
     email: String(b?.email ?? "").trim() || null,
     phone,
     whatsapp: phone,
     website: String(b?.website ?? "").trim() || null,
     city: String(b?.city ?? "").trim() || null,
-    source: "manual",
-    stage: "approved",
-    approved_at: new Date().toISOString(),
-    reason: "Added manually.",
+    source: chatOnly ? "chat-only" : "manual",
+    stage: chatOnly ? "new" : "approved",
+    approved_at: chatOnly ? null : new Date().toISOString(),
+    reason: chatOnly ? "Chat started by hand." : "Added manually.",
   };
 
   const { data, error } = await supabase.from("leads").insert(row).select("id").maybeSingle();

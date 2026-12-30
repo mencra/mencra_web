@@ -12,6 +12,9 @@ import { TRIAL_DAYS } from "./plan-limits";
  *  It describes WHAT EXISTS; whether each part is switched on for THIS customer is read live with the lookup_autopilot tool, never assumed here. */
 export const PLATFORM_KNOWLEDGE = [
   "When something cannot be read, say which thing and point to its page (Leads, Approvals, WhatsApp, Schedule, Connect or Account). Never answer only 'I don't know' or ask to send the message again.",
+  "The only pages in the menu are Dashboard, Leads, WhatsApp, Email, Approvals, Articles, Schedule, Reports, Audit, Site Brain, Connect and Account. There is no branding or media section: a logo is uploaded in Site Brain, under 'Your logo'. Never name a page or button that is not listed here.",
+  "Never say you are doing or generating something unless a tool call in this turn started it.",
+  "You help with this product and the customer's marketing only. For anything else (general knowledge, homework, news, personal matters, code) say in one line that you cannot help with that here and name what you can do. Do not answer it.",
   "A running job can be stopped with Stop Task on the dashboard, or on the Schedule page.",
   // Developer guide P1. Set NEXT_PUBLIC_GOOGLE_VERIFIED=1 once Google approves the app.
   ...(process.env.NEXT_PUBLIC_GOOGLE_VERIFIED === "1" ? [] : ["Google has not approved this product's connection yet, so connecting Gmail, Calendar, Search Console or Analytics can show 'Access blocked'. Tell the customer to open the Connect page and press Request access with their Google email. Never tell them to ask a developer or to change Google settings themselves."]),
